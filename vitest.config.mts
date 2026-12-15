@@ -11,9 +11,12 @@ export default defineConfig({
       { find: /^server-only$/, replacement: fileURLToPath(new URL("./node_modules/server-only/empty.js", import.meta.url)) },
     ],
   },
+  // tsconfig says `jsx: "preserve"` (Next compiles JSX itself); tests need esbuild to compile it.
+  esbuild: { jsx: "automatic" },
   test: {
+    // Node by default. Component tests opt into the DOM with a `// @vitest-environment jsdom` docblock.
     environment: "node",
-    include: ["**/*.test.ts"],
+    include: ["**/*.test.{ts,tsx}"],
     exclude: [...configDefaults.exclude, ".next/**"],
   },
 });

@@ -17,7 +17,9 @@ npm run dev                  # http://localhost:3000
 ```
 
 - `GITHUB_TOKEN`: a token that can read public repos. If it's empty and you aren't in production, the server uses `gh auth token` from the GitHub CLI. Without either, GitHub allows 60 unauthenticated requests an hour. The token stays on the server.
-- `ANTHROPIC_API_KEY`: needed from WO2 on (the chapter planner).
+- `ANTHROPIC_API_KEY`: needed from WO2 on (the chapter planner). Server-side only.
+- `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (or Vercel's `KV_REST_API_URL` + `KV_REST_API_TOKEN`): optional. The replay cache and the daily counter use Upstash Redis when set, memory per instance otherwise.
+- `REPLAYS_PER_DAY`: new Claude-planned replays per UTC day (default 20). Cached replays don't count.
 
 Checks (all four must pass before a Work Order is handed off):
 
@@ -33,4 +35,6 @@ npm run build
 - `lib/github/`: PR URL parsing, the server-only Octokit client and `ingestPr` (metadata plus every changed file, paginated).
 - `lib/diff/`: hunk splitting (`H1`…`Hn`) and filler classification.
 - `lib/replay/schema.ts`: the shared replay contract (zod schemas and types) that every Work Order reads.
+- `lib/planner/`: the Claude chapter planner: model-facing plan schema, prompt builder, `planWithClaude` and the validator (`buildReplay`) that turns any plan into a valid replay.
+- `lib/replay/createReplay.ts`, `store.ts`, `api.ts`: `POST /api/replays` (`app/api/replays/route.ts`): URL → ingest → cache → size and daily caps → Claude → validator → cache.
 - `fixtures/replay-demo.json`: a hand-written replay for building the UI without calling Claude.

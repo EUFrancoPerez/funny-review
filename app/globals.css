@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/* The app is always dark: `dark:` follows the `dark` class on <html>, not the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-ink: #0b0d12;
+  --color-panel: #141821;
+  --color-line: #262c3a;
+  --color-chalk: #e8ecf4;
+  --color-dim: #8b93a7;
+  --color-replay: #ff4d6d;
+  --color-ok: #3ddc97;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "Cascadia Code", Menlo, Consolas, monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: var(--color-ink);
+  color: var(--color-chalk);
+}

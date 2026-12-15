@@ -22,3 +22,24 @@ A non-obvious pitfall or trap, learned the hard way.
 **Why:** Git ends each patch line with `\n`; a `\r` before it is the file's own content. Treating `\r\n` as the break dropped the `\r` from every hunk's last line except the final hunk's, so `join("\n")` no longer rebuilt the patch.
 **Where:** `lib/diff/hunks.ts` (`lines`, `splitPatch`), `lib/diff/hunks.test.ts` (CRLF and mixed-ending cases).
 **Learned:** Renderers should split hunk text with `/\r?\n/` and still expect a trailing `\r` on the last line of a CRLF file.
+
+## Component tests: esbuild JSX, a jsdom docblock per file, jsdom 26
+
+**What:** `tsconfig.json` has `jsx: "preserve"` for Next, so `vitest.config.mts` sets `esbuild: { jsx: "automatic" }`. Without it, `.tsx` tests fail to parse. `include` is `**/*.test.{ts,tsx}`. The default environment stays `node`. Component tests start with `// @vitest-environment jsdom` and call `cleanup()` in `afterEach`, because Testing Library only auto-cleans when Vitest globals are on. `jsdom` is pinned to `~26.1`.
+**Why:** jsdom 27 requires Node `^20.19 || ^22.12 || >=24`, and local Node is 22.9. A global jsdom environment would also slow down and change the existing node tests.
+**Where:** `vitest.config.mts`, `package.json` devDependencies (`@testing-library/react` 16, `@testing-library/dom` 10, `jsdom` 26), `components/**/*.test.tsx`, `lib/player/verdicts.test.tsx`.
+**Learned:** `next/link` renders a plain `<a>` in jsdom without mocks, but `useRouter` from `next/navigation` throws outside the app router, so mock it (`vi.mock("next/navigation", ...)` with a `vi.hoisted` push spy). jsdom has no `Element.scrollTo` or `scrollIntoView`, so player code calls them with `?.()`. Async Server Components can be tested by awaiting them: `render(await PlayerPage({ params: Promise.resolve(...), searchParams: Promise.resolve(...) }))`.
+
+## Diff rendering traps: font ligatures and sticky gutters
+
+**What:** On Windows the mono stack resolves to Cascadia Code, whose ligatures draw `=>` as ⇒, `<=` as ≤ and `===` as one glyph, so the diff table sets `font-variant-ligatures: none`. The sticky line-number cells have opaque backgrounds and paint over a `ring` or `outline` on the hunk wrapper. The plot-twist frame and the jump flash are therefore an absolutely positioned overlay (`absolute inset-0 z-20 pointer-events-none`) inside a `relative` hunk.
+**Why:** The diff must show GitHub's text exactly, and ligatures change how code reads. With an outline on the wrapper, the highlighted hunk lost its left edge and the frame looked broken.
+**Where:** `components/player/DiffViewer.tsx` (`HunkView`), `app/globals.css` (opaque `--color-add-row`, `--color-del-gutter`… and the `flash` keyframes).
+**Learned:** Outward `box-shadow` effects get clipped by the file card's `overflow-hidden`. Use an inset ring or a background-color animation on the overlay instead.
+
+## Importing playerPath from lib/replay/api.ts ships zod to the browser
+
+**What:** `lib/replay/api.ts` builds its zod schemas at module level, so any client component that imports `playerPath` from it also bundles zod and `ReplaySchema` (about 100 KB raw, ~30 KB gzip, in a shared chunk). Home's first-load JS is 135 kB, against 104 kB for `/_not-found`.
+**Why:** Bundlers can't tree-shake top-level `z.object(...)` calls. The player needs zod anyway to validate API answers, but the home page only needs a string template.
+**Where:** `components/home/PrUrlForm.tsx` (imports `playerPath`), `lib/replay/api.ts`, `next build` output.
+**Learned:** If home bundle size starts to matter, move `playerPath` to a zod-free module and re-export it from `api.ts`. That is additive and keeps every import working.

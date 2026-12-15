@@ -11,9 +11,9 @@
     "headSha": "9f3c2a71e4b85d06c1a7f29e3b4d58a6c0e1f7b2",
     "baseRef": "main",
     "headRef": "agent/coffee-subscriptions",
-    "additions": 2431,
-    "deletions": 318,
-    "changedFiles": 47
+    "additions": 343,
+    "deletions": 13,
+    "changedFiles": 17
   },
   "files": [
     {
@@ -143,7 +143,8 @@
       "additions": 0,
       "deletions": 0,
       "isFiller": false,
-      "noDiff": true
+      "noDiff": true,
+      "noDiffReason": "no_line_changes"
     },
     {
       "path": "vercel.json",
@@ -588,6 +589,9 @@
       "hunkIds": [
         "H3",
         "H2"
+      ],
+      "files": [
+        "public/images/plan-picker-hero.png"
       ],
       "modules": [
         "m-ui",

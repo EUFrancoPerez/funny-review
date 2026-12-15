@@ -27,23 +27,21 @@ export function parseHunkHeader(line: string): HunkRange | null {
 interface Line {
   /** Offset of the first character of the line. */
   start: number;
-  /** Offset just past the last content character (before \r\n or \n). */
+  /** Offset of the line's `\n`, or patch length. A `\r` before it stays part of the line. */
   end: number;
-  /** Offset of the next line (after the line break), or patch length. */
-  next: number;
 }
 
+/**
+ * The patch's lines, split at `\n` only. Git ends every patch line with `\n`; a `\r` before it is
+ * the file's own CRLF content, so it stays in the line (and in the hunk text).
+ */
 function* lines(patch: string): Generator<Line> {
   let start = 0;
   while (start < patch.length) {
     const nl = patch.indexOf("\n", start);
-    if (nl === -1) {
-      yield { start, end: patch.length, next: patch.length };
-      return;
-    }
-    const end = nl > start && patch[nl - 1] === "\r" ? nl - 1 : nl;
-    yield { start, end, next: nl + 1 };
-    start = nl + 1;
+    const end = nl === -1 ? patch.length : nl;
+    yield { start, end };
+    start = end + 1;
   }
 }
 
@@ -51,8 +49,8 @@ function* lines(patch: string): Generator<Line> {
  * Splits one file's GitHub patch into hunks at its `@@` lines.
  *
  * Each hunk's `text` is the exact slice of the patch from its `@@` line up to, but not including,
- * the line break before the next `@@` line, so `hunks.map(h => h.text).join("\n")` rebuilds an
- * LF patch byte for byte. Anything before the first `@@` line is not part of a hunk.
+ * the `\n` before the next `@@` line, so `hunks.map(h => h.text).join("\n")` rebuilds the patch
+ * byte for byte, CRLF content included. Anything before the first `@@` line is not part of a hunk.
  */
 export function splitPatch(file: string, patch: string | null | undefined): HunkDraft[] {
   if (!patch) return [];
@@ -78,7 +76,8 @@ export function splitPatch(file: string, patch: string | null | undefined): Hunk
     const range = content.startsWith("@@") ? parseHunkHeader(content) : null;
     if (range) {
       close();
-      current = { header: content, range, start: line.start, end: line.end, additions: 0, deletions: 0 };
+      const header = content.endsWith("\r") ? content.slice(0, -1) : content;
+      current = { header, range, start: line.start, end: line.end, additions: 0, deletions: 0 };
       continue;
     }
     if (!current) continue;

@@ -1,7 +1,7 @@
 import type { Octokit } from "@octokit/rest";
 import { classifyFiller } from "@/lib/diff/filler";
 import { numberHunks, splitPatch } from "@/lib/diff/hunks";
-import type { FileChange, Ingestion, PrMeta } from "@/lib/replay/schema";
+import type { FileChange, Ingestion, NoDiffReason, PrMeta } from "@/lib/replay/schema";
 import { getOctokit } from "./client";
 import type { PrRef } from "./parsePrUrl";
 
@@ -58,10 +58,53 @@ export function toIngestError(err: unknown): IngestError {
   return new IngestError("github_unavailable", { status, cause: err });
 }
 
+type PullParams = { owner: string; repo: string; pull_number: number };
+type Pull = Awaited<ReturnType<Octokit["rest"]["pulls"]["get"]>>["data"];
+type ListedFile = Awaited<ReturnType<Octokit["rest"]["pulls"]["listFiles"]>>["data"][number];
+
+/** How many times to read the PR before giving up on getting one consistent version. */
+const MAX_READ_ATTEMPTS = 2;
+
+/**
+ * Only public repos can be replayed. The server's token can usually read private repos too, so
+ * this is checked here rather than left to GitHub, and a private PR looks exactly like a missing one.
+ */
+function isPublicRepo(pull: Pull): boolean {
+  const { private: isPrivate, visibility } = pull.base.repo;
+  return isPrivate === false && (visibility === undefined || visibility === "public");
+}
+
+async function getPull(octokit: Octokit, params: PullParams): Promise<Pull> {
+  const { data: pull } = await octokit.rest.pulls.get(params);
+  if (!isPublicRepo(pull)) throw new IngestError("not_found");
+  if (pull.changed_files > GITHUB_MAX_LISTED_FILES) throw new IngestError("too_large");
+  return pull;
+}
+
+/** Every file GitHub reported is in the list, once. */
+function isCompleteList(listed: readonly ListedFile[], pull: Pull): boolean {
+  return listed.length === pull.changed_files && new Set(listed.map((f) => f.filename)).size === listed.length;
+}
+
+/**
+ * The PR and its whole file list at one head SHA. A push while the file list is being paged would
+ * mix two versions under one SHA (and the replay cache, keyed by that SHA, would keep the mix), so
+ * the PR is read again afterwards and the whole read is retried if the head moved.
+ */
+async function readPr(octokit: Octokit, params: PullParams): Promise<{ pull: Pull; listed: ListedFile[] }> {
+  for (let attempt = 1; attempt <= MAX_READ_ATTEMPTS; attempt++) {
+    const before = await getPull(octokit, params);
+    const listed = await octokit.paginate(octokit.rest.pulls.listFiles, { ...params, per_page: 100 });
+    const after = await getPull(octokit, params);
+    if (after.head.sha === before.head.sha && isCompleteList(listed, after)) return { pull: after, listed };
+  }
+  throw new IngestError("github_unavailable");
+}
+
 /**
  * Reads a PR completely: metadata, every changed file (all pages), hunks numbered H1..Hn in
- * GitHub file order then patch order, and the filler bucket. Files without a patch (binary or too
- * large) are kept with `noDiff: true` and no hunks.
+ * GitHub file order then patch order, and the filler bucket. Files without a patch are kept with
+ * `noDiff: true`, a `noDiffReason` and no hunks. Only public repos are read.
  *
  * Throws IngestError (friendly message) on any GitHub failure.
  */
@@ -70,13 +113,7 @@ export async function ingestPr(ref: PrRef, deps: { octokit?: Octokit } = {}): Pr
   const params = { owner: ref.owner, repo: ref.repo, pull_number: ref.number };
 
   try {
-    const { data: pull } = await octokit.rest.pulls.get(params);
-
-    if (pull.changed_files > GITHUB_MAX_LISTED_FILES) {
-      throw new IngestError("too_large");
-    }
-
-    const listed = await octokit.paginate(octokit.rest.pulls.listFiles, { ...params, per_page: 100 });
+    const { pull, listed } = await readPr(octokit, params);
 
     const pr: PrMeta = {
       // Canonical casing from GitHub, so the replay id doesn't depend on how the URL was typed.
@@ -99,6 +136,9 @@ export async function ingestPr(ref: PrRef, deps: { octokit?: Octokit } = {}): Pr
 
     const files: FileChange[] = split.map(({ file: f, drafts }) => {
       const fillerReason = classifyFiller(f.filename, f.patch);
+      const noDiff = drafts.length === 0;
+      // GitHub counts lines it then leaves out of a too-large patch; binary files count none.
+      const noDiffReason: NoDiffReason = f.additions + f.deletions > 0 ? "too_large" : "no_line_changes";
       return {
         path: f.filename,
         ...(f.previous_filename ? { previousPath: f.previous_filename } : {}),
@@ -107,7 +147,8 @@ export async function ingestPr(ref: PrRef, deps: { octokit?: Octokit } = {}): Pr
         deletions: f.deletions,
         isFiller: fillerReason !== null,
         ...(fillerReason ? { fillerReason } : {}),
-        noDiff: drafts.length === 0,
+        noDiff,
+        ...(noDiff ? { noDiffReason } : {}),
       };
     });
 

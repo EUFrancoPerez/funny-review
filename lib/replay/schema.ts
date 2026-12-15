@@ -8,6 +8,8 @@
  * Invariants that the schema alone can't express (WO2's validator enforces them):
  * - Hunk IDs run H1..Hn over all files in GitHub file order, then patch order.
  * - Every non-filler hunk appears in exactly one chapter; filler hunks appear in none.
+ * - Every non-filler file with `noDiff: true` appears in exactly one chapter's `files`, and
+ *   `files` lists nothing else, so a changed file is never left out of the replay.
  * - Hunk `text` is a byte-identical slice of GitHub's patch, never model output.
  */
 import { z } from "zod";
@@ -32,6 +34,17 @@ export type FillerReason = z.infer<typeof FillerReasonSchema>;
 export const FILE_STATUSES = ["added", "removed", "modified", "renamed", "copied", "changed", "unchanged"] as const;
 export const FileStatusSchema = z.enum(FILE_STATUSES);
 export type FileStatus = z.infer<typeof FileStatusSchema>;
+
+/**
+ * Why a file has no hunks.
+ * - `too_large`: GitHub counted changed lines but left the patch out. The diff is missing, and the
+ *   UI must say so (never truncate silently).
+ * - `no_line_changes`: there is nothing to show as text: a binary file, an empty file, a mode
+ *   change, or a rename/copy without edits (`status` and `previousPath` tell which).
+ */
+export const NO_DIFF_REASONS = ["too_large", "no_line_changes"] as const;
+export const NoDiffReasonSchema = z.enum(NO_DIFF_REASONS);
+export type NoDiffReason = z.infer<typeof NoDiffReasonSchema>;
 
 const count = z.int().nonnegative();
 
@@ -65,8 +78,10 @@ export const FileChangeSchema = z.object({
   deletions: count,
   isFiller: z.boolean(),
   fillerReason: FillerReasonSchema.optional(),
-  /** GitHub sent no patch (binary or too large). The file is still listed, with zero hunks. */
+  /** GitHub sent no patch, so the file has zero hunks. It is still listed, and still shown. */
   noDiff: z.boolean(),
+  /** Set when `noDiff` is true. */
+  noDiffReason: NoDiffReasonSchema.optional(),
 });
 export type FileChange = z.infer<typeof FileChangeSchema>;
 
@@ -82,7 +97,10 @@ export const HunkSchema = z.object({
   oldLines: count,
   newStart: count,
   newLines: count,
-  /** Exact slice of GitHub's patch, from the @@ line up to (not including) the line break before the next @@. */
+  /**
+   * Exact slice of GitHub's patch, from the @@ line up to (not including) the `\n` before the next
+   * @@. Lines of a CRLF file keep their `\r`, so joining a file's hunks with "\n" rebuilds its patch.
+   */
   text: z.string(),
   additions: count,
   deletions: count,
@@ -155,6 +173,11 @@ export const ChapterSchema = z.object({
   narration: NarrationSchema,
   intent: IntentSchema,
   hunkIds: z.array(z.string().regex(HUNK_ID)),
+  /**
+   * Paths of non-filler files without hunks (`noDiff`, e.g. an image or a plain rename) that belong
+   * to this chapter. They have no hunk a chapter could claim, so they are placed by path.
+   */
+  files: z.array(z.string().min(1)).optional(),
   /** Module ids (Module.id) this chapter touches. */
   modules: z.array(z.string().min(1)),
   risk: RiskSchema,

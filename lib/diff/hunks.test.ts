@@ -82,12 +82,28 @@ describe("splitPatch", () => {
     const crlf = PATCH.replaceAll("\n", "\r\n");
     const split = splitPatch("src/foo.ts", crlf);
     expect(split).toHaveLength(3);
-    expect(split.map((h) => h.text).join("\r\n")).toBe(crlf);
+    expect(split.map((h) => h.text).join("\n")).toBe(crlf);
+    expect(split.map((h) => h.header)).toEqual(hunks.map((h) => h.header));
     expect(split.map((h) => [h.additions, h.deletions])).toEqual([
       [1, 0],
       [1, 2],
       [1, 1],
     ]);
+  });
+
+  it("keeps a CRLF file's \\r on every hunk's last line, as GitHub sends it", () => {
+    // Git ends patch lines with \n. A CRLF file's lines carry their own \r; the @@ lines don't.
+    const patch = ["@@ -1,2 +1,3 @@", " a\r", "+b\r", " c\r", "@@ -20,2 +21,2 @@", "-d\r", "+e\r"].join("\n");
+    const split = splitPatch("win.txt", patch);
+    expect(split.map((h) => h.text)).toEqual(["@@ -1,2 +1,3 @@\n a\r\n+b\r\n c\r", "@@ -20,2 +21,2 @@\n-d\r\n+e\r"]);
+    expect(split.map((h) => h.text).join("\n")).toBe(patch);
+  });
+
+  it("rebuilds a patch with mixed line endings exactly", () => {
+    const patch = ["@@ -1 +1 @@", "-x\r", "+x", "@@ -9 +9 @@\r", "-y", "+y\r"].join("\n");
+    const split = splitPatch("mixed.txt", patch);
+    expect(split.map((h) => h.header)).toEqual(["@@ -1 +1 @@", "@@ -9 +9 @@"]);
+    expect(split.map((h) => h.text).join("\n")).toBe(patch);
   });
 
   it("doesn't treat '@@' inside changed lines as a header", () => {

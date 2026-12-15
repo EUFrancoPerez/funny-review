@@ -14,12 +14,7 @@ describe("fixtures/replay-demo.json", () => {
   });
 
   it("is the coffee subscriptions demo PR", () => {
-    expect(replay.pr).toMatchObject({
-      title: "feat: coffee subscriptions with auto-renew, payment retries and receipts",
-      additions: 2431,
-      deletions: 318,
-      changedFiles: 47,
-    });
+    expect(replay.pr.title).toBe("feat: coffee subscriptions with auto-renew, payment retries and receipts");
     expect(replay.chapters).toHaveLength(6);
     expect(replay.hunks.length).toBeGreaterThanOrEqual(14);
     expect(replay.hunks.length).toBeLessThanOrEqual(18);
@@ -59,10 +54,26 @@ describe("fixtures/replay-demo.json", () => {
     }
   });
 
+  it("places every diffless non-filler file in exactly one chapter", () => {
+    const diffless = replay.files.filter((f) => f.noDiff && !f.isFiller).map((f) => f.path);
+    const placed = replay.chapters.flatMap((c) => c.files ?? []);
+
+    expect(diffless).toEqual(["public/images/plan-picker-hero.png"]);
+    expect(new Set(placed).size).toBe(placed.length);
+    expect([...placed].sort()).toEqual([...diffless].sort());
+  });
+
+  it("has PR totals that match its files, so nothing looks dropped", () => {
+    expect(replay.pr.changedFiles).toBe(replay.files.length);
+    expect(replay.pr.additions).toBe(replay.files.reduce((s, f) => s + f.additions, 0));
+    expect(replay.pr.deletions).toBe(replay.files.reduce((s, f) => s + f.deletions, 0));
+  });
+
   it("keeps files, filler bucket and stats consistent with the hunks", () => {
     for (const file of replay.files) {
       const own = replay.hunks.filter((h) => h.file === file.path);
       expect(file.noDiff).toBe(own.length === 0);
+      expect(file.noDiffReason).toBe(file.noDiff ? (lines(file) > 0 ? "too_large" : "no_line_changes") : undefined);
       expect(own.reduce((s, h) => s + h.additions, 0)).toBe(file.additions);
       expect(own.reduce((s, h) => s + h.deletions, 0)).toBe(file.deletions);
       expect(file.isFiller ? file.fillerReason : null).toBe(classifyFiller(file.path));

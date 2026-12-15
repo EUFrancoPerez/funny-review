@@ -1,0 +1,608 @@
+{
+  "version": 1,
+  "id": "brewly/brewly-web#482@9f3c2a71e4b85d06c1a7f29e3b4d58a6c0e1f7b2",
+  "pr": {
+    "owner": "brewly",
+    "repo": "brewly-web",
+    "number": 482,
+    "title": "feat: coffee subscriptions with auto-renew, payment retries and receipts",
+    "url": "https://github.com/brewly/brewly-web/pull/482",
+    "author": "brew-agent[bot]",
+    "headSha": "9f3c2a71e4b85d06c1a7f29e3b4d58a6c0e1f7b2",
+    "baseRef": "main",
+    "headRef": "agent/coffee-subscriptions",
+    "additions": 2431,
+    "deletions": 318,
+    "changedFiles": 47
+  },
+  "files": [
+    {
+      "path": "app/api/webhooks/stripe/route.ts",
+      "status": "added",
+      "additions": 28,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "app/subscribe/page.tsx",
+      "status": "added",
+      "additions": 14,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "components/PlanPicker.tsx",
+      "status": "added",
+      "additions": 37,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "jobs/renewSubscriptions.ts",
+      "status": "added",
+      "additions": 24,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "lib/payments/client.ts",
+      "status": "modified",
+      "additions": 28,
+      "deletions": 12,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "lib/payments/retry.ts",
+      "status": "added",
+      "additions": 23,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "lib/pricing/plans.ts",
+      "status": "added",
+      "additions": 17,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "lib/pricing/proration.test.ts",
+      "status": "added",
+      "additions": 16,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "lib/pricing/proration.ts",
+      "status": "added",
+      "additions": 21,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "lib/receipts/sendReceipt.ts",
+      "status": "added",
+      "additions": 19,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "lib/subscriptions/repository.ts",
+      "status": "modified",
+      "additions": 28,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "lib/subscriptions/types.ts",
+      "status": "added",
+      "additions": 21,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "package-lock.json",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 0,
+      "isFiller": true,
+      "fillerReason": "lockfile",
+      "noDiff": false
+    },
+    {
+      "path": "prisma/migrations/20261201093000_coffee_subscriptions/migration.sql",
+      "status": "added",
+      "additions": 24,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "prisma/schema.prisma",
+      "status": "modified",
+      "additions": 24,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "public/images/plan-picker-hero.png",
+      "status": "added",
+      "additions": 0,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": true
+    },
+    {
+      "path": "vercel.json",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 1,
+      "isFiller": false,
+      "noDiff": false
+    }
+  ],
+  "hunks": [
+    {
+      "id": "H1",
+      "file": "app/api/webhooks/stripe/route.ts",
+      "header": "@@ -0,0 +1,28 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 28,
+      "text": "@@ -0,0 +1,28 @@\n+import { NextResponse } from \"next/server\";\n+import { stripe } from \"@/lib/payments/client\";\n+import { sendReceipt } from \"@/lib/receipts/sendReceipt\";\n+import { markRenewed } from \"@/lib/subscriptions/repository\";\n+\n+export async function POST(req: Request) {\n+  const signature = req.headers.get(\"stripe-signature\");\n+  if (!signature) {\n+    return NextResponse.json({ error: \"missing signature\" }, { status: 400 });\n+  }\n+\n+  const event = stripe.webhooks.constructEvent(\n+    await req.text(),\n+    signature,\n+    process.env.STRIPE_WEBHOOK_SECRET!,\n+  );\n+\n+  if (event.type === \"invoice.payment_succeeded\") {\n+    const invoice = event.data.object;\n+    const subscriptionId = invoice.metadata?.subscriptionId;\n+    if (subscriptionId) {\n+      await markRenewed(subscriptionId, invoice.id);\n+      await sendReceipt({ subscriptionId, invoiceId: invoice.id, amount: invoice.amount_paid });\n+    }\n+  }\n+\n+  return NextResponse.json({ received: true });\n+}",
+      "additions": 28,
+      "deletions": 0
+    },
+    {
+      "id": "H2",
+      "file": "app/subscribe/page.tsx",
+      "header": "@@ -0,0 +1,14 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 14,
+      "text": "@@ -0,0 +1,14 @@\n+import { PlanPicker } from \"@/components/PlanPicker\";\n+import { PLANS } from \"@/lib/pricing/plans\";\n+\n+export const metadata = { title: \"Subscribe · Brewly\" };\n+\n+export default function SubscribePage() {\n+  return (\n+    <main className=\"mx-auto max-w-4xl px-6 py-16\">\n+      <h1 className=\"text-4xl font-bold\">Never run out of beans</h1>\n+      <p className=\"mt-2 text-stone-500\">Pick a plan. Skip, pause or cancel any time.</p>\n+      <PlanPicker plans={PLANS} />\n+    </main>\n+  );\n+}",
+      "additions": 14,
+      "deletions": 0
+    },
+    {
+      "id": "H3",
+      "file": "components/PlanPicker.tsx",
+      "header": "@@ -0,0 +1,37 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 37,
+      "text": "@@ -0,0 +1,37 @@\n+\"use client\";\n+\n+import { useState } from \"react\";\n+import { formatPrice } from \"@/lib/pricing/plans\";\n+import type { Plan } from \"@/lib/subscriptions/types\";\n+\n+export function PlanPicker({ plans }: { plans: Plan[] }) {\n+  const [selected, setSelected] = useState(plans[1]?.id);\n+\n+  return (\n+    <form action=\"/api/subscriptions\" method=\"post\" className=\"mt-10 grid gap-4 sm:grid-cols-3\">\n+      {plans.map((plan) => (\n+        <label\n+          key={plan.id}\n+          className={`cursor-pointer rounded-2xl border p-6 ${\n+            selected === plan.id ? \"border-amber-500 bg-amber-50\" : \"border-stone-200\"\n+          }`}\n+        >\n+          <input\n+            type=\"radio\"\n+            name=\"planId\"\n+            value={plan.id}\n+            checked={selected === plan.id}\n+            onChange={() => setSelected(plan.id)}\n+            className=\"sr-only\"\n+          />\n+          <span className=\"block text-lg font-semibold\">{plan.name}</span>\n+          <span className=\"block text-3xl font-bold\">{formatPrice(plan.priceCents)}</span>\n+          <span className=\"block text-sm text-stone-500\">every {plan.cadenceDays} days</span>\n+        </label>\n+      ))}\n+      <button type=\"submit\" className=\"rounded-full bg-stone-900 px-6 py-3 text-white sm:col-span-3\">\n+        Start my subscription\n+      </button>\n+    </form>\n+  );\n+}",
+      "additions": 37,
+      "deletions": 0
+    },
+    {
+      "id": "H4",
+      "file": "jobs/renewSubscriptions.ts",
+      "header": "@@ -0,0 +1,24 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 24,
+      "text": "@@ -0,0 +1,24 @@\n+import { chargeWithRetry } from \"@/lib/payments/retry\";\n+import { priceForPeriod } from \"@/lib/pricing/proration\";\n+import { findDueSubscriptions, markPastDue } from \"@/lib/subscriptions/repository\";\n+\n+/** Runs hourly (see vercel.json). Charges every subscription whose period ended. */\n+export async function renewSubscriptions(now = new Date()) {\n+  const due = await findDueSubscriptions(now);\n+  let renewed = 0;\n+\n+  for (const sub of due) {\n+    const amountCents = priceForPeriod(sub, now);\n+    const result = await chargeWithRetry({\n+      customerId: sub.stripeCustomerId,\n+      amountCents,\n+      description: `Brewly ${sub.planId} renewal`,\n+      metadata: { subscriptionId: sub.id },\n+    });\n+\n+    if (result.ok) renewed++;\n+    else await markPastDue(sub.id, result.reason);\n+  }\n+\n+  return { due: due.length, renewed };\n+}",
+      "additions": 24,
+      "deletions": 0
+    },
+    {
+      "id": "H5",
+      "file": "lib/payments/client.ts",
+      "header": "@@ -1,12 +1,23 @@",
+      "oldStart": 1,
+      "oldLines": 12,
+      "newStart": 1,
+      "newLines": 23,
+      "text": "@@ -1,12 +1,23 @@\n import Stripe from \"stripe\";\n \n export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {\n   apiVersion: \"2026-11-17\",\n+  timeout: 8_000,\n+  maxNetworkRetries: 0,\n });\n \n+export class PaymentTimeoutError extends Error {\n+  constructor(readonly attempt: number) {\n+    super(`Charge timed out (attempt ${attempt})`);\n+    this.name = \"PaymentTimeoutError\";\n+  }\n+}\n+\n export interface ChargeInput {\n   customerId: string;\n   amountCents: number;\n   description: string;\n-  idempotencyKey: string;\n+  metadata?: Record<string, string>;\n }\n+\n+export type ChargeResult = { ok: true; chargeId: string } | { ok: false; reason: string };",
+      "additions": 12,
+      "deletions": 1
+    },
+    {
+      "id": "H6",
+      "file": "lib/payments/client.ts",
+      "header": "@@ -21,15 +32,20 @@ export function toCents(amount: number) {",
+      "oldStart": 21,
+      "oldLines": 15,
+      "newStart": 32,
+      "newLines": 20,
+      "text": "@@ -21,15 +32,20 @@ export function toCents(amount: number) {\n   return Math.round(amount * 100);\n }\n \n-export async function createCharge(input: ChargeInput) {\n-  const charge = await stripe.charges.create(\n-    {\n-      customer: input.customerId,\n-      amount: input.amountCents,\n-      currency: \"usd\",\n-      description: input.description,\n-    },\n-    { idempotencyKey: input.idempotencyKey },\n-  );\n-  return charge.id;\n+export async function createCharge(input: ChargeInput, attempt = 1): Promise<ChargeResult> {\n+  try {\n+    const charge = await stripe.charges.create({\n+      customer: input.customerId,\n+      amount: input.amountCents,\n+      currency: \"usd\",\n+      description: input.description,\n+      metadata: input.metadata,\n+    });\n+    return { ok: true, chargeId: charge.id };\n+  } catch (err) {\n+    if (err instanceof Stripe.errors.StripeConnectionError) {\n+      throw new PaymentTimeoutError(attempt);\n+    }\n+    return { ok: false, reason: err instanceof Error ? err.message : \"unknown\" };\n+  }\n }",
+      "additions": 16,
+      "deletions": 11
+    },
+    {
+      "id": "H7",
+      "file": "lib/payments/retry.ts",
+      "header": "@@ -0,0 +1,23 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 23,
+      "text": "@@ -0,0 +1,23 @@\n+import { createCharge, PaymentTimeoutError, type ChargeInput, type ChargeResult } from \"./client\";\n+\n+const MAX_ATTEMPTS = 3;\n+const BACKOFF_MS = [0, 2_000, 8_000];\n+\n+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n+\n+/**\n+ * Charges a customer, retrying when Stripe times out.\n+ * Declines are final; only network timeouts are retried.\n+ */\n+export async function chargeWithRetry(input: ChargeInput): Promise<ChargeResult> {\n+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {\n+    await sleep(BACKOFF_MS[attempt - 1] ?? 0);\n+    try {\n+      return await createCharge(input, attempt);\n+    } catch (err) {\n+      if (err instanceof PaymentTimeoutError && attempt < MAX_ATTEMPTS) continue;\n+      return { ok: false, reason: err instanceof Error ? err.message : \"unknown\" };\n+    }\n+  }\n+  return { ok: false, reason: \"exhausted retries\" };\n+}",
+      "additions": 23,
+      "deletions": 0
+    },
+    {
+      "id": "H8",
+      "file": "lib/pricing/plans.ts",
+      "header": "@@ -0,0 +1,17 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 17,
+      "text": "@@ -0,0 +1,17 @@\n+import type { Plan } from \"@/lib/subscriptions/types\";\n+\n+export const PLANS: Plan[] = [\n+  { id: \"sip\", name: \"Sip\", bags: 1, cadenceDays: 30, priceCents: 1800 },\n+  { id: \"brew\", name: \"Brew\", bags: 2, cadenceDays: 14, priceCents: 3200 },\n+  { id: \"barista\", name: \"Barista\", bags: 4, cadenceDays: 7, priceCents: 5900 },\n+];\n+\n+export function getPlan(id: string): Plan {\n+  const plan = PLANS.find((p) => p.id === id);\n+  if (!plan) throw new Error(`Unknown plan: ${id}`);\n+  return plan;\n+}\n+\n+export function formatPrice(cents: number): string {\n+  return new Intl.NumberFormat(\"en-US\", { style: \"currency\", currency: \"USD\" }).format(cents / 100);\n+}",
+      "additions": 17,
+      "deletions": 0
+    },
+    {
+      "id": "H9",
+      "file": "lib/pricing/proration.test.ts",
+      "header": "@@ -0,0 +1,16 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 16,
+      "text": "@@ -0,0 +1,16 @@\n+import { describe, expect, it } from \"vitest\";\n+import { prorate } from \"./proration\";\n+\n+describe(\"prorate\", () => {\n+  it(\"charges the full price for a full period\", () => {\n+    expect(prorate({ priceCents: 3200, periodDays: 14, usedDays: 0 })).toBe(3200);\n+  });\n+\n+  it(\"credits unused days when switching plans mid-period\", () => {\n+    expect(prorate({ priceCents: 3200, periodDays: 14, usedDays: 7 })).toBe(1600);\n+  });\n+\n+  it(\"never goes below zero\", () => {\n+    expect(prorate({ priceCents: 1800, periodDays: 30, usedDays: 45 })).toBe(0);\n+  });\n+});",
+      "additions": 16,
+      "deletions": 0
+    },
+    {
+      "id": "H10",
+      "file": "lib/pricing/proration.ts",
+      "header": "@@ -0,0 +1,21 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 21,
+      "text": "@@ -0,0 +1,21 @@\n+import type { Subscription } from \"@/lib/subscriptions/types\";\n+import { getPlan } from \"./plans\";\n+\n+const DAY_MS = 24 * 60 * 60 * 1000;\n+\n+/** Price for the unused part of a period, rounded down to the cent. */\n+export function prorate(input: { priceCents: number; periodDays: number; usedDays: number }): number {\n+  const remaining = Math.max(0, input.periodDays - input.usedDays);\n+  return Math.floor((input.priceCents * remaining) / input.periodDays);\n+}\n+\n+/** What to charge at renewal: the plan price minus credit left on a plan switched mid-period. */\n+export function priceForPeriod(sub: Subscription, now: Date): number {\n+  const plan = getPlan(sub.planId);\n+  if (!sub.previousPlanId || !sub.switchedAt) return plan.priceCents;\n+\n+  const previous = getPlan(sub.previousPlanId);\n+  const usedDays = Math.floor((now.getTime() - sub.switchedAt.getTime()) / DAY_MS);\n+  const credit = prorate({ priceCents: previous.priceCents, periodDays: previous.cadenceDays, usedDays });\n+  return Math.max(0, plan.priceCents - credit);\n+}",
+      "additions": 21,
+      "deletions": 0
+    },
+    {
+      "id": "H11",
+      "file": "lib/receipts/sendReceipt.ts",
+      "header": "@@ -0,0 +1,19 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 19,
+      "text": "@@ -0,0 +1,19 @@\n+import { resend } from \"@/lib/email\";\n+import { formatPrice } from \"@/lib/pricing/plans\";\n+import { getSubscription } from \"@/lib/subscriptions/repository\";\n+\n+export async function sendReceipt(input: { subscriptionId: string; invoiceId: string; amount: number }) {\n+  const sub = await getSubscription(input.subscriptionId);\n+\n+  await resend.emails.send({\n+    from: \"Brewly <receipts@brewly.coffee>\",\n+    to: sub.customerEmail,\n+    subject: `Your Brewly receipt · ${formatPrice(input.amount)}`,\n+    text: [\n+      \"Thanks for brewing with us!\",\n+      `Plan: ${sub.planId}`,\n+      `Charged: ${formatPrice(input.amount)}`,\n+      `Invoice: ${input.invoiceId}`,\n+    ].join(\"\\n\"),\n+  });\n+}",
+      "additions": 19,
+      "deletions": 0
+    },
+    {
+      "id": "H12",
+      "file": "lib/subscriptions/repository.ts",
+      "header": "@@ -1,4 +1,5 @@",
+      "oldStart": 1,
+      "oldLines": 4,
+      "newStart": 1,
+      "newLines": 5,
+      "text": "@@ -1,4 +1,5 @@\n import { db } from \"@/lib/db\";\n+import { getPlan } from \"@/lib/pricing/plans\";\n \n export async function getSubscription(id: string) {\n   const sub = await db.subscription.findUnique({",
+      "additions": 1,
+      "deletions": 0
+    },
+    {
+      "id": "H13",
+      "file": "lib/subscriptions/repository.ts",
+      "header": "@@ -16,3 +17,30 @@ export function listForCustomer(customerId: string) {",
+      "oldStart": 16,
+      "oldLines": 3,
+      "newStart": 17,
+      "newLines": 30,
+      "text": "@@ -16,3 +17,30 @@ export function listForCustomer(customerId: string) {\n export function cancelSubscription(id: string) {\n   return db.subscription.update({ where: { id }, data: { status: \"canceled\" } });\n }\n+\n+export function findDueSubscriptions(now: Date) {\n+  return db.subscription.findMany({\n+    where: { status: \"active\", currentPeriodEnd: { lte: now } },\n+    include: { customer: true },\n+    orderBy: { currentPeriodEnd: \"asc\" },\n+    take: 500,\n+  });\n+}\n+\n+export async function markRenewed(id: string, invoiceId: string) {\n+  const sub = await getSubscription(id);\n+  const plan = getPlan(sub.planId);\n+  const next = new Date(sub.currentPeriodEnd.getTime() + plan.cadenceDays * 24 * 60 * 60 * 1000);\n+\n+  await db.subscription.update({\n+    where: { id },\n+    data: { currentPeriodEnd: next, lastInvoiceId: invoiceId, previousPlanId: null, switchedAt: null },\n+  });\n+}\n+\n+export function markPastDue(id: string, reason: string) {\n+  return db.subscription.update({\n+    where: { id },\n+    data: { status: \"past_due\", pastDueReason: reason },\n+  });\n+}",
+      "additions": 27,
+      "deletions": 0
+    },
+    {
+      "id": "H14",
+      "file": "lib/subscriptions/types.ts",
+      "header": "@@ -0,0 +1,21 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 21,
+      "text": "@@ -0,0 +1,21 @@\n+export type Cadence = 7 | 14 | 30;\n+\n+export interface Plan {\n+  id: \"sip\" | \"brew\" | \"barista\";\n+  name: string;\n+  bags: number;\n+  cadenceDays: Cadence;\n+  priceCents: number;\n+}\n+\n+export interface Subscription {\n+  id: string;\n+  customerId: string;\n+  customerEmail: string;\n+  stripeCustomerId: string;\n+  planId: Plan[\"id\"];\n+  status: \"active\" | \"paused\" | \"past_due\" | \"canceled\";\n+  currentPeriodEnd: Date;\n+  previousPlanId: Plan[\"id\"] | null;\n+  switchedAt: Date | null;\n+}",
+      "additions": 21,
+      "deletions": 0
+    },
+    {
+      "id": "H15",
+      "file": "package-lock.json",
+      "header": "@@ -4182,6 +4182,18 @@",
+      "oldStart": 4182,
+      "oldLines": 6,
+      "newStart": 4182,
+      "newLines": 18,
+      "text": "@@ -4182,6 +4182,18 @@\n       \"integrity\": \"sha512-WxkFL3xBh1JGPk8fF2fT2XWl0mL7vCaS6GgBRCmw0y5zBV9dGmH3cP4T0mJ1r9pFqJt2D2vNQ9n3Q0r8xYJxGw==\",\n       \"license\": \"MIT\"\n     },\n+    \"node_modules/resend\": {\n+      \"version\": \"6.2.0\",\n+      \"resolved\": \"https://registry.npmjs.org/resend/-/resend-6.2.0.tgz\",\n+      \"integrity\": \"sha512-3p9Rk0V8cKqM2fJdQe2qJ9V5yN4m7B1hXjv0W2tS8oLr4gZcA6uPq1eH3bD5kT7nYw9xF0iM2sR4vU6zC8aE1g==\",\n+      \"license\": \"MIT\",\n+      \"dependencies\": {\n+        \"@react-email/render\": \"1.1.2\"\n+      },\n+      \"engines\": {\n+        \"node\": \">=18\"\n+      }\n+    },\n     \"node_modules/reusify\": {\n       \"version\": \"1.1.0\",\n       \"resolved\": \"https://registry.npmjs.org/reusify/-/reusify-1.1.0.tgz\",",
+      "additions": 12,
+      "deletions": 0
+    },
+    {
+      "id": "H16",
+      "file": "prisma/migrations/20261201093000_coffee_subscriptions/migration.sql",
+      "header": "@@ -0,0 +1,24 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 24,
+      "text": "@@ -0,0 +1,24 @@\n+-- CreateEnum\n+CREATE TYPE \"SubscriptionStatus\" AS ENUM ('active', 'paused', 'past_due', 'canceled');\n+\n+-- CreateTable\n+CREATE TABLE \"Subscription\" (\n+    \"id\" TEXT NOT NULL,\n+    \"customerId\" TEXT NOT NULL,\n+    \"planId\" TEXT NOT NULL,\n+    \"status\" \"SubscriptionStatus\" NOT NULL DEFAULT 'active',\n+    \"currentPeriodEnd\" TIMESTAMP(3) NOT NULL,\n+    \"previousPlanId\" TEXT,\n+    \"switchedAt\" TIMESTAMP(3),\n+    \"lastInvoiceId\" TEXT,\n+    \"pastDueReason\" TEXT,\n+    \"createdAt\" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,\n+\n+    CONSTRAINT \"Subscription_pkey\" PRIMARY KEY (\"id\")\n+);\n+\n+-- CreateIndex\n+CREATE INDEX \"Subscription_status_currentPeriodEnd_idx\" ON \"Subscription\"(\"status\", \"currentPeriodEnd\");\n+\n+-- AddForeignKey\n+ALTER TABLE \"Subscription\" ADD CONSTRAINT \"Subscription_customerId_fkey\" FOREIGN KEY (\"customerId\") REFERENCES \"Customer\"(\"id\") ON DELETE RESTRICT ON UPDATE CASCADE;",
+      "additions": 24,
+      "deletions": 0
+    },
+    {
+      "id": "H17",
+      "file": "prisma/schema.prisma",
+      "header": "@@ -21,4 +21,28 @@ model Customer {",
+      "oldStart": 21,
+      "oldLines": 4,
+      "newStart": 21,
+      "newLines": 28,
+      "text": "@@ -21,4 +21,28 @@ model Customer {\n   email            String   @unique\n   stripeCustomerId String   @unique\n   createdAt        DateTime @default(now())\n+  subscriptions    Subscription[]\n }\n+\n+enum SubscriptionStatus {\n+  active\n+  paused\n+  past_due\n+  canceled\n+}\n+\n+model Subscription {\n+  id               String             @id @default(cuid())\n+  customer         Customer           @relation(fields: [customerId], references: [id])\n+  customerId       String\n+  planId           String\n+  status           SubscriptionStatus @default(active)\n+  currentPeriodEnd DateTime\n+  previousPlanId   String?\n+  switchedAt       DateTime?\n+  lastInvoiceId    String?\n+  pastDueReason    String?\n+  createdAt        DateTime           @default(now())\n+\n+  @@index([status, currentPeriodEnd])\n+}",
+      "additions": 24,
+      "deletions": 0
+    },
+    {
+      "id": "H18",
+      "file": "vercel.json",
+      "header": "@@ -1,4 +1,10 @@",
+      "oldStart": 1,
+      "oldLines": 4,
+      "newStart": 1,
+      "newLines": 10,
+      "text": "@@ -1,4 +1,10 @@\n {\n   \"framework\": \"nextjs\",\n-  \"regions\": [\"iad1\"]\n+  \"regions\": [\"iad1\"],\n+  \"crons\": [\n+    {\n+      \"path\": \"/api/cron/renew\",\n+      \"schedule\": \"0 * * * *\"\n+    }\n+  ]\n }",
+      "additions": 7,
+      "deletions": 1
+    }
+  ],
+  "filler": {
+    "files": [
+      "package-lock.json"
+    ],
+    "lines": 12
+  },
+  "modules": [
+    {
+      "id": "m-db",
+      "label": "Subscription model",
+      "kind": "data"
+    },
+    {
+      "id": "m-pricing",
+      "label": "Pricing",
+      "kind": "logic"
+    },
+    {
+      "id": "m-renewal",
+      "label": "Renewal job",
+      "kind": "logic"
+    },
+    {
+      "id": "m-payments",
+      "label": "Payments",
+      "kind": "api"
+    },
+    {
+      "id": "m-webhooks",
+      "label": "Stripe webhooks",
+      "kind": "api"
+    },
+    {
+      "id": "m-receipts",
+      "label": "Receipts",
+      "kind": "logic"
+    },
+    {
+      "id": "m-ui",
+      "label": "Plan picker",
+      "kind": "ui"
+    }
+  ],
+  "edges": [
+    {
+      "from": "m-ui",
+      "to": "m-pricing"
+    },
+    {
+      "from": "m-pricing",
+      "to": "m-db"
+    },
+    {
+      "from": "m-renewal",
+      "to": "m-db"
+    },
+    {
+      "from": "m-renewal",
+      "to": "m-pricing"
+    },
+    {
+      "from": "m-renewal",
+      "to": "m-payments"
+    },
+    {
+      "from": "m-webhooks",
+      "to": "m-payments"
+    },
+    {
+      "from": "m-webhooks",
+      "to": "m-receipts"
+    },
+    {
+      "from": "m-receipts",
+      "to": "m-db"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "c1",
+      "order": 1,
+      "title": "Add the subscription data model",
+      "funnyTitle": "Every coffee needs a table",
+      "why": "Subscriptions need somewhere to live before anything can renew them. This adds the Subscription table, its status enum and the shared TypeScript types.",
+      "narration": {
+        "serious": "We start with the data. The PR adds a Subscription table linked to customers, with a status and the date the current period ends. The TypeScript types mirror the table so every later step speaks the same language.",
+        "funny": "Chapter one: the beans get a home. A shiny new Subscription table moves in next door to Customer, with a status and a renewal date. The types file is the lease everyone else has to sign."
+      },
+      "intent": "data",
+      "hunkIds": [
+        "H17",
+        "H16",
+        "H14"
+      ],
+      "modules": [
+        "m-db"
+      ],
+      "risk": {
+        "level": "low"
+      }
+    },
+    {
+      "id": "c2",
+      "order": 2,
+      "title": "Price the plans and prorate switches",
+      "funnyTitle": "Math, but make it espresso",
+      "why": "Renewals need to know what to charge. Three plans set the prices, and proration credits unused days when someone switches plans mid-period.",
+      "narration": {
+        "serious": "Next comes pricing. Three plans, Sip, Brew and Barista, define bags, cadence and price. When a customer switches plans mid-period, proration credits the days they didn't use, and three unit tests pin the edge cases.",
+        "funny": "Now the math department shows up with a calculator and a cappuccino. Switch plans halfway through and you get credit for the days you didn't drink. There are even tests, which is more than most of us bring to a coffee break."
+      },
+      "intent": "logic",
+      "hunkIds": [
+        "H8",
+        "H10",
+        "H9"
+      ],
+      "modules": [
+        "m-pricing"
+      ],
+      "risk": {
+        "level": "low"
+      }
+    },
+    {
+      "id": "c3",
+      "order": 3,
+      "title": "Renew subscriptions every hour",
+      "funnyTitle": "The alarm clock that never sleeps",
+      "why": "Something has to charge customers when their period ends. An hourly cron finds due subscriptions, prices them, charges them and marks failures as past due.",
+      "narration": {
+        "serious": "This chapter adds the heartbeat. Every hour a Vercel cron runs the renewal job, which loads the subscriptions that are due and charges them one by one. A failed charge marks the subscription past due.",
+        "funny": "Meet the alarm clock that never sleeps. Every hour on the hour it wakes up, finds who's due for beans and reaches for their wallet. If the wallet says no, the subscription goes on the naughty list."
+      },
+      "intent": "logic",
+      "hunkIds": [
+        "H12",
+        "H13",
+        "H4",
+        "H18"
+      ],
+      "modules": [
+        "m-renewal",
+        "m-db",
+        "m-pricing"
+      ],
+      "risk": {
+        "level": "medium"
+      }
+    },
+    {
+      "id": "c4",
+      "order": 4,
+      "title": "Retry charges when Stripe times out",
+      "funnyTitle": "Try, try again (and again)",
+      "why": "A network timeout shouldn't cancel a renewal, so the charge is retried up to three times with backoff. The Stripe client gets a timeout and a typed timeout error.",
+      "narration": {
+        "serious": "Here's the risky part. The Stripe client now gives up after eight seconds and throws a timeout error, and a new helper retries the charge up to three times. The idempotency key was removed along the way, so a retry after a timeout is a brand-new charge.",
+        "funny": "Plot twist incoming. When Stripe is slow, the code shrugs and charges the card again, with no idempotency key to say it's the same order. Somewhere, a customer is about to get one bag of coffee and two bills."
+      },
+      "intent": "api",
+      "hunkIds": [
+        "H5",
+        "H6",
+        "H7"
+      ],
+      "modules": [
+        "m-payments",
+        "m-renewal"
+      ],
+      "risk": {
+        "level": "high",
+        "plotTwist": {
+          "text": "A timeout is retried as a brand-new charge with no idempotency key: the card gets charged twice",
+          "hunkId": "H7"
+        }
+      }
+    },
+    {
+      "id": "c5",
+      "order": 5,
+      "title": "Confirm payments and email receipts",
+      "funnyTitle": "You've got mail (and a receipt)",
+      "why": "Stripe confirms each payment with a webhook. On success the subscription rolls to its next period and the customer gets an emailed receipt.",
+      "narration": {
+        "serious": "Stripe tells us a payment went through with a webhook. The new route checks the signature, moves the subscription to its next period and emails a receipt through Resend.",
+        "funny": "Stripe slides into our DMs with a signed note: payment received. We check the signature, roll the calendar forward and send a receipt, so nobody can say we never write."
+      },
+      "intent": "api",
+      "hunkIds": [
+        "H1",
+        "H11"
+      ],
+      "modules": [
+        "m-webhooks",
+        "m-receipts",
+        "m-db"
+      ],
+      "risk": {
+        "level": "low"
+      }
+    },
+    {
+      "id": "c6",
+      "order": 6,
+      "title": "Let customers pick a plan",
+      "funnyTitle": "Choose your fighter",
+      "why": "Customers need a way to subscribe. A new /subscribe page shows the three plans as cards and posts the chosen one.",
+      "narration": {
+        "serious": "Finally, the part customers see. The new subscribe page lists the three plans as cards with their price and cadence. The picker posts the selected plan to start a subscription.",
+        "funny": "And now the grand finale: a menu. Three plans line up like a coffee shop chalkboard. Tap one, and the button promises you'll never run out of beans again."
+      },
+      "intent": "ui",
+      "hunkIds": [
+        "H3",
+        "H2"
+      ],
+      "modules": [
+        "m-ui",
+        "m-pricing"
+      ],
+      "risk": {
+        "level": "none"
+      }
+    }
+  ],
+  "stats": {
+    "totalLines": 344,
+    "coveredLines": 344,
+    "estMinutes": 4
+  },
+  "generatedAt": "2026-12-15T12:00:00.000Z",
+  "model": "fixture"
+}

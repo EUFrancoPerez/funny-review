@@ -43,3 +43,10 @@ A non-obvious pitfall or trap, learned the hard way.
 **Why:** Bundlers can't tree-shake top-level `z.object(...)` calls. The player needs zod anyway to validate API answers, but the home page only needs a string template.
 **Where:** `components/home/PrUrlForm.tsx` (imports `playerPath`), `lib/replay/api.ts`, `next build` output.
 **Learned:** If home bundle size starts to matter, move `playerPath` to a zod-free module and re-export it from `api.ts`. That is additive and keeps every import working.
+
+## The card column always looks scrollable, so don't branch on scrollHeight
+
+**What:** On a chapter change `ReplayView` calls `scrollRef.scrollTo({ top: 0 })` (the card column, which scrolls from lg up) and also `main.scrollIntoView({ block: "start" })` when `main`'s top is above the viewport (below lg the page scrolls instead). It does not choose between them by comparing `scrollHeight` with `clientHeight`.
+**Why:** The chapter card's `animate-rise` starts at `translateY(8px)`, and transforms count as scrollable overflow, so the column reported `scrollHeight` = `clientHeight` + 8 even when the page was the scroller. The check always picked the column, and below lg the next chapter opened at the old scroll position. From lg up the page is `h-dvh overflow-hidden`, so `main`'s top is never negative and the second call never fires.
+**Where:** `components/player/ReplayView.tsx` (the `[index]` effect), tests under "ReplayView: scrolling".
+**Learned:** Jumps respect `prefers-reduced-motion`: `scrollIntoView` uses `"auto"` instead of `"smooth"`, and the hunk overlay shows a static `motion-reduce:bg-replay/20` tint instead of the flash. The loading screen keeps its rotating line outside `role="status"`, or screen readers would hear a new line every 2 s for as long as the planner runs.

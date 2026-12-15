@@ -43,7 +43,7 @@ export interface IconMeta {
 
 export const INTENT_META: Record<Intent, IconMeta> = {
   data: { emoji: "🗄️", label: "Data" },
-  api: { emoji: "🔌", label: "API" },
+  api: { emoji: "🌐", label: "API" },
   logic: { emoji: "🧠", label: "Logic" },
   ui: { emoji: "🎨", label: "UI" },
   tests: { emoji: "🧪", label: "Tests" },

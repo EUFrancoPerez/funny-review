@@ -69,7 +69,7 @@ export function PrUrlForm() {
           {going ? "Rolling…" : "Replay it"} <span aria-hidden>▶</span>
         </button>
       </div>
-      <p id="pr-url-error" role="alert" className="mt-3 min-h-5 text-left text-sm text-replay">
+      <p id="pr-url-error" role="alert" className="mt-3 min-h-5 text-center text-sm text-replay">
         {error ? (
           <>
             <span aria-hidden>🙃 </span>

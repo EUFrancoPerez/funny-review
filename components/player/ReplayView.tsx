@@ -12,10 +12,21 @@ import { PlayerHeader } from "./PlayerHeader";
 import { VerdictBar } from "./VerdictBar";
 import { VerdictTally } from "./VerdictTally";
 
-/** True when a key press belongs to a text field (or other control) rather than to the player. */
-function isTyping(target: EventTarget | null): boolean {
+/**
+ * True when ←/→ belong to the focused element rather than to the player: a text field, anything
+ * in a form (the reject form's buttons, so a half-typed reason isn't thrown away), or a diff that
+ * scrolls sideways.
+ */
+function ownsArrowKeys(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+  if (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return true;
+  if (target.closest("form")) return true;
+  const scroller = target.closest<HTMLElement>("[data-diff-scroll]");
+  return scroller !== null && scroller.scrollWidth > scroller.clientWidth;
+}
+
+function prefersReducedMotion(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 /** The player for a loaded replay: header, chapter rail, chapter card, map slot and controls. */
@@ -33,6 +44,7 @@ function PlayerShell({ replay }: { replay: Replay }) {
   const [index, setIndex] = useState(0);
   const [flashHunkId, setFlashHunkId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
   const { verdicts, approve, reject, clear } = useVerdicts();
 
   const goTo = useCallback((i: number) => setIndex(Math.max(0, Math.min(last, i))), [last]);
@@ -40,7 +52,7 @@ function PlayerShell({ replay }: { replay: Replay }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || isTyping(e.target)) return;
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || ownsArrowKeys(e.target)) return;
       if (e.key === "ArrowLeft") {
         e.preventDefault();
         step(-1);
@@ -53,9 +65,14 @@ function PlayerShell({ replay }: { replay: Replay }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [step]);
 
-  // A new chapter starts at the top of the card.
+  // A new chapter starts at the top of the card. From lg up the card scrolls in its own column.
+  // Below lg the page scrolls instead, so bring the card's top back if the reader is past it.
+  // (Don't pick one by comparing scrollHeight with clientHeight: the card's rise animation
+  // overflows by a few pixels, so the column always looks scrollable.)
   useEffect(() => {
     scrollRef.current?.scrollTo?.({ top: 0 });
+    const main = mainRef.current;
+    if (main && main.getBoundingClientRect().top < 0) main.scrollIntoView?.({ block: "start" });
     setFlashHunkId(null);
   }, [index]);
 
@@ -66,7 +83,9 @@ function PlayerShell({ replay }: { replay: Replay }) {
   }, [flashHunkId]);
 
   const jumpToHunk = useCallback((hunkId: string) => {
-    document.getElementById(hunkElementId(hunkId))?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    document
+      .getElementById(hunkElementId(hunkId))
+      ?.scrollIntoView?.({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
     setFlashHunkId(hunkId);
   }, []);
 
@@ -108,7 +127,7 @@ function PlayerShell({ replay }: { replay: Replay }) {
           />
         </div>
 
-        <main className="flex min-h-0 min-w-0 flex-col">
+        <main ref={mainRef} className="flex min-h-0 min-w-0 flex-col">
           <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
             <ChapterCard
               key={chapter.id}
@@ -122,11 +141,12 @@ function PlayerShell({ replay }: { replay: Replay }) {
           </div>
 
           <div className="sticky bottom-0 flex items-center gap-4 border-t border-line bg-ink/95 px-6 py-3 backdrop-blur">
+            {/* aria-disabled, not disabled: a disabled button drops keyboard focus to <body>. */}
             <button
               type="button"
-              onClick={() => step(-1)}
-              disabled={index === 0}
-              className="h-10 shrink-0 rounded-xl border border-line px-4 text-sm font-semibold transition enabled:hover:border-chalk/40 enabled:hover:bg-raised disabled:cursor-not-allowed disabled:opacity-30"
+              onClick={() => index > 0 && step(-1)}
+              aria-disabled={index === 0}
+              className="h-10 shrink-0 rounded-xl border border-line px-4 text-sm font-semibold transition not-aria-disabled:hover:border-chalk/40 not-aria-disabled:hover:bg-raised aria-disabled:cursor-not-allowed aria-disabled:opacity-30"
             >
               <span aria-hidden>← </span>Prev
             </button>
@@ -139,14 +159,17 @@ function PlayerShell({ replay }: { replay: Replay }) {
                 onClear={() => clear(chapter.id)}
               />
             </div>
-            <span className="hidden shrink-0 font-mono text-xs text-dim tabular-nums xl:inline" aria-live="polite">
+            <span className="hidden shrink-0 font-mono text-xs text-dim tabular-nums xl:inline" aria-hidden>
               {index + 1} / {chapters.length}
             </span>
+            <p role="status" data-testid="chapter-announcer" className="sr-only">
+              Chapter {index + 1} of {chapters.length}: {chapter.title}
+            </p>
             <button
               type="button"
-              onClick={() => step(1)}
-              disabled={index === last}
-              className="h-10 shrink-0 rounded-xl bg-chalk px-4 text-sm font-bold text-ink transition enabled:hover:bg-white disabled:cursor-not-allowed disabled:opacity-30"
+              onClick={() => index < last && step(1)}
+              aria-disabled={index === last}
+              className="h-10 shrink-0 rounded-xl bg-chalk px-4 text-sm font-bold text-ink transition not-aria-disabled:hover:bg-white aria-disabled:cursor-not-allowed aria-disabled:opacity-30"
             >
               Next<span aria-hidden> →</span>
             </button>

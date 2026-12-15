@@ -2,7 +2,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Home from "@/app/page";
+import demo from "@/fixtures/replay-demo.json";
 import { EXAMPLE_REPLAY_PATH } from "@/lib/player/paths";
+import { playerPath } from "@/lib/replay/api";
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: vi.fn(), prefetch: vi.fn() }) }));
@@ -21,6 +23,10 @@ describe("Home", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Don’t read the PR.Replay it.");
     expect(screen.getByLabelText("GitHub pull request URL")).toBeTruthy();
     expect(screen.getByRole("link", { name: "See an example" }).getAttribute("href")).toBe(EXAMPLE_REPLAY_PATH);
+  });
+
+  it("points the example at the fixture's own PR, so the address matches the header", () => {
+    expect(EXAMPLE_REPLAY_PATH).toBe(`${playerPath(demo.pr)}?fixture=demo`);
   });
 
   it("shows an inline error for an invalid URL and does not navigate", () => {

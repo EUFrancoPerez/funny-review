@@ -13,10 +13,17 @@ const TITLES: Record<ReplayLoadErrorCode, { emoji: string; title: string }> = {
   refused: { emoji: "🙅", title: "Claude passed on this one" },
   planner_failed: { emoji: "🎬", title: "The planner tripped" },
   network: { emoji: "📡", title: "Lost the signal" },
+  bad_response: { emoji: "🎞️", title: "The projector jammed" },
 };
 
 /** Codes where trying the same PR again can work. */
-const RETRYABLE = new Set<ReplayLoadErrorCode>(["rate_limited", "github_unavailable", "planner_failed", "network"]);
+const RETRYABLE = new Set<ReplayLoadErrorCode>([
+  "rate_limited",
+  "github_unavailable",
+  "planner_failed",
+  "network",
+  "bad_response",
+]);
 
 /** A friendly error with a way out. `message` is shown as-is, so it must already be user-safe. */
 export function ErrorCard({

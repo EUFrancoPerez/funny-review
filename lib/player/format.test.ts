@@ -48,7 +48,7 @@ describe("player format helpers", () => {
   });
 
   it("uses the basket icon for the Unsorted chapter", () => {
-    expect(chapterIcon({ intent: "api" })).toEqual({ emoji: "🔌", label: "API" });
+    expect(chapterIcon({ intent: "api" })).toEqual({ emoji: "🌐", label: "API" });
     expect(chapterIcon({ intent: "api", unsorted: true }).label).toBe("Unsorted");
   });
 

@@ -40,8 +40,13 @@ export function PlayerHeader({ replay }: { replay: Replay }) {
         >
           {chaptersLabel(replay)}
         </span>
-        <span className="font-mono text-[11px] text-dim">
-          {formatCount(replay.stats.totalLines)} lines → {pluralize(replay.chapters.length, "chapter")}
+        {/* The headline moment: a wall of changed lines becomes a handful of chapters. */}
+        <span data-testid="lines-to-chapters" className="text-[13px] font-semibold text-dim">
+          <span className="font-black text-chalk tabular-nums">{formatCount(replay.stats.totalLines)}</span>{" "}
+          {replay.stats.totalLines === 1 ? "line" : "lines"}{" "}
+          <span className="text-replay">→</span>{" "}
+          <span className="font-black text-chalk tabular-nums">{formatCount(replay.chapters.length)}</span>{" "}
+          {replay.chapters.length === 1 ? "chapter" : "chapters"}
         </span>
       </div>
     </header>

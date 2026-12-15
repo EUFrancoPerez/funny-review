@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import PlayerPage from "@/app/r/[owner]/[repo]/[number]/page";
+import PlayerPage, { generateMetadata } from "@/app/r/[owner]/[repo]/[number]/page";
 import demo from "@/fixtures/replay-demo.json";
-import { NETWORK_ERROR_MESSAGE } from "@/lib/player/loadReplay";
+import { BAD_RESPONSE_MESSAGE, NETWORK_ERROR_MESSAGE } from "@/lib/player/loadReplay";
 import type { ReplayErrorCode } from "@/lib/replay/api";
 import { PLANNING_LINE_MS, PLANNING_LINES } from "./LoadingScreen";
 import { Player } from "./Player";
@@ -33,9 +33,12 @@ describe("Player: loading", () => {
     render(<Player prRef={ref} />);
 
     const line = () => screen.getByTestId("planning-line").textContent;
-    expect(screen.getByRole("status").textContent).toMatch(/planning your replay/i);
-    expect(screen.getByText(`acme/shop#${ref.number}`)).toBeTruthy();
+    const status = screen.getByRole("status");
+    expect(status.textContent).toMatch(/planning your replay/i);
+    expect(status.textContent).toContain(`acme/shop#${ref.number}`);
     expect(line()).toBe(PLANNING_LINES[0]);
+    // The rotating line stays out of the live region, so screen readers aren't read a new line every 2s.
+    expect(status.contains(screen.getByTestId("planning-line"))).toBe(false);
 
     act(() => vi.advanceTimersByTime(PLANNING_LINE_MS));
     expect(line()).toBe(PLANNING_LINES[1]);
@@ -84,15 +87,21 @@ describe("Player: API errors", () => {
     render(<Player prRef={freshRef()} />);
 
     expect((await screen.findByTestId("error-message")).textContent).toBe(NETWORK_ERROR_MESSAGE);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Lost the signal");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("chapter-card")).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("shows the generic message when the server answers with non-JSON", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("<h1>502 Bad Gateway</h1>", { status: 502 })));
+  it("doesn't blame the connection when the server answers with non-JSON, and offers a retry", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<h1>504 Gateway Timeout</h1>", { status: 504 })));
     render(<Player prRef={freshRef()} />);
-    expect((await screen.findByTestId("error-message")).textContent).toBe(NETWORK_ERROR_MESSAGE);
+
+    const card = await screen.findByTestId("error-card");
+    expect(card.getAttribute("data-code")).toBe("bad_response");
+    expect(screen.getByTestId("error-message").textContent).toBe(BAD_RESPONSE_MESSAGE);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("The projector jammed");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 });
 
@@ -110,12 +119,39 @@ describe("/r/[owner]/[repo]/[number] page", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("shows a friendly error for an address that isn't a PR", async () => {
+  it("titles the tab after the fixture's PR with ?fixture=demo, and after the address otherwise", async () => {
+    const meta = (owner: string, repo: string, number: string, query: Record<string, string>) =>
+      generateMetadata({ params: Promise.resolve({ owner, repo, number }), searchParams: Promise.resolve(query) });
+
+    expect((await meta("EUFrancoPerez", "funny-review-demo", "1", { fixture: "demo" })).title).toBe(
+      "brewly/brewly-web#482 · Funny Review",
+    );
+    expect((await meta("acme", "shop", "12", {})).title).toBe("acme/shop#12 · Funny Review");
+  });
+
+  it("plays a well-formed address", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+    const ref = freshRef();
     const page = await PlayerPage({
-      params: Promise.resolve({ owner: "acme", repo: "shop", number: "abc" }),
+      params: Promise.resolve({ owner: ref.owner, repo: ref.repo, number: String(ref.number) }),
       searchParams: Promise.resolve({}),
     });
     render(page);
+    expect(screen.getByRole("status").textContent).toContain(`acme/shop#${ref.number}`);
+  });
+
+  it.each([
+    ["a non-numeric PR number", { owner: "acme", repo: "shop", number: "abc" }],
+    ["an encoded path hiding another PR", { owner: "x%2Fy%2Fpull%2F5", repo: "files", number: "1" }],
+    ["an encoded backslash", { owner: "x%5Cy", repo: "pull", number: "5" }],
+    ["an encoded query in the number", { owner: "acme", repo: "shop", number: "5%3Fx%3D1" }],
+    ["an encoded hash in the number", { owner: "acme", repo: "shop", number: "5%23files" }],
+  ])("shows a friendly error for %s, without calling the API", async (_, params) => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const page = await PlayerPage({ params: Promise.resolve(params), searchParams: Promise.resolve({}) });
+    render(page);
     expect(screen.getByTestId("error-card").getAttribute("data-code")).toBe("invalid_url");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

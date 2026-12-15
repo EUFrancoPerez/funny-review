@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import demo from "@/fixtures/replay-demo.json";
 import { ReplaySchema, type Chapter } from "@/lib/replay/schema";
 import { chapterIcon, chapterNumber, RISK_LABEL } from "@/lib/player/format";
@@ -15,6 +15,12 @@ const currentChapterId = () => card().getAttribute("data-chapter-id");
 const prevButton = () => screen.getByRole("button", { name: "Prev" });
 const nextButton = () => screen.getByRole("button", { name: "Next" });
 const pressKey = (key: string, target: Element | Window = window) => fireEvent.keyDown(target, { key });
+const isAriaDisabled = (el: HTMLElement) => el.getAttribute("aria-disabled") === "true";
+
+/** jsdom does no layout, so pin the sizes a test needs. */
+function setSize(el: Element, sizes: Partial<Record<"scrollWidth" | "clientWidth", number>>) {
+  for (const [key, value] of Object.entries(sizes)) Object.defineProperty(el, key, { configurable: true, value });
+}
 
 /** The diff text the viewer shows for one hunk: its @@ line, then every patch line. */
 function shownText(hunkEl: HTMLElement): string {
@@ -24,7 +30,10 @@ function shownText(hunkEl: HTMLElement): string {
 }
 
 beforeEach(() => sessionStorage.clear());
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("ReplayView: header", () => {
   it("shows the PR title linked to GitHub, +adds −dels, file count and chapters · minutes", () => {
@@ -38,6 +47,7 @@ describe("ReplayView: header", () => {
     expect(screen.getByText("−13")).toBeTruthy();
     expect(screen.getByText("17 files")).toBeTruthy();
     expect(screen.getByTestId("chapters-summary").textContent).toBe("6 chapters · ~4 min");
+    expect(screen.getByTestId("lines-to-chapters").textContent).toBe("344 lines → 6 chapters");
   });
 });
 
@@ -141,7 +151,7 @@ describe("ReplayView: navigation", () => {
     render(<ReplayView replay={replay} />);
 
     expect(currentChapterId()).toBe("c1");
-    expect(prevButton().hasAttribute("disabled")).toBe(true);
+    expect(isAriaDisabled(prevButton())).toBe(true);
     pressKey("ArrowLeft");
     expect(currentChapterId()).toBe("c1");
 
@@ -154,7 +164,9 @@ describe("ReplayView: navigation", () => {
 
     for (let i = 0; i < 4; i++) fireEvent.click(nextButton());
     expect(currentChapterId()).toBe("c6");
-    expect(nextButton().hasAttribute("disabled")).toBe(true);
+    expect(isAriaDisabled(nextButton())).toBe(true);
+    // aria-disabled rather than disabled, so a focused Next keeps focus at the last chapter.
+    expect(nextButton().hasAttribute("disabled")).toBe(false);
     pressKey("ArrowRight");
     fireEvent.click(nextButton());
     expect(currentChapterId()).toBe("c6");
@@ -172,6 +184,87 @@ describe("ReplayView: navigation", () => {
     pressKey("ArrowRight", input);
     pressKey("ArrowLeft", input);
     expect(currentChapterId()).toBe("c2");
+  });
+
+  it("ignores arrow keys on the reject form's buttons, so a half-typed reason survives", () => {
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(screen.getByRole("button", { name: "❌ Reject" }));
+    fireEvent.change(screen.getByLabelText(/why reject this chapter/i), { target: { value: "half a thought" } });
+
+    pressKey("ArrowRight", screen.getByRole("button", { name: "Reject chapter" }));
+    pressKey("ArrowRight", screen.getByRole("button", { name: "Cancel" }));
+
+    expect(currentChapterId()).toBe("c1");
+    expect((screen.getByLabelText(/why reject this chapter/i) as HTMLInputElement).value).toBe("half a thought");
+  });
+
+  it("lets a focused diff that overflows sideways keep the arrow keys", () => {
+    render(<ReplayView replay={replay} />);
+    const scroller = screen.getAllByTestId("hunk")[0]!.querySelector<HTMLElement>("[data-diff-scroll]")!;
+
+    setSize(scroller, { scrollWidth: 1400, clientWidth: 600 });
+    expect(pressKey("ArrowRight", scroller)).toBe(true); // not prevented: the browser scrolls it
+    expect(currentChapterId()).toBe("c1");
+
+    // A diff that fits has nothing to scroll, so the arrows go back to changing chapters.
+    setSize(scroller, { scrollWidth: 600, clientWidth: 600 });
+    pressKey("ArrowRight", scroller);
+    expect(currentChapterId()).toBe("c2");
+  });
+
+  it("announces the chapter in a live region at every width", () => {
+    render(<ReplayView replay={replay} />);
+    const announcer = screen.getByTestId("chapter-announcer");
+    expect(announcer.getAttribute("role")).toBe("status");
+    expect(announcer.className).toContain("sr-only");
+    expect(announcer.textContent).toBe(`Chapter 1 of 6: ${chapter(1).title}`);
+
+    pressKey("ArrowRight");
+    expect(announcer.textContent).toBe(`Chapter 2 of 6: ${chapter(2).title}`);
+  });
+});
+
+describe("ReplayView: scrolling", () => {
+  it("scrolls the card column back to the top on a new chapter", () => {
+    render(<ReplayView replay={replay} />);
+    const scroller = card().parentElement!;
+    const scrollTo = vi.fn();
+    scroller.scrollTo = scrollTo;
+
+    pressKey("ArrowRight");
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
+  });
+
+  it("brings the card back into view when the page scrolls instead (below lg)", () => {
+    render(<ReplayView replay={replay} />);
+    const main = screen.getByRole("main");
+    const scrollIntoView = vi.fn();
+    main.scrollIntoView = scrollIntoView;
+
+    // The reader is still above the card (on the rail, say): leave the page alone.
+    main.getBoundingClientRect = () => ({ top: 400 }) as DOMRect;
+    pressKey("ArrowRight");
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    // The reader scrolled down into the card: the next chapter starts at its top.
+    main.getBoundingClientRect = () => ({ top: -900 }) as DOMRect;
+    pressKey("ArrowRight");
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+  });
+
+  it.each([
+    [false, "smooth"],
+    [true, "auto"],
+  ])("jumps to the plot twist hunk (reduced motion: %s, scroll: %s)", (reduce, behavior) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: reduce && query.includes("reduce"), media: query }));
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(screen.getAllByTestId("rail-chapter")[3]!.querySelector("button")!);
+    const target = document.getElementById("hunk-H7")!;
+    const scrollIntoView = vi.fn();
+    target.scrollIntoView = scrollIntoView;
+
+    fireEvent.click(screen.getByRole("button", { name: /show me the hunk/i }));
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior, block: "center" });
   });
 });
 
@@ -205,6 +298,8 @@ describe("ReplayView: verdicts", () => {
 
     expect(screen.getByTestId("chapter-verdict").textContent).toContain("❌");
     expect(screen.getByTestId("reject-reason").textContent).toBe("Retries charge the card twice");
+    // Focus goes back to the Reject button, not <body>.
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "✕ Rejected" }));
     const railItem = screen.getAllByTestId("rail-chapter")[3]!;
     expect(within(railItem).getByRole("img", { name: "Rejected" }).textContent).toBe("❌");
     expect(railItem.querySelector("button")!.getAttribute("title")).toContain("Rejected: Retries charge the card twice");
@@ -238,5 +333,15 @@ describe("ReplayView: verdicts", () => {
 
     expect(screen.queryByLabelText(/why reject this chapter/i)).toBeNull();
     expect(screen.queryByTestId("chapter-verdict")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "❌ Reject" }));
+  });
+
+  it("Escape closes the reason field and returns focus to Reject", () => {
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(screen.getByRole("button", { name: "❌ Reject" }));
+    fireEvent.keyDown(screen.getByLabelText(/why reject this chapter/i), { key: "Escape" });
+
+    expect(screen.queryByLabelText(/why reject this chapter/i)).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "❌ Reject" }));
   });
 });

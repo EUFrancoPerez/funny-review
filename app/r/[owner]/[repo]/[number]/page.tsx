@@ -2,23 +2,26 @@ import type { Metadata } from "next";
 import demo from "@/fixtures/replay-demo.json";
 import { ErrorCard } from "@/components/player/ErrorCard";
 import { Player } from "@/components/player/Player";
-import { parsePrUrl } from "@/lib/github/parsePrUrl";
+import { decodeSegment as decode, refFromSegments } from "@/lib/player/paths";
 import { ReplaySchema } from "@/lib/replay/schema";
 
 type Params = Promise<{ owner: string; repo: string; number: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-function decode(segment: string): string {
-  try {
-    return decodeURIComponent(segment);
-  } catch {
-    return segment;
-  }
-}
-
-export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { owner, repo, number } = await params;
-  return { title: `${decode(owner)}/${decode(repo)}#${decode(number)} · Funny Review` };
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}): Promise<Metadata> {
+  const [{ owner, repo, number }, query] = await Promise.all([params, searchParams]);
+  // The fixture plays its own PR whatever the address says, so title the tab after that PR.
+  const label =
+    query.fixture === "demo"
+      ? `${demo.pr.owner}/${demo.pr.repo}#${demo.pr.number}`
+      : `${decode(owner)}/${decode(repo)}#${decode(number)}`;
+  return { title: `${label} · Funny Review` };
 }
 
 export default async function PlayerPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
@@ -31,8 +34,8 @@ export default async function PlayerPage({ params, searchParams }: { params: Par
   }
 
   // Same rules as the home input, so a hand-typed /r/ URL can't send junk to the API.
-  const parsed = parsePrUrl(`https://github.com/${decode(owner)}/${decode(repo)}/pull/${decode(number)}`);
-  if (!parsed.ok) {
+  const ref = refFromSegments(owner, repo, number);
+  if (!ref) {
     return (
       <ErrorCard
         code="invalid_url"
@@ -41,5 +44,5 @@ export default async function PlayerPage({ params, searchParams }: { params: Par
     );
   }
 
-  return <Player prRef={parsed.ref} />;
+  return <Player prRef={ref} />;
 }

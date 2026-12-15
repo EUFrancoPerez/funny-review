@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Verdict } from "@/lib/player/verdicts";
 
 export const REASON_MAX_LENGTH = 200;
@@ -8,7 +8,8 @@ export const REASON_MAX_LENGTH = 200;
 /**
  * Approve / Reject for one chapter. Rejecting opens a one-line reason field; the confirm button
  * stays disabled until the trimmed reason is non-empty. Mount it with `key={chapter.id}` so a
- * half-typed reason doesn't follow the reader to the next chapter.
+ * half-typed reason doesn't follow the reader to the next chapter. Closing the field puts focus
+ * back on the Reject button, so keyboard users don't land on <body>.
  */
 export function VerdictBar({
   verdict,
@@ -24,6 +25,19 @@ export function VerdictBar({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const canConfirm = draft.trim().length > 0;
+  const rejectRef = useRef<HTMLButtonElement>(null);
+  const refocusReject = useRef(false);
+
+  useEffect(() => {
+    if (editing || !refocusReject.current) return;
+    refocusReject.current = false;
+    rejectRef.current?.focus();
+  }, [editing]);
+
+  const closeForm = () => {
+    refocusReject.current = true;
+    setEditing(false);
+  };
 
   const startReject = () => {
     setDraft(verdict?.status === "rejected" ? (verdict.reason ?? "") : "");
@@ -34,7 +48,7 @@ export function VerdictBar({
     e.preventDefault();
     if (!canConfirm) return;
     onReject(draft.trim());
-    setEditing(false);
+    closeForm();
   };
 
   if (editing) {
@@ -50,7 +64,7 @@ export function VerdictBar({
           maxLength={REASON_MAX_LENGTH}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Escape") setEditing(false);
+            if (e.key === "Escape") closeForm();
           }}
           placeholder="Why reject it? One line, e.g. retries charge the card twice"
           autoComplete="off"
@@ -65,7 +79,7 @@ export function VerdictBar({
         </button>
         <button
           type="button"
-          onClick={() => setEditing(false)}
+          onClick={closeForm}
           className="h-10 shrink-0 rounded-xl px-3 text-sm text-dim hover:text-chalk"
         >
           Cancel
@@ -92,6 +106,7 @@ export function VerdictBar({
         {approved ? "✓ Approved" : "✅ Approve"}
       </button>
       <button
+        ref={rejectRef}
         type="button"
         onClick={startReject}
         aria-pressed={rejected}

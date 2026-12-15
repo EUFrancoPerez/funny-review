@@ -32,7 +32,7 @@ function HunkView({ hunk, isTwist, flashing }: { hunk: Hunk; isTwist: boolean; f
         <div
           aria-hidden
           className={`pointer-events-none absolute inset-0 z-20 ${isTwist ? "ring-2 ring-replay ring-inset" : ""} ${
-            flashing ? "motion-safe:animate-flash" : ""
+            flashing ? "motion-safe:animate-flash motion-reduce:bg-replay/20" : ""
           }`}
         />
       ) : null}
@@ -41,7 +41,8 @@ function HunkView({ hunk, isTwist, flashing }: { hunk: Hunk; isTwist: boolean; f
           <span aria-hidden>💥</span> Plot twist in this hunk
         </div>
       ) : null}
-      <div className="overflow-x-auto">
+      {/* The player leaves ←/→ alone while this is focused and scrolls sideways (see ownsArrowKeys). */}
+      <div data-diff-scroll className="overflow-x-auto">
         <table className="w-max min-w-full border-collapse font-mono text-[12.5px] leading-[1.6] [font-variant-ligatures:none]">
           <tbody>
             <tr className="bg-hunk-row text-info/90">

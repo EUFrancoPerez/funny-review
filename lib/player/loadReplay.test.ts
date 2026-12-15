@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import demo from "@/fixtures/replay-demo.json";
-import { loadReplay, NETWORK_ERROR_MESSAGE, REPLAYS_ENDPOINT, requestReplay } from "./loadReplay";
+import { BAD_RESPONSE_MESSAGE, loadReplay, NETWORK_ERROR_MESSAGE, REPLAYS_ENDPOINT, requestReplay } from "./loadReplay";
 
 const URL = "https://github.com/brewly/brewly-web/pull/482";
 
@@ -33,14 +33,23 @@ describe("requestReplay", () => {
     expect(await requestReplay(URL)).toEqual({ ok: false, error });
   });
 
-  it.each([
-    ["the network fails", () => Promise.reject(new TypeError("Failed to fetch"))],
-    ["the body isn't JSON", async () => new Response("<html>Bad gateway</html>", { status: 502 })],
-    ["the error body has the wrong shape", async () => jsonResponse(500, { oops: true })],
-    ["a 200 isn't a valid replay", async () => jsonResponse(200, { replay: { id: "x" }, cached: false })],
-  ])("returns a generic friendly message when %s", async (_, impl) => {
-    vi.stubGlobal("fetch", vi.fn(impl));
+  it("blames the connection only when the request never got an answer", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))));
     expect(await requestReplay(URL)).toEqual({ ok: false, error: { code: "network", message: NETWORK_ERROR_MESSAGE } });
+  });
+
+  it.each([
+    ["a gateway timeout's HTML", 504, async () => new Response("<html>Gateway Timeout</html>", { status: 504 })],
+    ["a Next 404 page", 404, async () => new Response("<!DOCTYPE html><h1>404</h1>", { status: 404 })],
+    ["an error body of the wrong shape", 500, async () => jsonResponse(500, { oops: true })],
+    ["a 200 that isn't JSON", 200, async () => new Response("ok", { status: 200 })],
+    ["a 200 that isn't a valid replay", 200, async () => jsonResponse(200, { replay: { id: "x" }, cached: false })],
+  ])("reports %s as a bad response, not a connection problem", async (_, status, impl) => {
+    vi.stubGlobal("fetch", vi.fn(impl));
+    expect(await requestReplay(URL)).toEqual({
+      ok: false,
+      error: { code: "bad_response", message: BAD_RESPONSE_MESSAGE, status },
+    });
   });
 });
 

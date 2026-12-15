@@ -30,7 +30,7 @@ export function LoadingScreen({ label }: { label: string }) {
         className="pointer-events-none absolute top-1/2 left-1/2 size-[42rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-replay/10 blur-3xl"
       />
       <Logo className="absolute top-6 left-6 text-sm" />
-      <div className="relative flex flex-col items-center text-center" role="status" aria-live="polite">
+      <div className="relative flex flex-col items-center text-center">
         <div aria-hidden className="flex h-14 items-end gap-1.5">
           {[0, 1, 2, 3, 4].map((i) => (
             <span
@@ -40,8 +40,12 @@ export function LoadingScreen({ label }: { label: string }) {
             />
           ))}
         </div>
-        <p className="mt-8 text-xs font-bold tracking-[0.3em] text-dim uppercase">Planning your replay</p>
-        <p className="mt-2 font-mono text-sm text-chalk/70">{label}</p>
+        {/* Only this part is announced. The rotating line stays out of the live region, or a screen
+            reader would read a new line every two seconds for as long as the planner runs. */}
+        <div role="status" className="flex flex-col items-center">
+          <p className="mt-8 text-xs font-bold tracking-[0.3em] text-dim uppercase">Planning your replay</p>
+          <p className="mt-2 font-mono text-sm text-chalk/70">{label}</p>
+        </div>
         <p
           key={line}
           data-testid="planning-line"

@@ -1,0 +1,114 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import type { Verdict } from "@/lib/player/verdicts";
+
+export const REASON_MAX_LENGTH = 200;
+
+/**
+ * Approve / Reject for one chapter. Rejecting opens a one-line reason field; the confirm button
+ * stays disabled until the trimmed reason is non-empty. Mount it with `key={chapter.id}` so a
+ * half-typed reason doesn't follow the reader to the next chapter.
+ */
+export function VerdictBar({
+  verdict,
+  onApprove,
+  onReject,
+  onClear,
+}: {
+  verdict: Verdict | undefined;
+  onApprove: () => void;
+  onReject: (reason: string) => void;
+  onClear: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const canConfirm = draft.trim().length > 0;
+
+  const startReject = () => {
+    setDraft(verdict?.status === "rejected" ? (verdict.reason ?? "") : "");
+    setEditing(true);
+  };
+
+  const confirm = (e: FormEvent) => {
+    e.preventDefault();
+    if (!canConfirm) return;
+    onReject(draft.trim());
+    setEditing(false);
+  };
+
+  if (editing) {
+    return (
+      <form onSubmit={confirm} className="flex min-w-0 flex-1 items-center gap-2" aria-label="Reject this chapter">
+        <label htmlFor="reject-reason" className="sr-only">
+          Why reject this chapter? One line.
+        </label>
+        <input
+          id="reject-reason"
+          autoFocus
+          value={draft}
+          maxLength={REASON_MAX_LENGTH}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setEditing(false);
+          }}
+          placeholder="Why reject it? One line, e.g. retries charge the card twice"
+          autoComplete="off"
+          className="h-10 min-w-0 flex-1 rounded-xl border border-replay/50 bg-ink px-4 text-sm text-chalk placeholder:text-dim/70 focus:border-replay focus:ring-2 focus:ring-replay/30 focus:outline-none"
+        />
+        <button
+          type="submit"
+          disabled={!canConfirm}
+          className="h-10 shrink-0 rounded-xl bg-replay px-4 text-sm font-bold text-white transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Reject chapter
+        </button>
+        <button
+          type="button"
+          onClick={() => setEditing(false)}
+          className="h-10 shrink-0 rounded-xl px-3 text-sm text-dim hover:text-chalk"
+        >
+          Cancel
+        </button>
+      </form>
+    );
+  }
+
+  const approved = verdict?.status === "approved";
+  const rejected = verdict?.status === "rejected";
+
+  return (
+    <div className="flex items-center gap-2" role="group" aria-label="Verdict">
+      <button
+        type="button"
+        onClick={onApprove}
+        aria-pressed={approved}
+        className={`h-10 rounded-xl border px-5 text-sm font-bold transition ${
+          approved
+            ? "border-ok bg-ok text-ink shadow-[0_0_18px_rgb(61_220_151/0.45)]"
+            : "border-ok/40 text-ok hover:bg-ok/10"
+        }`}
+      >
+        {approved ? "✓ Approved" : "✅ Approve"}
+      </button>
+      <button
+        type="button"
+        onClick={startReject}
+        aria-pressed={rejected}
+        title={rejected ? "Change the reason" : undefined}
+        className={`h-10 rounded-xl border px-5 text-sm font-bold transition ${
+          rejected
+            ? "border-replay bg-replay text-white shadow-[0_0_18px_rgb(255_77_109/0.45)]"
+            : "border-replay/40 text-replay hover:bg-replay/10"
+        }`}
+      >
+        {rejected ? "✕ Rejected" : "❌ Reject"}
+      </button>
+      {verdict ? (
+        <button type="button" onClick={onClear} className="h-10 rounded-xl px-3 text-sm text-dim hover:text-chalk">
+          Undo
+        </button>
+      ) : null}
+    </div>
+  );
+}

@@ -116,7 +116,7 @@ function PlayerShell({ replay }: { replay: Replay }) {
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
       <PlayerHeader replay={replay} />
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)_260px] xl:grid-cols-[320px_minmax(0,1fr)_300px]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)_300px] xl:grid-cols-[270px_minmax(0,1fr)_360px] 2xl:grid-cols-[300px_minmax(0,1fr)_440px]">
         <div className="flex min-h-0 flex-col border-line lg:border-r">
           <ChapterRail
             replay={replay}

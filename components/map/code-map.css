@@ -1,0 +1,222 @@
+/*
+ * The code map's look on top of @xyflow/react/dist/style.css (imported just before this file).
+ * Plain CSS so the lit states, transitions and reduced-motion rules sit in one place.
+ */
+
+.fr-map.react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke: #3a4256;
+  --xy-attribution-background-color: transparent;
+  background: transparent;
+}
+
+.fr-map .react-flow__attribution {
+  padding: 2px 6px;
+  font-size: 9px;
+  opacity: 0.45;
+}
+
+.fr-map .react-flow__attribution a {
+  color: #8b93a7;
+}
+
+.fr-map .react-flow__node {
+  cursor: default;
+}
+
+.fr-map .react-flow__edge-path {
+  transition:
+    stroke 0.45s ease,
+    stroke-width 0.45s ease,
+    opacity 0.45s ease;
+}
+
+.fr-map .react-flow__edge.fr-edge--current .react-flow__edge-path {
+  filter: drop-shadow(0 0 4px rgb(232 236 244 / 0.45));
+}
+
+.fr-map .react-flow__edge.fr-edge--alert .react-flow__edge-path {
+  filter: drop-shadow(0 0 6px rgb(255 77 109 / 0.8));
+}
+
+/* Handles exist only to anchor edges. */
+.fr-map .react-flow__handle.fr-handle {
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fr-node {
+  --accent: #8b93a7;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0 10px 0 7px;
+  border: 1.5px solid #262c3a;
+  border-radius: 14px;
+  background: #141821;
+  color: #e8ecf4;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.15;
+  transition:
+    border-color 0.45s ease,
+    background-color 0.45s ease,
+    box-shadow 0.45s ease,
+    color 0.45s ease,
+    transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.fr-node__emoji {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: #1b2030;
+  font-size: 16px;
+  transition:
+    background-color 0.45s ease,
+    opacity 0.45s ease,
+    filter 0.45s ease;
+}
+
+.fr-node__label {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+/* The chapter that builds the module, as a tab on the top edge. */
+.fr-node__chapter {
+  position: absolute;
+  top: -9px;
+  right: 10px;
+  height: 17px;
+  padding: 0 5px;
+  border: 1px solid #2c3344;
+  border-radius: 6px;
+  background: #0b0d12;
+  color: #5d6578;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+  transition:
+    color 0.45s ease,
+    border-color 0.45s ease;
+}
+
+/* Later chapters: unlit, waiting their turn. */
+.fr-node--unlit {
+  border-style: dashed;
+  border-color: #2c3344;
+  background: rgb(11 13 18 / 0.55);
+  color: rgb(139 147 167 / 0.6);
+}
+
+.fr-node--unlit .fr-node__emoji {
+  background: transparent;
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.fr-node--unlit .fr-node__chapter {
+  border-style: dashed;
+  color: #454c5e;
+}
+
+/* Earlier chapters: dimly lit. */
+.fr-node--seen {
+  border-color: color-mix(in srgb, var(--accent) 45%, #262c3a);
+  background: color-mix(in srgb, var(--accent) 7%, #151a24);
+  color: rgb(232 236 244 / 0.9);
+  box-shadow: 0 0 14px -6px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.fr-node--seen .fr-node__emoji {
+  background: color-mix(in srgb, var(--accent) 16%, #1b2030);
+}
+
+.fr-node--seen .fr-node__chapter {
+  border-color: color-mix(in srgb, var(--accent) 30%, #2c3344);
+  color: color-mix(in srgb, var(--accent) 55%, #5d6578);
+}
+
+/* This chapter: glowing. */
+.fr-node--current {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, #141821);
+  color: #fff;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 0 28px -2px color-mix(in srgb, var(--accent) 75%, transparent);
+  transform: scale(1.06);
+}
+
+.fr-node--current .fr-node__emoji {
+  background: color-mix(in srgb, var(--accent) 30%, #1b2030);
+}
+
+.fr-node--current .fr-node__chapter {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* High-risk chapter with a plot twist: red alarm. */
+.fr-node--alert {
+  background: color-mix(in srgb, #ff4d6d 24%, #141821);
+  animation: fr-alarm 1.1s ease-in-out infinite;
+}
+
+@keyframes fr-alarm {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgb(255 77 109 / 0.6),
+      0 0 18px -2px rgb(255 77 109 / 0.55);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px rgb(255 77 109 / 0.85),
+      0 0 44px 6px rgb(255 77 109 / 0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fr-node,
+  .fr-node__emoji,
+  .fr-map .react-flow__edge-path {
+    transition: none;
+  }
+
+  .fr-node--current {
+    transform: none;
+  }
+
+  .fr-node--alert {
+    animation: none;
+    box-shadow:
+      0 0 0 3px rgb(255 77 109 / 0.85),
+      0 0 32px 2px rgb(255 77 109 / 0.6);
+  }
+
+  .fr-map .react-flow__edge.animated path {
+    animation: none;
+  }
+}

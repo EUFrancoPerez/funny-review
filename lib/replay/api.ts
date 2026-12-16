@@ -30,13 +30,16 @@ export const REPLAY_ERROR_CODES = [
   "unauthorized",
   /** GitHub failed or kept changing mid-read (from ingestion). */
   "github_unavailable",
-  /** Over the size cap: more than 6,000 changed lines or 300 files. Checked before any Claude call. */
+  /**
+   * Over the size cap (more than 6,000 changed lines, 300 files or 1,000 hunks), or a diff too long
+   * for one Claude call. Checked before any Claude call; `message` says which.
+   */
   "too_large",
   /** The public site already planned its 20 new replays today (UTC). Cached replays still load. */
   "daily_limit",
   /** Claude declined to plan this PR (stop_reason "refusal"). */
   "refused",
-  /** Planning failed: no parsed output, an API error, or a timeout. */
+  /** Planning failed: no parsed output, an API error, a timeout, or another request still planning this PR. */
   "planner_failed",
 ] as const;
 export const ReplayErrorCodeSchema = z.enum(REPLAY_ERROR_CODES);

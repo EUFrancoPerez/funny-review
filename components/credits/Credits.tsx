@@ -128,12 +128,14 @@ export function Credits({ replay, chapters, onBack }: { replay: Replay; chapters
       <header className="relative z-10 flex items-center gap-5 border-b border-line bg-ink/80 px-6 py-3 backdrop-blur">
         <Logo className="shrink-0 text-sm" />
         <div className="h-8 w-px shrink-0 bg-line" aria-hidden />
+        {/* Just "Back" on phones, where the full label runs off a 320 px screen. */}
         <button
           type="button"
           onClick={onBack}
-          className="h-9 shrink-0 rounded-xl border border-line px-4 text-sm font-semibold transition hover:border-chalk/40 hover:bg-raised focus-visible:ring-2 focus-visible:ring-chalk/60 focus-visible:outline-none"
+          aria-label="Back to the replay"
+          className="h-9 shrink-0 rounded-xl border border-line px-4 text-sm font-semibold transition hover:border-chalk/40 hover:bg-raised focus-visible:ring-2 focus-visible:ring-chalk/60 focus-visible:outline-none max-lg:h-10"
         >
-          <span aria-hidden>← </span>Back to the replay
+          <span aria-hidden>← </span>Back<span className="max-sm:hidden"> to the replay</span>
         </button>
         <span className="flex-1" />
         <span className="hidden truncate font-mono text-sm text-dim sm:inline">
@@ -173,7 +175,7 @@ export function Credits({ replay, chapters, onBack }: { replay: Replay; chapters
               </p>
             </div>
 
-            <div data-testid="verdict-summary" className="mt-8 grid gap-3 sm:grid-cols-3 motion-safe:animate-rise" style={rise(1)}>
+            <div data-testid="verdict-summary" className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3 motion-safe:animate-rise" style={rise(1)}>
               <VerdictTile kind="approved" mark="✅" label="Approved" chapters={summary.approved} />
               <VerdictTile kind="rejected" mark="❌" label="Rejected" chapters={summary.rejected.map((r) => r.chapter)} />
               <VerdictTile kind="notReviewed" mark="⏭" label="Not reviewed" chapters={summary.notReviewed} />
@@ -202,7 +204,8 @@ export function Credits({ replay, chapters, onBack }: { replay: Replay; chapters
               </ul>
             ) : null}
 
-            <div className="mt-10 grid gap-10 md:grid-cols-2 md:gap-8 xl:gap-12">
+            {/* grid-cols-1, not the implicit auto column: that one grows to the longest one-line Starring row. */}
+            <div className="mt-10 grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-8 xl:gap-12">
               <section aria-labelledby="starring-title" className="motion-safe:animate-rise" style={rise(3)}>
                 <BlockTitle>
                   <span id="starring-title">Starring</span>

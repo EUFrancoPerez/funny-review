@@ -69,7 +69,7 @@ OAuth login, private repos, GitLab, server-side video rendering, pushing to othe
 - **GitHub:** `@octokit/rest`. Token from `GITHUB_TOKEN` (local fallback: `gh auth token`).
 - **Claude:**
   - Use `@anthropic-ai/sdk` with model `claude-opus-5-5`.
-  - Call `client.messages.parse({ output_config: { format: zodOutputFormat(Schema), effort: "medium" } })` from `@anthropic-ai/sdk/helpers/zod`.
+  - Call `client.beta.messages.parse({ output_config: { format: betaZodOutputFormat(Schema), effort: "medium" }, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" })`. SDK 1.21 types `fallbacks` only in the beta namespace; move back to `client.messages.parse` once it is typed there.
   - Guard `parsed_output` (it can be null) and `stop_reason === "refusal"`.
   - Opt into server-side refusal fallbacks (`betas: ["server-side-fallback-2026-07-01"]`, `fallbacks: "default"`) if the installed SDK version types it. Otherwise handle refusal with a friendly error.
   - Never send filler file bodies. Never truncate silently: if the remaining diff is too large, say so in the UI.

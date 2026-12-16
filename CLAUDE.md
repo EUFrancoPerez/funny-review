@@ -5,7 +5,7 @@ Read `docs/SPEC.md` first. It is the source of truth for scope, and each Work Or
 ## Environment
 
 - Local Node is **22.9**. Keep these pins: `tailwindcss@4.1` / `@tailwindcss/postcss@4.1`, `vitest@3`. Newer majors need Node ≥ 22.12.
-- Claude: `@anthropic-ai/sdk`, model `claude-opus-5-5`. Use structured outputs via `client.messages.parse` + `zodOutputFormat` (`@anthropic-ai/sdk/helpers/zod`) and guard `parsed_output === null` and `stop_reason === "refusal"`. Thinking is always on for this model. Tune with `output_config.effort`, never `budget_tokens` or `temperature` (both return 400).
+- Claude: `@anthropic-ai/sdk`, model `claude-opus-5-5`. Use structured outputs via `client.beta.messages.parse` + `betaZodOutputFormat` (`@anthropic-ai/sdk/helpers/beta/zod`) with `betas: ["server-side-fallback-2026-07-01"]` and `fallbacks: "default"` (the beta namespace is where SDK 1.21 types fallbacks; see `lib/planner/plan.ts`) and guard `parsed_output === null` and `stop_reason === "refusal"`. Thinking is always on for this model. Tune with `output_config.effort`, never `budget_tokens` or `temperature` (both return 400).
 - Credentials come from the environment: `ANTHROPIC_API_KEY` and `GITHUB_TOKEN` (fallback `gh auth token` locally). Never commit secrets. `.env.local` is git-ignored.
 
 ## Commands

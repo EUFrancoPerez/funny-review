@@ -10,7 +10,7 @@ describe("fetchReviewStatus", () => {
   it("asks the route about this PR and returns its answer", async () => {
     const fetchImpl = asFetch(async () => json({ canPost: false, mode: "off", reason: REVIEW_COPY.off }));
     expect(await fetchReviewStatus(PR, fetchImpl)).toEqual({ canPost: false, mode: "off", reason: REVIEW_COPY.off });
-    expect(fetchImpl.mock.calls[0]![0]).toBe("/api/reviews?owner=brewly&repo=brewly-web&number=482");
+    expect(fetchImpl.mock.calls[0]![0]).toBe("/api/reviews?owner=brewly&repo=brewly-web&number=482&headSha=9f3c2a71e4b85d06c1a7f29e3b4d58a6c0e1f7b2");
   });
 
   it("falls back to 'unavailable' on a network error, an error status or the wrong shape", async () => {

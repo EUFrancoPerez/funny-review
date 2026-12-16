@@ -17,12 +17,12 @@ import {
 
 const UNAVAILABLE: ReviewStatus = { canPost: false, mode: "unavailable", reason: REVIEW_COPY.unavailable };
 
-/** Asks the server whether it can post a review on this PR. */
+/** Asks the server whether it can post a review on this replay (the PR at its head SHA). */
 export async function fetchReviewStatus(
-  pr: Pick<PrMeta, "owner" | "repo" | "number">,
+  pr: Pick<PrMeta, "owner" | "repo" | "number" | "headSha">,
   fetchImpl: typeof fetch = fetch,
 ): Promise<ReviewStatus> {
-  const query = new URLSearchParams({ owner: pr.owner, repo: pr.repo, number: String(pr.number) });
+  const query = new URLSearchParams({ owner: pr.owner, repo: pr.repo, number: String(pr.number), headSha: pr.headSha });
   try {
     const res = await fetchImpl(`/api/reviews?${query}`, { cache: "no-store" });
     if (!res.ok) return UNAVAILABLE;

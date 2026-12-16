@@ -8,9 +8,9 @@ import {
   ReviewErrorBodySchema,
   ReviewStatusSchema,
 } from "@/lib/review/api";
-import { handlePostReview, handleReviewStatus } from "@/lib/review/handler";
+import { MAX_BODY_BYTES, handlePostReview, handleReviewStatus } from "@/lib/review/handler";
 import { reviewMarkdown } from "@/lib/review/markdown";
-import type { ReviewDeps, ReviewOctokit } from "@/lib/review/post";
+import { GITHUB_READ_TTL_MS, type ReviewDeps, type ReviewOctokit } from "@/lib/review/post";
 import * as route from "./route";
 
 const replay = ReplaySchema.parse(demo);
@@ -66,7 +66,7 @@ function setup(github: FakeGitHub = {}, env: Record<string, string> = ALLOW) {
   return { gh, store, deps };
 }
 
-const statusRequest = (query: Record<string, string> = { owner, repo, number: String(number) }) =>
+const statusRequest = (query: Record<string, string> = { owner, repo, number: String(number), headSha }) =>
   new Request(`http://localhost/api/reviews?${new URLSearchParams(query)}`);
 
 function postRequest(body: unknown, raw = false): Request {
@@ -154,13 +154,52 @@ describe("GET /api/reviews", () => {
     expect((await status(await handleReviewStatus(statusRequest(), deps))).mode).toBe("read_only");
   });
 
-  it("warns when the token's account wrote the PR", async () => {
-    const { deps } = setup({ login: "Brew-Agent[bot]" });
+  it("warns when the token's account wrote the PR, going by the replay's author", async () => {
+    const { gh, deps } = setup({ login: "Brew-Agent[bot]" });
     expect(await status(await handleReviewStatus(statusRequest(), deps))).toEqual({
       canPost: true,
       mode: "self",
       reason: REVIEW_COPY.selfPreview,
     });
+    expect(gh.pulls.get).not.toHaveBeenCalled();
+  });
+
+  it("is off when REVIEW_POSTS_PER_DAY is 0, without touching GitHub or the store", async () => {
+    const { gh, store, deps } = setup({}, { ...ALLOW, REVIEW_POSTS_PER_DAY: "0" });
+    const used = vi.spyOn(store, "reviewPostsUsed");
+    expect(await status(await handleReviewStatus(statusRequest(), deps))).toEqual({ canPost: false, mode: "off", reason: REVIEW_COPY.off });
+    for (const call of gh.all) expect(call).not.toHaveBeenCalled();
+    expect(used).not.toHaveBeenCalled();
+  });
+
+  it("says when the server doesn't have the replay, without any GitHub call", async () => {
+    const { gh, deps } = setup();
+    expect(await status(await handleReviewStatus(statusRequest({ owner, repo, number: String(number), headSha: "c".repeat(40) }), deps))).toEqual({
+      canPost: false,
+      mode: "replay_missing",
+      reason: REVIEW_COPY.replayMissing,
+    });
+    for (const call of gh.all) expect(call).not.toHaveBeenCalled();
+  });
+
+  it("reads GitHub at most once a minute per repo, however often it's asked", async () => {
+    const { gh, deps } = setup();
+    for (let i = 0; i < 5; i++) expect((await status(await handleReviewStatus(statusRequest(), deps))).canPost).toBe(true);
+    expect(gh.repos.get).toHaveBeenCalledTimes(1);
+    expect(gh.users.getAuthenticated).toHaveBeenCalledTimes(1);
+    expect(gh.pulls.get).not.toHaveBeenCalled();
+
+    const later = { ...deps, now: () => new Date(NOW.getTime() + GITHUB_READ_TTL_MS + 1) };
+    await status(await handleReviewStatus(statusRequest(), later));
+    expect(gh.repos.get).toHaveBeenCalledTimes(2);
+  });
+
+  it("doesn't keep a failed GitHub read", async () => {
+    const { gh, deps } = setup();
+    gh.repos.get.mockRejectedValueOnce(httpError(502));
+    expect((await status(await handleReviewStatus(statusRequest(), deps))).mode).toBe("unavailable");
+    expect((await status(await handleReviewStatus(statusRequest(), deps))).mode).toBe("review");
+    expect(gh.repos.get).toHaveBeenCalledTimes(2);
   });
 
   it("is off without a token, and says so", async () => {
@@ -170,14 +209,15 @@ describe("GET /api/reviews", () => {
     for (const call of gh.all) expect(call).not.toHaveBeenCalled();
   });
 
-  it("is disabled once today's posts are used up", async () => {
-    const { deps, store } = setup({}, { ...ALLOW, REVIEW_POSTS_PER_DAY: "1" });
+  it("is disabled once today's posts are used up, without any GitHub call", async () => {
+    const { gh, deps, store } = setup({}, { ...ALLOW, REVIEW_POSTS_PER_DAY: "1" });
     await store.reserveReviewPost(NOW, 1);
     expect(await status(await handleReviewStatus(statusRequest(), deps))).toEqual({
       canPost: false,
       mode: "daily_limit",
       reason: REVIEW_COPY.dailyLimit,
     });
+    for (const call of gh.all) expect(call).not.toHaveBeenCalled();
   });
 
   it("is unavailable when GitHub fails", async () => {
@@ -190,6 +230,12 @@ describe("GET /api/reviews", () => {
     await expectError(await handleReviewStatus(statusRequest({ owner: "x/y", repo, number: "1" }), deps), 400, "invalid_request");
     await expectError(await handleReviewStatus(statusRequest({ owner, repo, number: "0" }), deps), 400, "invalid_request");
     await expectError(await handleReviewStatus(statusRequest({ owner, repo }), deps), 400, "invalid_request");
+    await expectError(await handleReviewStatus(statusRequest({ owner, repo, number: String(number) }), deps), 400, "invalid_request");
+    await expectError(
+      await handleReviewStatus(statusRequest({ owner, repo, number: String(number), headSha: "main" }), deps),
+      400,
+      "invalid_request",
+    );
     for (const call of gh.all) expect(call).not.toHaveBeenCalled();
   });
 });
@@ -290,12 +336,13 @@ describe("POST /api/reviews", () => {
     expect(gh.pulls.createReview).toHaveBeenCalledTimes(10);
   });
 
-  it("turns a GitHub failure into a friendly error and gives the day's post back", async () => {
-    const { gh, deps } = setup({ createError: httpError(500, "Internal Server Error") }, { ...ALLOW, REVIEW_POSTS_PER_DAY: "1" });
+  it("turns a GitHub refusal into a friendly error and gives the day's post back", async () => {
+    const scope = httpError(403, "Resource not accessible by personal access token");
+    const { gh, deps } = setup({ createError: scope }, { ...ALLOW, REVIEW_POSTS_PER_DAY: "1" });
     const message = await expectError(await handlePostReview(postRequest(payload()), deps), 502, "github_failed");
     expect(message).toBe("GitHub didn't take the review. Your verdicts are safe: try again, or copy it.");
 
-    // The retry works: the failed attempt didn't use up the only post of the day.
+    // The retry works: the refused attempt didn't use up the only post of the day.
     gh.pulls.createReview.mockResolvedValueOnce({ data: { id: 81, html_url: `${PR_URL}#pullrequestreview-81` } });
     expect((await posted(await handlePostReview(postRequest(payload()), deps))).url).toBe(`${PR_URL}#pullrequestreview-81`);
   });
@@ -304,6 +351,67 @@ describe("POST /api/reviews", () => {
     const { store, deps } = setup({ createError: new TypeError("fetch failed") });
     await expectError(await handlePostReview(postRequest(payload()), deps), 502, "github_failed");
     expect(await store.reviewPostsUsed(NOW)).toBe(1);
+  });
+
+  it("keeps the day's post on a GitHub 5xx (it sometimes creates the review anyway)", async () => {
+    for (const status of [500, 502, 504]) {
+      const { store, deps } = setup({ createError: httpError(status, "Bad Gateway") });
+      const message = await expectError(await handlePostReview(postRequest(payload()), deps), 502, "github_failed");
+      expect(message).toBe(REVIEW_COPY.githubFailed);
+      expect(await store.reviewPostsUsed(NOW)).toBe(1);
+    }
+  });
+
+  it("says the PR changed when it was force-pushed between the head check and the post", async () => {
+    const moved = httpError(422, 'Unprocessable Entity: "Commit SHA is not part of the pull request"');
+    const { store, deps } = setup({ createError: moved });
+    const message = await expectError(await handlePostReview(postRequest(payload()), deps), 409, "head_changed");
+    expect(message).toBe(REVIEW_COPY.headChanged);
+    expect(await store.reviewPostsUsed(NOW)).toBe(0);
+  });
+
+  it("refuses once today's posts are used up, before any GitHub call", async () => {
+    const { gh, store, deps } = setup({}, { ...ALLOW, REVIEW_POSTS_PER_DAY: "1" });
+    await store.reserveReviewPost(NOW, 1);
+    for (let i = 0; i < 3; i++) await expectError(await handlePostReview(postRequest(payload()), deps), 429, "daily_limit");
+    for (const call of gh.all) expect(call).not.toHaveBeenCalled();
+  });
+
+  it("is off when REVIEW_POSTS_PER_DAY is 0", async () => {
+    const { gh, deps } = setup({}, { ...ALLOW, REVIEW_POSTS_PER_DAY: "0" });
+    const message = await expectError(await handlePostReview(postRequest(payload()), deps), 403, "posting_off");
+    expect(message).toBe(REVIEW_COPY.off);
+    for (const call of gh.all) expect(call).not.toHaveBeenCalled();
+  });
+
+  it("reuses write access for a minute, and a head that didn't match, but re-reads a matching head before each post", async () => {
+    const stale = setup({ liveHeadSha: "1".repeat(40) });
+    for (let i = 0; i < 3; i++) await expectError(await handlePostReview(postRequest(payload()), stale.deps), 409, "head_changed");
+    expect(stale.gh.repos.get).toHaveBeenCalledTimes(1);
+    expect(stale.gh.pulls.get).toHaveBeenCalledTimes(1);
+
+    const live = setup();
+    for (let i = 0; i < 3; i++) await posted(await handlePostReview(postRequest(payload()), live.deps));
+    expect(live.gh.repos.get).toHaveBeenCalledTimes(1);
+    expect(live.gh.pulls.get).toHaveBeenCalledTimes(3);
+  });
+
+  it("only posts from a replay stored under its own PR's id (a stray cache entry can't redirect it)", async () => {
+    const elsewhere: Replay = ReplaySchema.parse({
+      ...demo,
+      pr: { ...demo.pr, owner: "acme", repo: "shop", number: 7, url: "https://github.com/acme/shop/pull/7" },
+    });
+    // Another PR's replay handed back for this id, and one filed under this id with another PR in it.
+    for (const stray of [{ ...elsewhere, id: replayId(elsewhere.pr) }, { ...elsewhere, id: replay.id }]) {
+      const { gh, deps } = setup();
+      const message = await expectError(
+        await handlePostReview(postRequest(payload()), { ...deps, findReplay: async () => stray }),
+        404,
+        "replay_missing",
+      );
+      expect(message).toBe(REVIEW_COPY.replayMissing);
+      for (const call of gh.all) expect(call).not.toHaveBeenCalled();
+    }
   });
 
   it("says when GitHub's rate limit is the problem", async () => {
@@ -384,5 +492,58 @@ describe("POST /api/reviews", () => {
     const broken = { ...store, reserveReviewPost: async () => Promise.reject(new Error("redis down")) };
     await expectError(await handlePostReview(postRequest(payload()), { ...deps, store: broken }), 503, "unavailable");
     expect(gh.pulls.createReview).not.toHaveBeenCalled();
+
+    const unreadable = { ...store, reviewPostsUsed: async () => Promise.reject(new Error("redis down")) };
+    const fresh = setup();
+    await expectError(await handlePostReview(postRequest(payload()), { ...fresh.deps, store: unreadable }), 503, "unavailable");
+    for (const call of fresh.gh.all) expect(call).not.toHaveBeenCalled();
+  });
+
+  it("refuses a body declared over the size cap without reading it", async () => {
+    const { gh, deps } = setup();
+    let read = false;
+    // highWaterMark 0: the stream only pulls when someone reads it.
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          read = true;
+          controller.enqueue(new TextEncoder().encode(JSON.stringify(payload())));
+          controller.close();
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const request = new Request("http://localhost/api/reviews", {
+      method: "POST",
+      headers: { "content-type": "application/json", "content-length": String(MAX_BODY_BYTES + 1) },
+      body,
+      duplex: "half",
+    } as RequestInit);
+    await expectError(await handlePostReview(request, deps), 400, "invalid_request");
+    expect(read).toBe(false);
+    for (const call of gh.all) expect(call).not.toHaveBeenCalled();
+  });
+
+  it("stops reading an undeclared body at the size cap", async () => {
+    const { gh, deps } = setup();
+    let chunks = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        chunks++;
+        controller.enqueue(new Uint8Array(8_192).fill(0x20));
+      },
+    });
+    const request = new Request("http://localhost/api/reviews", { method: "POST", body: endless, duplex: "half" } as RequestInit);
+    await expectError(await handlePostReview(request, deps), 400, "invalid_request");
+    expect(chunks).toBeLessThanOrEqual(Math.ceil(MAX_BODY_BYTES / 8_192) + 2);
+    for (const call of gh.all) expect(call).not.toHaveBeenCalled();
+  });
+
+  it("counts the size cap in bytes, not characters", async () => {
+    const { gh, deps } = setup();
+    const reason = "é".repeat(Math.ceil(MAX_BODY_BYTES / 2) + 10);
+    expect(JSON.stringify(payload({ c4: { status: "rejected", reason } })).length).toBeLessThan(MAX_BODY_BYTES);
+    await expectError(await handlePostReview(postRequest(payload({ c4: { status: "rejected", reason } })), deps), 400, "invalid_request");
+    for (const call of gh.all) expect(call).not.toHaveBeenCalled();
   });
 });

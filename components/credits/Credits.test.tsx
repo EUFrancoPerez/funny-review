@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import demo from "@/fixtures/replay-demo.json";
 import { replayClockKey } from "@/lib/credits/clock";
+import { postedReviewKey } from "@/lib/credits/postedReview";
 import { VerdictsProvider, verdictsStorageKey, type Verdicts } from "@/lib/player/verdicts";
 import { REVIEW_COPY, type ReviewStatus } from "@/lib/review/api";
 import { reviewMarkdown } from "@/lib/review/markdown";
@@ -139,15 +140,19 @@ describe("Credits: copy actions", () => {
       return true;
     });
     Object.defineProperty(document, "execCommand", { configurable: true, value: execCommand });
+    const setSelectionRange = vi.spyOn(HTMLTextAreaElement.prototype, "setSelectionRange");
     try {
       await renderCredits();
       fireEvent.click(screen.getByRole("button", { name: "Copy review markdown" }));
       await waitFor(() => expect(screen.getByRole("button", { name: "Copied ✓" })).toBeTruthy());
       expect(execCommand).toHaveBeenCalledWith("copy");
       expect(copied).toBe(reviewMarkdown(replay, DEMO_VERDICTS));
+      // iOS Safari needs an explicit range on a readonly textarea.
+      expect(setSelectionRange).toHaveBeenCalledWith(0, copied.length);
       expect(document.querySelector("textarea")).toBeNull();
     } finally {
       Reflect.deleteProperty(document, "execCommand");
+      setSelectionRange.mockRestore();
     }
   });
 
@@ -182,7 +187,7 @@ describe("Credits: copy actions", () => {
 describe("Credits: posting to GitHub", () => {
   it("is disabled with the server's one-line reason when posting is off, and copy still works", async () => {
     await renderCredits();
-    expect(fetchMock.mock.calls[0]![0]).toBe("/api/reviews?owner=brewly&repo=brewly-web&number=482");
+    expect(fetchMock.mock.calls[0]![0]).toBe(`/api/reviews?owner=brewly&repo=brewly-web&number=482&headSha=${replay.pr.headSha}`);
     expect(postButton().getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByTestId("post-review-hint").textContent).toContain(REVIEW_COPY.off);
 
@@ -220,6 +225,25 @@ describe("Credits: posting to GitHub", () => {
       headSha: replay.pr.headSha,
       verdicts: DEMO_VERDICTS,
     });
+  });
+
+  it("remembers the posted review: Back and Finish again shows it instead of posting twice", async () => {
+    stubApi(READY);
+    await renderCredits();
+    await act(async () => fireEvent.click(postButton()));
+    await screen.findByRole("link", { name: /View the review/ });
+    expect(JSON.parse(sessionStorage.getItem(postedReviewKey(replay.id))!)).toEqual({ url: REVIEW_URL, event: "REQUEST_CHANGES" });
+
+    // Back unmounts the Credits; Finish mounts them again.
+    cleanup();
+    await renderCredits();
+    expect(postButton().textContent).toBe("Posted ✓");
+    expect(postButton().getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("link", { name: /View the review/ }).getAttribute("href")).toBe(REVIEW_URL);
+
+    fireEvent.click(postButton());
+    await act(async () => {});
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
   });
 
   it("says why a self-review went up as a comment", async () => {

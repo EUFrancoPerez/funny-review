@@ -1,8 +1,8 @@
 /**
  * HTTP contract for `/api/reviews`, shared by the route (server) and the Credits screen (client).
  *
- * GET  ?owner&repo&number → 200 `ReviewStatus`: can this server post a review on that PR, and if
- *      not, a one-line reason to show next to the disabled button.
+ * GET  ?owner&repo&number&headSha → 200 `ReviewStatus`: can this server post a review on that
+ *      replay, and if not, a one-line reason to show next to the disabled button.
  * POST `PostReviewRequest` → 200 `PostReviewResponse` with the review's link, or non-2xx
  *      `ReviewErrorBody`. The server builds the review body itself from the replay it has; only
  *      verdict statuses and reasons come from the client.
@@ -10,14 +10,15 @@
 import { z } from "zod";
 
 /**
- * - `off`: posting is turned off here (repo not in REVIEW_POST_REPOS, or no token).
+ * - `off`: posting is turned off here (repo not in REVIEW_POST_REPOS, REVIEW_POSTS_PER_DAY=0, or no token).
+ * - `replay_missing`: the server doesn't have this replay (any more), so it can't build the review.
  * - `read_only`: the server's token can't write to the repo.
  * - `daily_limit`: today's review posts are used up.
  * - `unavailable`: GitHub or the store didn't answer, so it couldn't be checked.
  * - `review`: posting works; a rejection requests changes.
  * - `self`: posting works, but the token's account wrote the PR, so a rejection posts as a comment.
  */
-export const REVIEW_POST_MODES = ["off", "read_only", "daily_limit", "unavailable", "review", "self"] as const;
+export const REVIEW_POST_MODES = ["off", "replay_missing", "read_only", "daily_limit", "unavailable", "review", "self"] as const;
 export const ReviewPostModeSchema = z.enum(REVIEW_POST_MODES);
 export type ReviewPostMode = z.infer<typeof ReviewPostModeSchema>;
 

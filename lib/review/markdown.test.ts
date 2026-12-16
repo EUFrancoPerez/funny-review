@@ -5,6 +5,8 @@ import { ReplaySchema, type Replay } from "@/lib/replay/schema";
 import { MAX_FILES_PER_CHAPTER, REVIEW_HEADER, codeSpan, mdInline, reviewMarkdown } from "./markdown";
 
 const replay = ReplaySchema.parse(demo);
+/** The word joiner mdInline puts into mentions, references and links. */
+const WJ = String.fromCodePoint(0x2060);
 const DEMO_VERDICTS: Verdicts = {
   c1: { status: "approved" },
   c2: { status: "approved" },
@@ -59,11 +61,26 @@ describe("reviewMarkdown", () => {
     });
     const line = md.split("\n").find((l) => l.startsWith("  - Reason:"))!;
     expect(line).toBe(
-      "  - Reason: ping @⁠octocat and \\[click\\](https://evil.example) \\<img src=x\\> \\*\\*now\\*\\*",
+      `  - Reason: ping @${WJ}octocat and \\[click\\](https${WJ}://evil.example) \\<img src=x\\> \\*\\*now\\*\\*`,
     );
     const long = reviewMarkdown(replay, { c4: { status: "rejected", reason: "y".repeat(500) } });
     expect(long).toContain(`Reason: ${"y".repeat(300)}\n`);
     expect(long).not.toContain("y".repeat(301));
+  });
+
+  it("posts no autolinks, issue references or entity-encoded mentions from a reason", () => {
+    const reason =
+      "see https://evil.example/x and www.spam.example, dupe of other/repo#1 and #2 (GH-3), cc &#64;octocat &#x40;org/team &commat;user";
+    const line = reviewMarkdown(replay, { c4: { status: "rejected", reason } })
+      .split("\n")
+      .find((l) => l.startsWith("  - Reason:"))!;
+    expect(line).not.toMatch(/\w:\/\/|www\.|#\d|GH-\d|@\w/i);
+    expect(line).not.toMatch(/(^|[^\\])&/);
+    expect(line.replaceAll(WJ, "").replaceAll("\\&", "&")).toBe(`  - Reason: ${reason}`);
+  });
+
+  it("keeps the PR's own reference in the header link as typed", () => {
+    expect(reviewMarkdown(replay, DEMO_VERDICTS)).toContain(`**[brewly/brewly-web#482](${replay.pr.url})**`);
   });
 
   it("ignores verdicts for chapters the replay doesn't have", () => {
@@ -88,7 +105,29 @@ describe("reviewMarkdown", () => {
 
 describe("markdown helpers", () => {
   it("mdInline escapes markdown and breaks @mentions", () => {
-    expect(mdInline("a_b *c* `d` @team/x a@b.co")).toBe("a\\_b \\*c\\* \\`d\\` @⁠team/x a@⁠b.co");
+    expect(mdInline("a_b *c* `d` @team/x a@b.co")).toBe(`a\\_b \\*c\\* \\\`d\\\` @${WJ}team/x a@${WJ}b.co`);
+  });
+
+  it("mdInline breaks bare links, www links and issue references", () => {
+    expect(mdInline("https://evil.example HTTP://x.io ftp://y.io www.evil.example WWW.x.io")).toBe(
+      `https${WJ}://evil.example HTTP${WJ}://x.io ftp${WJ}://y.io www${WJ}.evil.example WWW${WJ}.x.io`,
+    );
+    expect(mdInline("_www.evil.example *https://evil.example")).toBe(`\\_www${WJ}.evil.example \\*https${WJ}://evil.example`);
+    expect(mdInline("other/repo#1, #12, gh-7 and GH-8; but #a and C# stay")).toBe(
+      `other/repo#${WJ}1, #${WJ}12, gh${WJ}-7 and GH${WJ}-8; but #a and C# stay`,
+    );
+  });
+
+  it("mdInline keeps HTML entities literal, so they can't decode into a mention", () => {
+    expect(mdInline("&#64;octocat &#x40;org/team &commat;user A & B")).toBe(
+      `\\&#${WJ}64;octocat \\&#x40;org/team \\&commat;user A \\& B`,
+    );
+  });
+
+  it("mdInline drops bidi controls", () => {
+    const rlo = String.fromCodePoint(0x202e);
+    const isolate = String.fromCodePoint(0x2066);
+    expect(mdInline(`invoice${rlo}fdp.exe ${isolate}ok`)).toBe("invoicefdp.exe ok");
   });
 
   it("codeSpan fences backticks inside the text", () => {

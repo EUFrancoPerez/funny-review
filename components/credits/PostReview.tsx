@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { readPostedReview, savePostedReview } from "@/lib/credits/postedReview";
 import type { Verdicts } from "@/lib/player/verdicts";
 import { REVIEW_COPY, type PostReviewResponse, type ReviewStatus } from "@/lib/review/api";
 import { fetchReviewStatus, submitReview } from "@/lib/review/client";
@@ -23,23 +24,27 @@ function GitHubMark({ className = "" }: { className?: string }) {
 }
 
 /**
- * "Post review to GitHub". Asks the server first whether it may post on this PR, and shows why not
- * when it can't. The server builds the review; this only sends the verdicts.
+ * "Post review to GitHub". Asks the server first whether it may post on this replay, and shows why
+ * not when it can't. The server builds the review; this only sends the verdicts. A review posted
+ * earlier in this tab comes back as "Posted ✓" (Credits mounts only after a click, never on the server).
  */
 export function PostReview({ replay, verdicts, summary }: { replay: Replay; verdicts: Verdicts; summary: VerdictSummary }) {
   const { pr } = replay;
   const [status, setStatus] = useState<ReviewStatus | null>(null);
-  const [post, setPost] = useState<PostState>({ kind: "idle" });
+  const [post, setPost] = useState<PostState>(() => {
+    const review = readPostedReview(replay.id);
+    return review ? { kind: "posted", review } : { kind: "idle" };
+  });
 
   useEffect(() => {
     let active = true;
-    fetchReviewStatus({ owner: pr.owner, repo: pr.repo, number: pr.number }).then((s) => {
+    fetchReviewStatus({ owner: pr.owner, repo: pr.repo, number: pr.number, headSha: pr.headSha }).then((s) => {
       if (active) setStatus(s);
     });
     return () => {
       active = false;
     };
-  }, [pr.owner, pr.repo, pr.number]);
+  }, [pr.owner, pr.repo, pr.number, pr.headSha]);
 
   const rejected = summary.rejected.length;
   const reviewed = summary.approved.length + rejected;
@@ -66,6 +71,7 @@ export function PostReview({ replay, verdicts, summary }: { replay: Replay; verd
     if (disabled) return;
     setPost({ kind: "posting" });
     const result = await submitReview(pr, verdicts);
+    if (result.ok) savePostedReview(replay.id, result.review);
     setPost(result.ok ? { kind: "posted", review: result.review } : { kind: "failed", message: result.message });
   };
 

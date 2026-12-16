@@ -1,7 +1,7 @@
 import { handlePostReview, handleReviewStatus } from "@/lib/review/handler";
 
 /*
- * GET  /api/reviews?owner&repo&number — can this server post a review there? ({ canPost, reason, mode })
+ * GET  /api/reviews?owner&repo&number&headSha — can this server post a review on that replay? ({ canPost, reason, mode })
  * POST /api/reviews — posts the review built from the server's replay and the client's verdicts.
  * See lib/review/api.ts for the contract and lib/review/post.ts for the gates. Node runtime for Octokit.
  */

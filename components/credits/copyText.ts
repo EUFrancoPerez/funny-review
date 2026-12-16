@@ -26,6 +26,8 @@ function copyWithTextarea(text: string): boolean {
   document.body.appendChild(area);
   area.focus();
   area.select();
+  // iOS Safari often selects nothing in a readonly textarea with select() alone.
+  area.setSelectionRange(0, text.length);
   let copied = false;
   try {
     copied = typeof document.execCommand === "function" && document.execCommand("copy");

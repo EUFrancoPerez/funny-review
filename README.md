@@ -50,9 +50,9 @@ After the last chapter (**Finish 🎬**, or the small Finish link under "Your ve
 Posting is off unless you turn it on:
 
 - `REVIEW_POST_REPOS`: comma-separated `owner/repo` list (case-insensitive) where posting is allowed. Empty (the default) turns posting off everywhere, so the public site can't post as your token.
-- `REVIEW_POSTS_PER_DAY`: reviews this server may post per UTC day (default 10). Counted in Upstash Redis when configured, in memory otherwise.
+- `REVIEW_POSTS_PER_DAY`: reviews this server may post per UTC day (default 10, `0` turns posting off). Counted in Upstash Redis when configured, in memory per server instance otherwise, so set up Redis before turning posting on in a serverless deploy.
 
-On an allowlisted repo the server also checks that the token can push there, that the PR's head is still the replayed SHA, and whether the token's account wrote the PR (then a rejection posts as a comment, since GitHub doesn't let you request changes on your own PR). It builds the review body itself from the replay it has; the browser only sends verdict statuses and one-line reasons.
+On an allowlisted repo the server also checks that the token can push there, that the PR's head is still the replayed SHA, and whether the token's account wrote the PR (then a rejection posts as a comment, since GitHub doesn't let you request changes on your own PR). It builds the review body itself from the replay it has; the browser only sends verdict statuses and one-line reasons. Text in the posted review can't mention anyone, reference other issues or carry links, and GitHub reads are reused for a minute so status checks can't use up the token's rate limit.
 
 - `lib/review/`: review markdown, Chiron Work Orders, verdict sanitizing, the posting gates (`post.ts`) and the `/api/reviews` contract (`api.ts`).
 - `components/credits/`: the Credits screen and its copy / post actions.

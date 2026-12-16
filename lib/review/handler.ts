@@ -16,8 +16,40 @@ import { ReviewError, postReview, reviewStatus, type ReviewDeps } from "./post";
  */
 
 const NO_STORE = { "Cache-Control": "no-store" };
-/** A real request is a few KB (8 chapters × a 300-character reason); anything far bigger is refused unread. */
+/** A real request is a few KB (8 chapters × a 300-character reason); anything far bigger is refused. */
 export const MAX_BODY_BYTES = 32_000;
+
+/**
+ * The request body as text, or null once it passes `limit` bytes. A declared Content-Length over
+ * the limit is refused unread; otherwise the stream is counted as it arrives and cancelled at the
+ * limit, so a huge or endless body is never buffered (self-hosted Node puts no cap on it).
+ */
+export async function readBodyText(request: Request, limit: number = MAX_BODY_BYTES): Promise<string | null> {
+  const declared = Number(request.headers.get("content-length") ?? "");
+  if (Number.isFinite(declared) && declared > limit) return null;
+  if (!request.body) return "";
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
 
 function errorResponse(code: ReviewErrorCode, message?: string): Response {
   const body: ReviewErrorBody = { error: { code, message: message ?? new ReviewError(code).message } };
@@ -35,20 +67,21 @@ function toRef(owner: unknown, repo: unknown, number: unknown): PrRef | null {
   return ref.owner === owner && ref.repo === repo && ref.number === n ? ref : null;
 }
 
-/** GET /api/reviews?owner&repo&number → ReviewStatus. */
+/** GET /api/reviews?owner&repo&number&headSha → ReviewStatus. */
 export async function handleReviewStatus(request: Request, deps: Partial<ReviewDeps> = {}): Promise<Response> {
   const params = new URL(request.url).searchParams;
   const ref = toRef(params.get("owner"), params.get("repo"), params.get("number"));
-  if (!ref) return errorResponse("invalid_request");
-  return Response.json(await reviewStatus(ref, deps), { status: 200, headers: NO_STORE });
+  const headSha = PostReviewRequestSchema.shape.headSha.safeParse(params.get("headSha"));
+  if (!ref || !headSha.success) return errorResponse("invalid_request");
+  return Response.json(await reviewStatus({ ...ref, headSha: headSha.data }, deps), { status: 200, headers: NO_STORE });
 }
 
 /** POST /api/reviews { owner, repo, number, headSha, verdicts } → { url, event, note? }. */
 export async function handlePostReview(request: Request, deps: Partial<ReviewDeps> = {}): Promise<Response> {
   let json: unknown;
   try {
-    const text = await request.text();
-    if (text.length > MAX_BODY_BYTES) return errorResponse("invalid_request");
+    const text = await readBodyText(request);
+    if (text === null) return errorResponse("invalid_request");
     json = JSON.parse(text);
   } catch {
     return errorResponse("invalid_request");

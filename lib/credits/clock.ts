@@ -8,32 +8,33 @@ export function replayClockKey(replayId: string): string {
   return `funny-review:started:${replayId}`;
 }
 
-/** Fallback when sessionStorage is blocked (private mode, storage full). */
+/** Starts sessionStorage couldn't keep (blocked in private mode, or full), for this page view. */
 const memoryStarts = new Map<string, number>();
 
 /**
  * When the replay first rendered in this tab (epoch ms), or null if it hasn't. sessionStorage is
- * the source of truth; the in-memory copy only answers when storage can't be read.
+ * the source of truth; the in-memory copy answers when storage can't be read or doesn't have the
+ * start (its write failed because storage was full).
  */
 export function readReplayStart(replayId: string): number | null {
+  let value = NaN;
   try {
     const raw = window.sessionStorage.getItem(replayClockKey(replayId));
-    const value = raw === null ? NaN : Number(raw);
-    return Number.isFinite(value) && value > 0 ? value : null;
+    if (raw !== null) value = Number(raw);
   } catch {
-    return memoryStarts.get(replayId) ?? null;
+    // Blocked: memory below.
   }
+  return Number.isFinite(value) && value > 0 ? value : (memoryStarts.get(replayId) ?? null);
 }
 
 /** Records `now` as the replay's start, unless it already has one. Returns the start. */
 export function markReplayStart(replayId: string, now: number = Date.now()): number {
   const existing = readReplayStart(replayId);
   if (existing !== null) return existing;
-  memoryStarts.set(replayId, now);
   try {
     window.sessionStorage.setItem(replayClockKey(replayId), String(now));
   } catch {
-    // Kept in memory for this page view.
+    memoryStarts.set(replayId, now);
   }
   return now;
 }

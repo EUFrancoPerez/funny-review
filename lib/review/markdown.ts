@@ -16,15 +16,30 @@ const MAX_FILLER_LISTED = 5;
 
 export const VERDICT_MARK = { approved: "✅", rejected: "❌", notReviewed: "⏭" } as const;
 
+/** Word joiner (U+2060): invisible, and it stops GitHub from seeing a mention, reference or link. */
+const WJ = "\u2060";
+/** Bidi embeddings, overrides and isolates, which can make text display differently from what it says. */
+const BIDI_CONTROLS = /[\u202A-\u202E\u2066-\u2069]/g;
+
 /**
  * Free text (titles from the planner, reasons from the reviewer) as inert inline markdown: one line,
- * no emphasis, links, images, HTML or tables, and no @mentions (a word joiner after the @), so a
- * posted review can't ping people or carry links nobody typed into it on purpose.
+ * no emphasis, links, images, HTML, entities or tables. A posted review speaks as the server's
+ * account, so it must not ping anyone, reference other issues or carry links nobody meant to post.
+ * A word joiner breaks up what GitHub would otherwise turn into one:
+ * - `@user` / `@org/team` mentions (and `a@b.co` email links),
+ * - `#12`, `owner/repo#12` and `GH-12` references (a cross-repo one adds "mentioned this" to that issue),
+ * - `https://…` and `www.…` autolinks.
+ * `&` is escaped so `&#64;user` or `&commat;user` stay literal instead of decoding into a mention.
  */
 export function mdInline(text: string): string {
   return oneLine(text)
-    .replace(/[\\`*_[\]<>|~]/g, "\\$&")
-    .replace(/@(?=[A-Za-z0-9])/g, "@⁠");
+    .replace(BIDI_CONTROLS, "")
+    .replace(/[\\`*_[\]<>|~&]/g, "\\$&")
+    .replace(/@(?=[A-Za-z0-9])/g, `@${WJ}`)
+    .replace(/#(?=\d)/g, `#${WJ}`)
+    .replace(/(GH)-(?=\d)/gi, `$1${WJ}-`)
+    .replace(/:\/\//g, `${WJ}://`)
+    .replace(/(www)\./gi, `$1${WJ}.`);
 }
 
 /** Text as a code span, with a fence longer than any backtick run inside it. */
@@ -57,7 +72,7 @@ export function reviewMarkdown(replay: Replay, verdicts: Verdicts): string {
   const lines: string[] = [
     `### 🎬 ${REVIEW_HEADER}`,
     "",
-    `**[${mdInline(`${pr.owner}/${pr.repo}#${pr.number}`)}](${pr.url})** · ${mdInline(pr.title)} · at \`${shortSha(pr.headSha)}\``,
+    `**[${mdInline(`${pr.owner}/${pr.repo}`)}#${pr.number}](${pr.url})** · ${mdInline(pr.title)} · at \`${shortSha(pr.headSha)}\``,
     "",
     `**${summary.approved.length} ${VERDICT_MARK.approved} approved · ${summary.rejected.length} ${VERDICT_MARK.rejected} rejected · ${summary.notReviewed.length} ${VERDICT_MARK.notReviewed} not reviewed** (${pluralize(total, "chapter")})`,
     "",

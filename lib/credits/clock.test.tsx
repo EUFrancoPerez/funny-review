@@ -38,6 +38,21 @@ describe("replay clock", () => {
     expect(readReplayStart("b")).toBe(20);
   });
 
+  it("keeps counting from memory when storage can read but not write (storage full)", () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("QuotaExceededError", "QuotaExceededError");
+    });
+    try {
+      expect(markReplayStart("full", 5_000)).toBe(5_000);
+      expect(sessionStorage.getItem(replayClockKey("full"))).toBeNull();
+      expect(readReplayStart("full")).toBe(5_000);
+      expect(elapsedInReplay("full", 47_000)).toBe(42_000);
+      expect(markReplayStart("full", 9_000)).toBe(5_000);
+    } finally {
+      setItem.mockRestore();
+    }
+  });
+
   it("reads 0 before the replay has started, and ignores junk in storage", () => {
     expect(elapsedInReplay("never-played")).toBe(0);
     sessionStorage.setItem(replayClockKey("junk"), "soon");

@@ -1,7 +1,7 @@
 import { Octokit } from "@octokit/rest";
 import { describe, expect, it, vi } from "vitest";
 import { IngestionSchema } from "@/lib/replay/schema";
-import { IngestError, ingestPr, toIngestError } from "./ingest";
+import { IngestError, ingestPr, readPrHead, toIngestError } from "./ingest";
 
 const ref = { owner: "acme", repo: "shop", number: 7 };
 const API = "https://api.github.com";
@@ -285,6 +285,31 @@ describe("ingestPr", () => {
     } as unknown as Octokit;
     await expect(ingestPr(ref, { octokit })).rejects.toMatchObject({ code: "too_large" });
     expect(octokit.paginate).not.toHaveBeenCalled();
+  });
+});
+
+describe("readPrHead", () => {
+  it("reads only the PR itself (one request), with the same metadata ingestPr returns", async () => {
+    const files = Array.from({ length: 230 }, (_, i) => ({
+      filename: `src/f${i}.ts`,
+      additions: 1,
+      patch: tsPatch(1),
+    }));
+    const { octokit, calls } = fakeGitHub({ files });
+    const head = await readPrHead(ref, { octokit });
+    expect(calls).toEqual(["/repos/acme/shop/pulls/7"]);
+    expect(head).toEqual((await ingestPr(ref, { octokit: fakeGitHub({ files }).octokit })).pr);
+    expect(head).toMatchObject({ owner: "Acme", repo: "Shop", headSha: HEAD_SHA, changedFiles: 230 });
+  });
+
+  it("applies the same public-repo rule and error mapping", async () => {
+    const hidden = fakeGitHub({ repo: { private: true, visibility: "private" } });
+    await expect(readPrHead(ref, { octokit: hidden.octokit })).rejects.toMatchObject({ code: "not_found" });
+    await expect(readPrHead(ref, { octokit: fakeGitHub({ pullStatus: 404 }).octokit })).rejects.toBeInstanceOf(
+      IngestError,
+    );
+    const limited = fakeGitHub({ pullStatus: 429, pullMessage: "slow down" });
+    await expect(readPrHead(ref, { octokit: limited.octokit })).rejects.toMatchObject({ code: "rate_limited" });
   });
 });
 

@@ -50,3 +50,31 @@ A non-obvious pitfall or trap, learned the hard way.
 **Why:** The chapter card's `animate-rise` starts at `translateY(8px)`, and transforms count as scrollable overflow, so the column reported `scrollHeight` = `clientHeight` + 8 even when the page was the scroller. The check always picked the column, and below lg the next chapter opened at the old scroll position. From lg up the page is `h-dvh overflow-hidden`, so `main`'s top is never negative and the second call never fires.
 **Where:** `components/player/ReplayView.tsx` (the `[index]` effect), tests under "ReplayView: scrolling".
 **Learned:** Jumps respect `prefers-reduced-motion`: `scrollIntoView` uses `"auto"` instead of `"smooth"`, and the hunk overlay shows a static `motion-reduce:bg-replay/20` tint instead of the flash. The loading screen keeps its rotating line outside `role="status"`, or screen readers would hear a new line every 2 s for as long as the planner runs.
+
+## messages.parse throws on unparseable output, even on a refusal
+
+**What:** `client.messages.parse` (and `client.beta.messages.parse`) runs the output format's `parse` on every text block and throws an `AnthropicError` when the text isn't valid JSON for the schema. A refusal can stop mid-text, so with a plain `zodOutputFormat` / `betaZodOutputFormat` it surfaces as a parse exception and `stop_reason === "refusal"` is never seen. The planner wraps `betaZodOutputFormat(PlanSchema)` so that its `parse` returns null instead of throwing, then checks `stop_reason` before `parsed_output`.
+**Why:** A refusal must answer 422 `refused` and a broken answer 502 `planner_failed`; mixing them up shows the wrong friendly error.
+**Where:** `lib/planner/plan.ts` (`lenientPlanFormat`); behavior read in `node_modules/@anthropic-ai/sdk/src/lib/parser.ts`, `lib/beta-parser.js` and `src/helpers/zod.ts` (SDK 1.21.0). The beta parser skips non-text blocks such as a `fallback` block.
+**Learned:** `zodOutputFormat` imports `zod/v4` and works with the project's zod 4.6 schemas. It converts with `z.toJSONSchema(schema, { reused: "ref" })`, so a reused enum and any `.describe()` turn into `$defs`/`$ref`. The model-facing schema has no descriptions for that reason; the field rules live in the prompt.
+
+## Non-streaming Claude calls have a max_tokens ceiling and a 10-minute timeout
+
+**What:** The SDK refuses, before sending, a non-streaming request it expects to run over 10 minutes (60 min × `max_tokens` / 128,000), so anything above about 21,333 `max_tokens` fails with "Streaming is required". The planner uses 16,000. The SDK's default timeout (10 minutes) is longer than the route's `maxDuration` (300 s), so the planner passes `timeout` and an `AbortSignal.timeout` set to what is left of the request's budget (at most 270 s), which also bounds the SDK's retries.
+**Why:** Raising `max_tokens` past the ceiling breaks every call, and with the default timeout Vercel kills the function mid-call with no friendly error.
+**Where:** `lib/planner/plan.ts` (`PLANNER_MAX_TOKENS`, `PLANNER_DEADLINE_MS`); SDK `calculateNonstreamingTimeout` in `src/client.ts`.
+**Learned:** Going bigger means `client.beta.messages.stream(...)` and `finalMessage()`, which also carries `parsed_output`. With a 270 s deadline the model can't write much more than 16k tokens anyway, so the hunk cap (`MAX_PLANNED_HUNKS`) keeps the answer small instead.
+
+## A byte cap, not "prompt is too long", tells the user a diff is too big
+
+**What:** Before the daily slot, `checkSize` builds the planner prompt and rejects it as `too_large` when it is over 500,000 UTF-8 bytes (`MAX_PROMPT_BYTES`), with the size in the message. Every token covers at least one byte, so a prompt under the cap always fits the model's 1M-token context, with no `count_tokens` call. The line cap alone missed long-line content (minified bundles outside a build folder, base64, SVG, JSON fixtures) that counts as one or two lines.
+**Why:** Over the context window the API answers 400 `invalid_request_error` ("prompt is too long"), which would become `planner_failed` with "Try again in a minute", and every retry fails the same way. The spec says to tell the user explicitly, never to cut silently. The error docs say not to match that message.
+**Where:** `lib/replay/createReplay.ts` (`checkSize`, `MAX_PROMPT_BYTES`), `lib/planner/prompt.ts` (`promptBytes`).
+**Learned:** A 6,000-line PR of ordinary code should come to roughly 250–400 KB of prompt (an estimate, not measured), so the cap should only bite on unusually long lines. It also bounds what one call can cost.
+
+## Route files may only export Next's route fields
+
+**What:** `app/api/replays/route.ts` exports only `POST`, `runtime`, `maxDuration` and `dynamic`. The handler with injectable deps lives in `lib/replay/handler.ts` (`handleCreateReplay(request, deps)`). Env-reading helpers take `Readonly<Record<string, string | undefined>>`, not `NodeJS.ProcessEnv`.
+**Why:** `next build` type-checks route modules and rejects any other export. Next's types make `NODE_ENV` required on `ProcessEnv`, so a test can't pass a plain `{ REPLAYS_PER_DAY: "5" }`.
+**Where:** `app/api/replays/route.ts`, `lib/replay/handler.ts`, `lib/replay/store.ts`.
+**Learned:** Test the API through `handleCreateReplay` with a fake `head` and `ingest` (inject both, or the default reads real GitHub), a no-op `sleep`, the counted fake Anthropic client in `test/fakes.ts` and a memory store. Import the route module itself only for its config and for requests that fail before any I/O.

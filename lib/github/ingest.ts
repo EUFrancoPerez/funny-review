@@ -101,6 +101,39 @@ async function readPr(octokit: Octokit, params: PullParams): Promise<{ pull: Pul
   throw new IngestError("github_unavailable");
 }
 
+/** PR metadata as the replay stores it, with GitHub's canonical owner/repo casing. */
+function toPrMeta(pull: Pull): PrMeta {
+  return {
+    // Canonical casing from GitHub, so the replay id doesn't depend on how the URL was typed.
+    owner: pull.base.repo.owner.login,
+    repo: pull.base.repo.name,
+    number: pull.number,
+    title: pull.title,
+    url: pull.html_url,
+    author: pull.user?.login ?? "ghost",
+    headSha: pull.head.sha,
+    baseRef: pull.base.ref,
+    headRef: pull.head.ref,
+    additions: pull.additions,
+    deletions: pull.deletions,
+    changedFiles: pull.changed_files,
+  };
+}
+
+/**
+ * Just the PR's metadata, from one `pulls.get`: enough to look up a cached replay (canonical
+ * owner/repo and head SHA) and to check the file count before paging through the file list.
+ * Same public-repo rule and errors as ingestPr.
+ */
+export async function readPrHead(ref: PrRef, deps: { octokit?: Octokit } = {}): Promise<PrMeta> {
+  const octokit = deps.octokit ?? getOctokit();
+  try {
+    return toPrMeta(await getPull(octokit, { owner: ref.owner, repo: ref.repo, pull_number: ref.number }));
+  } catch (err) {
+    throw toIngestError(err);
+  }
+}
+
 /**
  * Reads a PR completely: metadata, every changed file (all pages), hunks numbered H1..Hn in
  * GitHub file order then patch order, and the filler bucket. Files without a patch are kept with
@@ -114,22 +147,7 @@ export async function ingestPr(ref: PrRef, deps: { octokit?: Octokit } = {}): Pr
 
   try {
     const { pull, listed } = await readPr(octokit, params);
-
-    const pr: PrMeta = {
-      // Canonical casing from GitHub, so the replay id doesn't depend on how the URL was typed.
-      owner: pull.base.repo.owner.login,
-      repo: pull.base.repo.name,
-      number: pull.number,
-      title: pull.title,
-      url: pull.html_url,
-      author: pull.user?.login ?? "ghost",
-      headSha: pull.head.sha,
-      baseRef: pull.base.ref,
-      headRef: pull.head.ref,
-      additions: pull.additions,
-      deletions: pull.deletions,
-      changedFiles: pull.changed_files,
-    };
+    const pr = toPrMeta(pull);
 
     const split = listed.map((f) => ({ file: f, drafts: splitPatch(f.filename, f.patch) }));
     const hunks = numberHunks(split.map((s) => s.drafts));

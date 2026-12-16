@@ -1,0 +1,112 @@
+{
+  "chapters": [
+    {
+      "title": "Add the subscription data model",
+      "funnyTitle": "Every coffee needs a table",
+      "why": "Subscriptions need somewhere to live before anything can renew them.",
+      "narration": {
+        "serious": "First comes the data. A subscriptions table and its types land in the schema.",
+        "funny": "Before the coffee flows, the database gets a new cupboard. Every subscription needs a shelf."
+      },
+      "intent": "data",
+      "hunkIds": ["H17", "H16", "H14", "H99"],
+      "files": [],
+      "modules": ["m-db", "m-ghost"],
+      "risk": { "level": "low" }
+    },
+    {
+      "title": "Price the plans and prorate switches",
+      "funnyTitle": "Math, but make it espresso",
+      "why": "Plans need prices, and switching plans mid-month needs fair proration.",
+      "narration": {
+        "serious": "Next, the plans get prices. A proration helper splits the month fairly when someone switches.",
+        "funny": "Time for coffee math. Switch plans on day ten and the code works out who owes whom."
+      },
+      "intent": "logic",
+      "hunkIds": ["H8", "H10", "H9", "H15"],
+      "files": ["package-lock.json"],
+      "modules": ["m-pricing"],
+      "risk": { "level": "low" }
+    },
+    {
+      "title": "Retry charges when Stripe times out",
+      "funnyTitle": "Try, try again (and again)",
+      "why": "A network timeout shouldn't cancel a renewal, so the charge is retried.",
+      "narration": {
+        "serious": "Here's the risky part. A timeout now retries the charge, with no idempotency key.",
+        "funny": "Plot twist incoming. When Stripe is slow, the code just charges the card again."
+      },
+      "intent": "api",
+      "hunkIds": ["H5", "H6", "H7", "H14"],
+      "files": [],
+      "modules": ["m-payments"],
+      "risk": {
+        "level": "high",
+        "plotTwist": {
+          "text": "A timeout is retried as a brand-new charge with no idempotency key: the card gets charged twice",
+          "hunkId": "H7"
+        }
+      }
+    },
+    {
+      "title": "A chapter of ghosts",
+      "funnyTitle": "Nothing to see here",
+      "why": "Every id in here is unknown, malformed or already taken.",
+      "narration": { "serious": "This should vanish.", "funny": "Boo. Gone." },
+      "intent": "other",
+      "hunkIds": ["H99", "h3", "banana", "H16", "H15"],
+      "files": ["nope.png", "package-lock.json"],
+      "modules": ["m-db"],
+      "risk": { "level": "medium" }
+    },
+    {
+      "title": "Confirm payments and email receipts",
+      "funnyTitle": "You've got mail (and a receipt)",
+      "why": "Stripe's webhook confirms the charge, and the customer gets a receipt.",
+      "narration": {
+        "serious": "Stripe calls back when a payment settles. The webhook marks it paid and emails a receipt.",
+        "funny": "Stripe rings the doorbell. The app opens, nods, and mails the customer a receipt."
+      },
+      "intent": "api",
+      "hunkIds": ["H1", "H11"],
+      "files": [],
+      "modules": ["m-webhooks", "m-receipts"],
+      "risk": {
+        "level": "medium",
+        "plotTwist": { "text": "The plan picker trusts the client's price", "hunkId": "H3" }
+      }
+    },
+    {
+      "title": "Let customers pick a plan",
+      "funnyTitle": "Choose your fighter",
+      "why": "Customers need a page to choose a plan and subscribe.",
+      "narration": {
+        "serious": "Finally, the UI. A plan picker and a subscribe page tie it all together.",
+        "funny": "And now, the shop window. Pick a plan, any plan, and the beans start rolling."
+      },
+      "intent": "ui",
+      "hunkIds": ["H3", "H2"],
+      "files": ["public/images/plan-picker-hero.png", "public/images/plan-picker-hero.png"],
+      "modules": ["m-ui", "m-pricing", "m-ui"],
+      "risk": { "level": "none" }
+    }
+  ],
+  "modules": [
+    { "id": "m-db", "label": "Subscription model", "kind": "data" },
+    { "id": "m-pricing", "label": "Pricing", "kind": "logic" },
+    { "id": "m-payments", "label": "Payments", "kind": "api" },
+    { "id": "m-webhooks", "label": "Stripe webhooks", "kind": "api" },
+    { "id": "m-receipts", "label": "Receipts", "kind": "logic" },
+    { "id": "m-ui", "label": "Plan picker", "kind": "ui" },
+    { "id": "m-db", "label": "A second database", "kind": "data" },
+    { "id": "", "label": "Blank", "kind": "other" }
+  ],
+  "edges": [
+    { "from": "m-ui", "to": "m-pricing" },
+    { "from": "m-ui", "to": "m-pricing" },
+    { "from": "m-pricing", "to": "m-pricing" },
+    { "from": "m-ghost", "to": "m-db" },
+    { "from": "m-webhooks", "to": "m-payments" },
+    { "from": "m-pricing", "to": "m-db" }
+  ]
+}

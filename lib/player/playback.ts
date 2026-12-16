@@ -10,6 +10,9 @@
  * - Any chapter change while playing (Prev/Next, ←/→, the rail) cancels the current utterance and
  *   carries on from the new chapter. A tone switch restarts the chapter in the new tone. Pause,
  *   mute and speed changes pick up again at the current sentence.
+ * - `hold` (the reject reason form is open) pauses Play, and while it holds, Play never moves to
+ *   the next chapter on its own: that would remount the form and throw the half-typed reason away.
+ *   A chapter that ends during a hold stops Play; the next Play moves on.
  * - Space toggles play/pause, except where Space already means something: a text field, anything
  *   in a form, or a button-like control reached with the keyboard (Space clicks it instead). After
  *   a mouse click on a button, Space plays/pauses and that button's own Space click is suppressed,
@@ -70,10 +73,13 @@ export function usePlayback({
   chapters,
   index,
   goTo,
+  hold = false,
 }: {
   chapters: readonly Chapter[];
   index: number;
   goTo: (index: number) => void;
+  /** Don't leave the current chapter on our own (the reader is typing a reject reason). */
+  hold?: boolean;
 }): Playback {
   const { tone } = useTone();
   const [synth, setSynth] = useState<SpeechSynthesis | null>(null);
@@ -86,6 +92,9 @@ export function usePlayback({
   const resume = useRef<{ key: string; sentence: number } | null>(null);
   /** Play reached the end of the last chapter. */
   const ended = useRef(false);
+  /** The chapter ended during a hold: the next Play moves on to the next chapter. */
+  const advanceOnPlay = useRef(false);
+  const holdRef = useRef(hold);
   const voices = useRef<SpeechSynthesisVoice[]>([]);
 
   const chapter = chapters[index];
@@ -120,8 +129,15 @@ export function usePlayback({
   // A new chapter always starts from its first sentence (this runs before the narration effect).
   useEffect(() => {
     ended.current = false;
+    advanceOnPlay.current = false;
     resume.current = null;
   }, [index]);
+
+  // Opening the reject form pauses Play (pause keeps the sentence, so Play picks up there).
+  useEffect(() => {
+    holdRef.current = hold;
+    if (hold) setPlaying(false);
+  }, [hold]);
 
   useEffect(() => {
     if (!playing || !chapter) return;
@@ -138,7 +154,10 @@ export function usePlayback({
       },
       onDone: () => {
         resume.current = null;
-        if (index < last) {
+        if (holdRef.current) {
+          advanceOnPlay.current = true;
+          setPlaying(false);
+        } else if (index < last) {
           goTo(index + 1);
         } else {
           ended.current = true;
@@ -149,7 +168,11 @@ export function usePlayback({
   }, [playing, chapter, key, sentences, muted, synth, speed, index, last, goTo]);
 
   const play = useCallback(() => {
-    if (ended.current && index === last && last > 0) goTo(0);
+    if (advanceOnPlay.current) {
+      advanceOnPlay.current = false;
+      if (index < last) goTo(index + 1);
+      else if (last > 0) goTo(0);
+    } else if (ended.current && index === last && last > 0) goTo(0);
     ended.current = false;
     setPlaying(true);
   }, [index, last, goTo]);

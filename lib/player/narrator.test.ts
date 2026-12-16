@@ -26,6 +26,16 @@ describe("splitSentences", () => {
     ]);
   });
 
+  it("keeps every closing mark on its sentence, and an ellipsis whole", () => {
+    expect(splitSentences("Wait... what?! (Really.) 'Yes,' she said. Done")).toEqual([
+      "Wait...",
+      "what?!",
+      "(Really.)",
+      "'Yes,' she said.",
+      "Done",
+    ]);
+  });
+
   it("doesn't split numbers or a dot without a following space", () => {
     expect(splitSentences("Speed goes to 1.5 now. See lib/a.ts for more.")).toEqual([
       "Speed goes to 1.5 now.",
@@ -40,9 +50,18 @@ describe("splitSentences", () => {
     expect(out.every((s) => s.length <= MAX_UTTERANCE_CHARS)).toBe(true);
     expect(out.join(" ")).toBe(long);
 
+    // The comma stays on the chunk before it.
+    expect(out[0]!.endsWith(",")).toBe(true);
+
     const noCommas = `${words(80)}.`;
     expect(splitSentences(noCommas).every((s) => s.length <= MAX_UTTERANCE_CHARS)).toBe(true);
     expect(splitSentences(noCommas).join(" ")).toBe(noCommas);
+  });
+
+  it("uses no lookbehind, which Safari before 16.4 can't parse", async () => {
+    const { readFileSync } = await import("node:fs");
+    const source = readFileSync(new URL("./narrator.ts", import.meta.url), "utf8");
+    expect(source).not.toMatch(/\(\?<[=!]/);
   });
 
   it("gives nothing for blank text", () => {
@@ -177,10 +196,39 @@ describe("narrate", () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it("moves on if a started utterance never ends", () => {
-    const { speech, onSentence } = setup();
-    expect(speech.current()?.text).toBe("One two three.");
-    vi.advanceTimersByTime(60_000);
-    expect(onSentence).toHaveBeenCalledWith(1);
+  it("flushes a started utterance that never ends, so the next sentence is still spoken", () => {
+    const { speech, onSentence, onDone } = setup();
+    const stuck = speech.current()!;
+    expect(stuck.text).toBe("One two three.");
+    const stall = sentenceTimesMs(sentences, 1)[0]! * 3 + 4000;
+    vi.advanceTimersByTime(stall - 1);
+    expect(speech.synth.cancel).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1);
+    // The stuck utterance is cancelled; otherwise the browser keeps it at the head of the queue and
+    // the next sentence never starts.
+    expect(speech.synth.cancel).toHaveBeenCalledTimes(1);
+    expect(onSentence).toHaveBeenLastCalledWith(1);
+    expect(speech.current()?.text).toBe("Four five six seven.");
+    // Its "interrupted" error didn't switch the chapter to the timer: speech carries on.
+    vi.advanceTimersByTime(SPEECH_START_TIMEOUT_MS + 10);
+    expect(speech.synth.cancel).toHaveBeenCalledTimes(1);
+    speech.finish();
+    expect(speech.current()?.text).toBe("Eight.");
+    speech.finish();
+    vi.advanceTimersByTime(CHAPTER_GAP_MS);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("flushes a stuck last sentence too, so the next chapter's speech isn't queued behind it", () => {
+    const { speech, onDone, cancel } = setup({ startAt: 2 });
+    expect(speech.current()?.text).toBe("Eight.");
+    vi.advanceTimersByTime(sentenceTimesMs(sentences, 1)[2]! * 3 + 4000);
+    expect(speech.synth.cancel).toHaveBeenCalledTimes(1);
+    expect(speech.current()).toBeUndefined();
+    vi.advanceTimersByTime(CHAPTER_GAP_MS);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    cancel(); // after onDone: nothing left to silence
+    expect(speech.synth.cancel).toHaveBeenCalledTimes(1);
   });
 });

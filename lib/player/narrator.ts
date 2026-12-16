@@ -7,7 +7,8 @@
  * - Without speech (muted, or no `speechSynthesis`), each sentence stays up for its share of the
  *   reading time, `words / (160 wpm × speed)`, at least 3 s per chapter.
  * - Speech can fail quietly (headless browsers, no voices, a stuck queue): a sentence that hasn't
- *   started after a moment, errors out, or never ends falls back to the timer, so Play always moves.
+ *   started after a moment or errors out falls back to the timer, and one that starts but never
+ *   ends is flushed from the queue before the next is spoken, so Play always moves.
  */
 
 /** Words per minute for the caption timer. */
@@ -33,10 +34,22 @@ export function readingTimeMs(text: string, speed: number): number {
   return Math.max(MIN_READING_MS, (wordCount(text) / READING_WPM) * 60_000) / speed;
 }
 
+/**
+ * Splits `text` after each match of `mark` (a regex with one capture group for the punctuation to
+ * keep, followed by the whitespace to drop), keeping the punctuation on the piece before it. Same
+ * as splitting on a lookbehind, which older Safari (< 16.4) can't even parse.
+ */
+function splitAfter(text: string, mark: RegExp): string[] {
+  const parts = text.split(mark);
+  const out: string[] = [];
+  for (let i = 0; i < parts.length; i += 2) out.push(parts[i]! + (parts[i + 1] ?? ""));
+  return out;
+}
+
 /** Splits a long sentence at commas, semicolons or dashes (or, failing that, between words). */
 function chunk(sentence: string, max: number): string[] {
   if (sentence.length <= max) return [sentence];
-  const pieces = sentence.split(/(?<=[,;:—–])\s+/);
+  const pieces = splitAfter(sentence, /([,;:—–])\s+/);
   const out: string[] = [];
   let cur = "";
   const push = (piece: string) => {
@@ -57,10 +70,7 @@ function chunk(sentence: string, max: number): string[] {
 
 /** Narration → sentences (long ones cut into speakable chunks). Empty text gives no sentences. */
 export function splitSentences(text: string, max = MAX_UTTERANCE_CHARS): string[] {
-  return text
-    .replace(/\s+/g, " ")
-    .trim()
-    .split(/(?<=[.!?…]["'”’)\]]*)\s+(?=\S)/)
+  return splitAfter(text.replace(/\s+/g, " ").trim(), /([.!?…]["'”’)\]]*)\s+(?=\S)/)
     .map((s) => s.trim())
     .filter(Boolean)
     .flatMap((s) => chunk(s, max));
@@ -170,6 +180,15 @@ export function narrate({
       token++;
       run(i + 1);
     };
+    // Started but never ended (Chrome's ~15 s cut-off, an audio hiccup). The browser keeps a stuck
+    // utterance at the head of its queue until cancel(), and the next sentence would wait behind it,
+    // so flush it first (the token bump makes its "interrupted" error a no-op).
+    const stalled = () => {
+      if (!live()) return;
+      token++;
+      speech.cancel();
+      run(i + 1);
+    };
     // This sentence didn't make it: read the rest of the chapter on the timer.
     const fallBack = () => {
       if (!live()) return;
@@ -186,7 +205,7 @@ export function narrate({
     if (v) u.voice = v;
     u.onstart = () => {
       // Started: now only a missing `end` can stall us. Give it plenty of time.
-      if (live()) after(ms * 3 + 4000, next);
+      if (live()) after(ms * 3 + 4000, stalled);
     };
     u.onend = next;
     u.onerror = fallBack;

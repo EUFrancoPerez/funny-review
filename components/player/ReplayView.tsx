@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Replay } from "@/lib/replay/schema";
 import { VerdictsProvider, useVerdicts } from "@/lib/player/verdicts";
 import { ToneProvider, chapterTitles, useTone } from "@/lib/player/tone";
@@ -50,15 +50,20 @@ function PlayerShell({ replay }: { replay: Replay }) {
   const last = chapters.length - 1;
   const [index, setIndex] = useState(0);
   const [flashHunkId, setFlashHunkId] = useState<string | null>(null);
+  /** Height of the captions box floating over the card's end (lg and up), 0 when hidden. */
+  const [captionSpace, setCaptionSpace] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const { verdicts, approve, reject, clear } = useVerdicts();
 
   const goTo = useCallback((i: number) => setIndex(Math.max(0, Math.min(last, i))), [last]);
   const step = useCallback((delta: number) => setIndex((i) => Math.max(0, Math.min(last, i + delta))), [last]);
+  // The reject reason form is open: Play pauses and won't move on by itself (that would remount
+  // the form and lose the half-typed reason).
+  const [rejecting, setRejecting] = useState(false);
   // Play mode (▶, mute, speed, captions, Space) and the Serious/Funny tone. Any chapter change
   // while playing cancels the narration and carries on from the new chapter.
-  const playback = usePlayback({ chapters, index, goTo });
+  const playback = usePlayback({ chapters, index, goTo, hold: rejecting });
   const { tone } = useTone();
 
   useEffect(() => {
@@ -143,7 +148,13 @@ function PlayerShell({ replay }: { replay: Replay }) {
 
         <main ref={mainRef} className="flex min-h-0 min-w-0 flex-col">
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
+            {/* From lg up the captions float over the card's end: pad it so it can scroll clear. */}
+            <div
+              ref={scrollRef}
+              data-testid="card-scroll"
+              className="min-h-0 flex-1 overflow-y-auto lg:pb-(--caption-space)"
+              style={captionSpace > 0 ? ({ "--caption-space": `${captionSpace}px` } as CSSProperties) : undefined}
+            >
               <ChapterCard
                 key={chapter.id}
                 replay={replay}
@@ -154,7 +165,7 @@ function PlayerShell({ replay }: { replay: Replay }) {
                 onJumpToHunk={jumpToHunk}
               />
             </div>
-            <Captions caption={playback.caption} tone={tone} />
+            <Captions caption={playback.caption} tone={tone} announce={playback.muted} onHeight={setCaptionSpace} />
           </div>
 
           <div className="sticky bottom-0 flex items-center gap-4 border-t border-line bg-ink/95 px-6 py-3 backdrop-blur">
@@ -174,6 +185,7 @@ function PlayerShell({ replay }: { replay: Replay }) {
                 onApprove={() => approve(chapter.id)}
                 onReject={(reason) => reject(chapter.id, reason)}
                 onClear={() => clear(chapter.id)}
+                onEditingChange={setRejecting}
               />
             </div>
             <span className="hidden shrink-0 font-mono text-xs text-dim tabular-nums xl:inline" aria-hidden>

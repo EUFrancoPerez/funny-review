@@ -19,18 +19,20 @@ function Eq() {
   );
 }
 
-/** ▶ Play / ⏸ Pause, mute and 1× / 1.5× speed, as one compact group. */
+/**
+ * ▶ Play / ⏸ Pause, mute and 1× / 1.5× speed, as one compact group. Each button either changes
+ * its name (Play ⇄ Pause) or is a toggle with a fixed name (Mute narration, `aria-pressed`), never
+ * both, so screen readers don't announce "Pause, pressed".
+ */
 export function PlayControls({ playback }: { playback: Playback }) {
   const { playing, muted, speed, speech } = playback;
   const noSpeech = speech === "unavailable";
-  const muteLabel = noSpeech ? "Narration voice unavailable" : muted ? "Unmute narration" : "Mute narration";
 
   return (
     <div role="group" aria-label="Play mode" className="flex shrink-0 items-center gap-1.5" data-testid="play-controls">
       <button
         type="button"
         onClick={playback.toggle}
-        aria-pressed={playing}
         aria-keyshortcuts="Space"
         title={playing ? "Pause (Space)" : "Play the replay with narration (Space)"}
         className={`inline-flex h-9 min-w-[6.5rem] shrink-0 items-center justify-center gap-2 rounded-full px-4 text-sm font-black tracking-wide transition focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none ${
@@ -59,8 +61,8 @@ export function PlayControls({ playback }: { playback: Playback }) {
         onClick={() => !noSpeech && playback.toggleMute()}
         aria-pressed={noSpeech ? undefined : muted}
         aria-disabled={noSpeech}
-        aria-label={muteLabel}
-        title={noSpeech ? "This browser can't speak. Play still runs with captions." : muteLabel}
+        aria-label={noSpeech ? "Narration voice unavailable" : "Mute narration"}
+        title={noSpeech ? "This browser can't speak. Play still runs with captions." : muted ? "Unmute narration" : "Mute narration"}
         data-testid="mute-button"
         className={`${ROUND} w-9 ${
           noSpeech

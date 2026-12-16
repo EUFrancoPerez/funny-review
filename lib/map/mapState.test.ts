@@ -2,14 +2,21 @@ import { describe, expect, it } from "vitest";
 import demo from "@/fixtures/replay-demo.json";
 import { ReplaySchema, type Chapter, type Module } from "@/lib/replay/schema";
 import {
+  MIN_FIT_ZOOM,
   NODE_HEIGHT,
   NODE_TAB,
   NODE_WIDTH,
   chapterLighting,
+  curvesPath,
+  edgeCurves,
   edgeLit,
+  fitViewport,
+  handlePoint,
   layoutMap,
   moduleLit,
   moduleRanks,
+  nodesBox,
+  pointOnCubic,
   type MapFlow,
   type MapLayout,
 } from "./mapState";
@@ -19,29 +26,49 @@ const chapters = [...replay.chapters].sort((a, b) => a.order - b.order);
 const layout = (flow: MapFlow = "down") => layoutMap({ modules: replay.modules, edges: replay.edges, chapters, flow });
 const node = (l: MapLayout, id: string) => l.nodes.find((n) => n.id === id)!;
 
-/** Points along an edge's drawn path (the same cubic MapEdge draws for arcs). */
-function arcPoints(l: MapLayout, id: string): { x: number; y: number }[] {
+/** Points along an edge's drawn path: the cubics MapEdge draws, between the declared handle anchors. */
+function pathPoints(l: MapLayout, id: string): { x: number; y: number }[] {
   const e = l.edges.find((x) => x.id === id)!;
-  const anchor = (nodeId: string) => {
-    const n = node(l, nodeId);
-    const right = e.cross! > (l.flow === "down" ? n.x : n.y);
-    return l.flow === "down"
-      ? { x: n.x + (right ? NODE_WIDTH / 2 : -NODE_WIDTH / 2), y: n.y }
-      : { x: n.x, y: n.y + (right ? NODE_HEIGHT / 2 : -NODE_HEIGHT / 2) };
-  };
-  const s = anchor(e.from);
-  const t = anchor(e.to);
-  const c1 = l.flow === "down" ? { x: e.cross!, y: s.y } : { x: s.x, y: e.cross! };
-  const c2 = l.flow === "down" ? { x: e.cross!, y: t.y } : { x: t.x, y: e.cross! };
-  return Array.from({ length: 41 }, (_, i) => {
-    const u = i / 40;
-    const a = (1 - u) ** 3;
-    const b = 3 * u * (1 - u) ** 2;
-    const c = 3 * u ** 2 * (1 - u);
-    const d = u ** 3;
-    return { x: a * s.x + b * c1.x + c * c2.x + d * t.x, y: a * s.y + b * c1.y + c * c2.y + d * t.y };
-  });
+  const source = handlePoint(node(l, e.from), e.sourceSide);
+  const target = handlePoint(node(l, e.to), e.targetSide);
+  if (e.route === "side") return Array.from({ length: 41 }, (_, i) => ({ x: source.x + ((target.x - source.x) * i) / 40, y: source.y + ((target.y - source.y) * i) / 40 }));
+  const curves = edgeCurves(e, l.flow, source, target)!;
+  return curves.flatMap((c) => Array.from({ length: 41 }, (_, i) => pointOnCubic(c, i / 40)));
 }
+
+/** The modules (other than its own ends' insides) that an edge's drawn path runs behind. */
+function hiddenBehind(l: MapLayout, id: string): string[] {
+  const hits = new Set<string>();
+  for (const p of pathPoints(l, id)) {
+    for (const n of l.nodes) {
+      // 1 px inset: an edge starts and ends on its modules' borders.
+      if (Math.abs(p.x - n.x) < NODE_WIDTH / 2 - 1 && Math.abs(p.y - n.y) < NODE_HEIGHT / 2 - 1) hits.add(n.id);
+    }
+  }
+  return [...hits];
+}
+
+const mod = (id: string): Module => ({ id, label: id, kind: "logic" });
+const chap = (order: number, modules: string[]): Chapter => ({ ...chapters[0]!, id: `k${order}`, order, modules });
+/**
+ * Ranks: A B C | D | E | F G H. A→C and F→H hop over a module in their own rank (H is the last
+ * rank); B→E leaves the middle of its rank; A→G lands in the middle of its rank.
+ */
+const crowded = {
+  modules: ["A", "B", "C", "D", "E", "F", "G", "H"].map(mod),
+  chapters: [chap(1, ["A", "B", "C"]), chap(2, ["D"]), chap(3, ["E"]), chap(4, ["F", "G", "H"])],
+  edges: [
+    { from: "A", to: "C" },
+    { from: "C", to: "A" },
+    { from: "A", to: "B" },
+    { from: "B", to: "E" },
+    { from: "D", to: "B" },
+    { from: "E", to: "A" },
+    { from: "A", to: "G" },
+    { from: "F", to: "H" },
+    { from: "E", to: "G" },
+  ],
+};
 
 describe("moduleRanks", () => {
   it("ranks each module by the first chapter that touches it, in build order", () => {
@@ -110,19 +137,51 @@ describe("layoutMap", () => {
     for (const id of ["m-renewal->m-db", "m-receipts->m-db", "m-ui->m-pricing"]) expect(route(id).route).toBe("arc");
   });
 
-  it.each(["down", "right"] as const)("draws arcs clear of every module they pass (%s)", (flow) => {
-    const l = layout(flow);
-    for (const e of l.edges.filter((x) => x.route === "arc")) {
-      const lo = Math.min(node(l, e.from).rank, node(l, e.to).rank);
-      const hi = Math.max(node(l, e.from).rank, node(l, e.to).rank);
-      const passed = l.nodes.filter((n) => n.rank > lo && n.rank < hi);
-      for (const p of arcPoints(l, e.id)) {
-        for (const n of passed) {
-          const inside = Math.abs(p.x - n.x) < NODE_WIDTH / 2 && Math.abs(p.y - n.y) < NODE_HEIGHT / 2;
-          expect(inside, `${e.id} crosses ${n.id}`).toBe(false);
-        }
+  it.each(["down", "right"] as const)("draws side edges, hops and arcs clear of every module (%s)", (flow) => {
+    for (const l of [layout(flow), layoutMap({ ...crowded, flow })]) {
+      for (const e of l.edges.filter((x) => x.route !== "flow")) expect(hiddenBehind(l, e.id), e.id).toEqual([]);
+    }
+  });
+
+  it.each(["down", "right"] as const)("hops over modules in between, in the gap past the rank (%s)", (flow) => {
+    const l = layoutMap({ ...crowded, flow });
+    const edge = (id: string) => l.edges.find((e) => e.id === id)!;
+    const after = flow === "down" ? "bottom" : "right";
+    expect(edge("A->B")).toMatchObject({ route: "side" }); // neighbours: still a straight line
+    expect(edge("A->C")).toMatchObject({ route: "hop", sourceSide: after, targetSide: after });
+    // The reverse edge over the same stretch nests further out instead of drawing on top of it.
+    expect(Math.abs(edge("C->A").along! - edge("A->C").along!)).toBeGreaterThan(5);
+    // Every hop stays in the gap: past its own rank, clear of the next rank (and its chapter tabs).
+    const step = flow === "down" ? 92 : NODE_WIDTH + 64;
+    for (const e of l.edges.filter((x) => x.route === "hop")) {
+      const rankAlong = node(l, e.from).rank * step;
+      for (const p of pathPoints(l, e.id)) {
+        const along = flow === "down" ? p.y : p.x;
+        expect(along).toBeGreaterThanOrEqual(rankAlong + (flow === "down" ? NODE_HEIGHT : NODE_WIDTH) / 2 - 0.01);
+        expect(along).toBeLessThan(rankAlong + step - (flow === "down" ? NODE_HEIGHT / 2 + NODE_TAB : NODE_WIDTH / 2));
       }
     }
+  });
+
+  it.each(["down", "right"] as const)("lets an arc end hemmed in by its own rank leave from its before/after side (%s)", (flow) => {
+    const l = layoutMap({ ...crowded, flow });
+    const edge = (id: string) => l.edges.find((e) => e.id === id)!;
+    const [before, after] = flow === "down" ? ["top", "bottom"] : ["left", "right"];
+    // B sits between A and C: it leaves through its after side and joins the arc past C or A.
+    expect(edge("B->E")).toMatchObject({ route: "arc", sourceSide: after });
+    expect(edge("B->E").sourceVia).toBeDefined();
+    expect(edge("B->E").targetVia).toBeUndefined();
+    // G sits between F and H: the arc lands on its before side.
+    expect(edge("A->G")).toMatchObject({ route: "arc", targetSide: before });
+    expect(edge("A->G").targetVia).toBeDefined();
+    // E→A picks A's free side, so A needs no via.
+    expect(edge("E->A").targetVia).toBeUndefined();
+    // The path is one continuous line: out of B, across to the via, then the arc.
+    const e = edge("B->E");
+    const curves = edgeCurves(e, flow, handlePoint(node(l, "B"), e.sourceSide), handlePoint(node(l, "E"), e.targetSide))!;
+    expect(curves).toHaveLength(2);
+    expect(curves[0]![3]).toEqual(curves[1]![0]);
+    expect(curvesPath(curves)).toMatch(/^M[-\d.]+,[-\d.]+ C.+ C.+$/);
   });
 
   it("bounds every node (with its chapter tab) and every arc", () => {
@@ -135,9 +194,18 @@ describe("layoutMap", () => {
       expect(n.y + NODE_HEIGHT / 2).toBeLessThanOrEqual(y + height);
     }
     for (const e of l.edges.filter((a) => a.route === "arc")) {
-      for (const p of arcPoints(l, e.id)) {
+      for (const p of pathPoints(l, e.id)) {
         expect(p.x).toBeGreaterThanOrEqual(x - 0.5);
         expect(p.x).toBeLessThanOrEqual(x + width + 0.5);
+      }
+    }
+    // A hop under the last rank (F→H) is inside the bounds too.
+    const c = layoutMap({ ...crowded, flow: "down" });
+    for (const e of c.edges.filter((a) => a.route !== "flow")) {
+      for (const p of pathPoints(c, e.id)) {
+        expect(p.y).toBeLessThanOrEqual(c.bounds.y + c.bounds.height + 0.5);
+        expect(p.x).toBeGreaterThanOrEqual(c.bounds.x - 0.5);
+        expect(p.x).toBeLessThanOrEqual(c.bounds.x + c.bounds.width + 0.5);
       }
     }
   });
@@ -145,6 +213,74 @@ describe("layoutMap", () => {
   it("handles a replay without modules", () => {
     const l = layoutMap({ modules: [], edges: [], chapters, flow: "down" });
     expect(l).toMatchObject({ nodes: [], edges: [], ranks: 0, bounds: { width: 0, height: 0 } });
+  });
+});
+
+describe("fitViewport", () => {
+  const PADDING = 14;
+  /** One module per chapter, each using the one before: a map with `n` ranks. */
+  const chain = (n: number) => {
+    const ids = Array.from({ length: n }, (_, i) => `m${i + 1}`);
+    return {
+      modules: ids.map(mod),
+      edges: ids.slice(1).map((id, i) => ({ from: id, to: ids[i]! })),
+      chapters: ids.map((id, i) => chap(i + 1, [id])),
+    };
+  };
+  /** The flow-coordinate window a viewport shows inside the padding. */
+  const visible = (vp: { x: number; y: number; zoom: number }, width: number, height: number) => ({
+    left: (PADDING - vp.x) / vp.zoom,
+    right: (width - PADDING - vp.x) / vp.zoom,
+    top: (PADDING - vp.y) / vp.zoom,
+    bottom: (height - PADDING - vp.y) / vp.zoom,
+  });
+
+  it("fits a small map whole, centred, at no more than maxZoom", () => {
+    const l = layout("down");
+    const vp = fitViewport({ width: 440, height: 560, bounds: l.bounds, focus: null, padding: PADDING, maxZoom: 1.15 });
+    expect(vp.zoom).toBeGreaterThanOrEqual(MIN_FIT_ZOOM);
+    const w = visible(vp, 440, 560);
+    expect(w.left).toBeLessThanOrEqual(l.bounds.x + 0.01);
+    expect(w.right).toBeGreaterThanOrEqual(l.bounds.x + l.bounds.width - 0.01);
+    expect(w.top).toBeLessThanOrEqual(l.bounds.y + 0.01);
+    expect(w.bottom).toBeGreaterThanOrEqual(l.bounds.y + l.bounds.height - 0.01);
+    expect(fitViewport({ width: 4000, height: 4000, bounds: l.bounds, focus: null, padding: PADDING, maxZoom: 1.15 }).zoom).toBe(1.15);
+  });
+
+  it.each(["down", "right"] as const)("keeps labels readable on a 16-module map by following the current chapter (%s)", (flow) => {
+    const l = layoutMap({ ...chain(16), flow });
+    const [width, height] = flow === "down" ? [360, 450] : [900, 440];
+    const whole = Math.min((width - 2 * PADDING) / l.bounds.width, (height - 2 * PADDING) / l.bounds.height);
+    expect(whole).toBeLessThan(MIN_FIT_ZOOM); // fitting it all would shrink the 13.5 px labels below 8 px
+
+    for (const current of ["m1", "m9", "m16"]) {
+      const focus = nodesBox(l, new Set([current]))!;
+      const vp = fitViewport({ width, height, bounds: l.bounds, focus, padding: PADDING, maxZoom: 1.15 });
+      expect(vp.zoom).toBe(MIN_FIT_ZOOM);
+      expect(13.5 * vp.zoom).toBeGreaterThanOrEqual(8);
+      // The current chapter's module is on screen…
+      const w = visible(vp, width, height);
+      expect(focus.x).toBeGreaterThanOrEqual(w.left - 0.01);
+      expect(focus.x + focus.width).toBeLessThanOrEqual(w.right + 0.01);
+      expect(focus.y).toBeGreaterThanOrEqual(w.top - 0.01);
+      expect(focus.y + focus.height).toBeLessThanOrEqual(w.bottom + 0.01);
+      // …and the view never scrolls past the drawing's edges.
+      if (flow === "down") {
+        expect(w.top).toBeGreaterThanOrEqual(l.bounds.y - 0.01);
+        expect(w.bottom).toBeLessThanOrEqual(l.bounds.y + l.bounds.height + 0.01);
+      } else {
+        expect(w.left).toBeGreaterThanOrEqual(l.bounds.x - 0.01);
+        expect(w.right).toBeLessThanOrEqual(l.bounds.x + l.bounds.width + 0.01);
+      }
+    }
+  });
+
+  it("boxes the current chapter's modules, or nothing when it has none on the map", () => {
+    const l = layout("down");
+    const box = nodesBox(l, new Set(["m-payments", "m-renewal"]))!;
+    expect(box.y).toBe(node(l, "m-renewal").y - NODE_HEIGHT / 2 - NODE_TAB);
+    expect(box.y + box.height).toBe(node(l, "m-payments").y + NODE_HEIGHT / 2);
+    expect(nodesBox(l, new Set(["m-ghost"]))).toBeNull();
   });
 });
 

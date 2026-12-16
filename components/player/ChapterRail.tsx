@@ -3,11 +3,11 @@
 import type { Chapter, Replay } from "@/lib/replay/schema";
 import { chapterNumber, coverageLabel, coveragePercent, pluralize } from "@/lib/player/format";
 import type { Verdict, Verdicts } from "@/lib/player/verdicts";
-import { chapterTitles, useTone } from "@/lib/player/tone";
+import { chapterTitles, useTone, type Tone } from "@/lib/player/tone";
 import { IntentIcon, RiskBadge, VerdictMark } from "./badges";
 
-function tooltip(chapter: Chapter, verdict: Verdict | undefined): string {
-  const base = `Chapter ${chapter.order}: ${chapter.title}`;
+function tooltip(chapter: Chapter, tone: Tone, verdict: Verdict | undefined): string {
+  const base = `Chapter ${chapter.order}: ${chapterTitles(chapter, tone).main}`;
   if (!verdict) return base;
   if (verdict.status === "approved") return `${base}\n✅ Approved`;
   return `${base}\n❌ Rejected: ${verdict.reason ?? ""}`;
@@ -75,7 +75,7 @@ export function ChapterRail({
                 type="button"
                 onClick={() => onSelect(i)}
                 aria-current={active ? "step" : undefined}
-                title={tooltip(chapter, verdict)}
+                title={tooltip(chapter, tone, verdict)}
                 className={`group relative flex w-full items-start gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
                   active
                     ? "border-replay/50 bg-raised shadow-[inset_3px_0_0_var(--color-replay)]"

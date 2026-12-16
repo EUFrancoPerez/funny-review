@@ -48,7 +48,8 @@ describe("Play mode", () => {
     expect(captions()).toBeNull();
 
     fireEvent.click(playButton());
-    expect(pauseButton().getAttribute("aria-pressed")).toBe("true");
+    // The name says the state (Play ⇄ Pause), so no aria-pressed on top ("Pause, pressed").
+    expect(pauseButton().hasAttribute("aria-pressed")).toBe(false);
     expect(spokenTexts(speech)).toEqual([sentences(1)[0]]);
     expect(speech.spoken[0]).toMatchObject({ rate: 1, lang: "en-US" });
     expect(speech.spoken[0]!.voice?.name).toBe("Zira");
@@ -74,7 +75,7 @@ describe("Play mode", () => {
     advance(CHAPTER_GAP_MS);
     expect(currentChapterId()).toBe("c6");
     expect(isPlaying()).toBe(false);
-    expect(playButton().getAttribute("aria-pressed")).toBe("false");
+    expect(playButton().hasAttribute("aria-pressed")).toBe(false);
     expect(captions()).toBeNull();
 
     // Play again after the end starts over from chapter 1.
@@ -99,6 +100,45 @@ describe("Play mode", () => {
 
     fireEvent.click(playButton());
     expect(lastSpoken(speech)!.text).toBe(sentences(1)[1]);
+  });
+
+  it("opening the reject form pauses Play, so the end of the chapter can't wipe a half-typed reason", () => {
+    const speech = installFakeSpeech();
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(playButton());
+    act(() => speech.finish());
+    expect(lastSpoken(speech)!.text).toBe(sentences(1)[1]);
+
+    fireEvent.click(screen.getByRole("button", { name: "❌ Reject" }));
+    expect(isPlaying()).toBe(false);
+    expect(speech.current()).toBeUndefined();
+    const input = () => screen.getByLabelText<HTMLInputElement>(/why reject this chapter/i);
+    fireEvent.change(input(), { target: { value: "retries charge the card" } });
+    finishChapter(speech, 1);
+    advance(chapterMs(1) + 60_000);
+    expect(currentChapterId()).toBe("c1");
+    expect(input().value).toBe("retries charge the card");
+    expect(document.activeElement).toBe(input());
+
+    // Play pressed again while the form is open (with the mouse) reads on, but stops at the end of
+    // the chapter instead of moving on and remounting the form.
+    fireEvent.click(playButton());
+    expect(lastSpoken(speech)!.text).toBe(sentences(1)[1]);
+    finishChapter(speech, 1);
+    advance(CHAPTER_GAP_MS + 60_000);
+    expect(currentChapterId()).toBe("c1");
+    expect(isPlaying()).toBe(false);
+    expect(input().value).toBe("retries charge the card");
+
+    // Once the reason is in, the next Play carries on from the next chapter.
+    fireEvent.submit(input().closest("form")!);
+    expect(screen.getByRole("button", { name: "✕ Rejected" })).toBeTruthy();
+    fireEvent.click(playButton());
+    expect(currentChapterId()).toBe("c2");
+    expect(lastSpoken(speech)!.text).toBe(sentences(2)[0]);
+    finishChapter(speech, 2);
+    advance(CHAPTER_GAP_MS);
+    expect(currentChapterId()).toBe("c3");
   });
 });
 
@@ -176,7 +216,19 @@ describe("Play mode: keyboard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(currentChapterId()).toBe("c2");
     expect(lastSpoken(speech)!.text).toBe(sentences(2)[0]);
-    // The interrupted chapter 1 narration doesn't come back to move us along.
+
+    const second = speech.current()!;
+    const cancels = speech.synth.cancel.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Prev" }));
+    expect(currentChapterId()).toBe("c1");
+    expect(speech.synth.cancel.mock.calls.length).toBeGreaterThan(cancels);
+    expect(speech.current()).not.toBe(second);
+    expect(speech.current()!.text).toBe(sentences(1)[0]);
+    expect(isPlaying()).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(currentChapterId()).toBe("c2");
+    // The interrupted narrations don't come back to move us along.
     finishChapter(speech, 2);
     advance(CHAPTER_GAP_MS);
     expect(currentChapterId()).toBe("c3");
@@ -188,9 +240,12 @@ describe("Play mode: mute and speed", () => {
     const speech = installFakeSpeech();
     render(<ReplayView replay={replay} />);
     const mute = screen.getByTestId("mute-button");
+    expect(mute.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(mute);
+    // A toggle keeps its name; aria-pressed carries the state.
     expect(mute.getAttribute("aria-pressed")).toBe("true");
-    expect(mute.getAttribute("aria-label")).toBe("Unmute narration");
+    expect(mute.getAttribute("aria-label")).toBe("Mute narration");
+    expect(mute.getAttribute("title")).toBe("Unmute narration");
 
     fireEvent.click(playButton());
     expect(speech.synth.speak).not.toHaveBeenCalled();
@@ -204,6 +259,32 @@ describe("Play mode: mute and speed", () => {
     advance(200);
     expect(currentChapterId()).toBe("c2");
     expect(speech.synth.speak).not.toHaveBeenCalled();
+  });
+
+  it("muting mid-sentence silences the voice at once and hands the same sentence to the timer", () => {
+    const speech = installFakeSpeech();
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(playButton());
+    act(() => speech.finish());
+    expect(speech.current()!.text).toBe(sentences(1)[1]);
+    expect(screen.getByTestId("caption-live").textContent).toBe(""); // the voice reads it
+
+    fireEvent.click(screen.getByTestId("mute-button"));
+    expect(speech.synth.cancel).toHaveBeenCalled();
+    expect(speech.current()).toBeUndefined();
+    expect(isPlaying()).toBe(true);
+    expect(currentCaption()!.textContent).toBe(sentences(1)[1]);
+    // No voice now: screen readers get the sentence from a polite live region instead.
+    expect(screen.getByTestId("caption-live").textContent).toBe(sentences(1)[1]);
+    const spoken = speech.spoken.length;
+
+    const times = sentenceTimesMs(sentences(1), 1);
+    advance(times[1]! + 1);
+    expect(currentCaption()!.textContent).toBe(sentences(1)[2]);
+    expect(screen.getByTestId("caption-live").textContent).toBe(sentences(1)[2]);
+    advance(times.slice(2).reduce((a, b) => a + b, 0) + CHAPTER_GAP_MS);
+    expect(currentChapterId()).toBe("c2");
+    expect(speech.spoken.length).toBe(spoken);
   });
 
   it("unmuting mid-chapter speaks from the current sentence", () => {
@@ -245,8 +326,12 @@ describe("Play mode: tone", () => {
     expect(cardTitle()).toBe(chapter(1).title);
     expect(screen.getByRole("button", { name: "Serious" }).getAttribute("aria-pressed")).toBe("true");
 
+    const railTooltip = () => screen.getAllByTestId("rail-chapter")[0]!.querySelector("button")!.getAttribute("title");
+    expect(railTooltip()).toBe(`Chapter 1: ${chapter(1).title}`);
+
     fireEvent.click(screen.getByRole("button", { name: "Funny" }));
     expect(railTitles()).toEqual(replay.chapters.map((c) => c.funnyTitle));
+    expect(railTooltip()).toBe(`Chapter 1: ${chapter(1).funnyTitle}`);
     expect(cardTitle()).toBe(chapter(1).funnyTitle);
     expect(screen.getByTestId("chapter-alt-title").textContent).toBe(chapter(1).title);
     expect(screen.getAllByTestId("rail-chapter")[0]!.textContent).toContain(chapter(1).title);
@@ -286,10 +371,35 @@ describe("Play mode: no speechSynthesis", () => {
     fireEvent.click(mute);
     expect(mute.getAttribute("aria-label")).toBe("Narration voice unavailable");
 
+    expect(screen.getByTestId("caption-live").textContent).toBe("");
     fireEvent.click(playButton());
     expect(captions()!.textContent).toContain(chapter(1).narration.serious);
+    expect(screen.getByTestId("caption-live").textContent).toBe(sentences(1)[0]);
     advance(chapterMs(1) + 50);
     expect(currentChapterId()).toBe("c2");
     expect(isPlaying()).toBe(true);
+  });
+});
+
+describe("Play mode: captions over the card", () => {
+  it("let clicks through, and pad the card's end by their height so it can scroll clear", () => {
+    installFakeSpeech();
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(184);
+    try {
+      render(<ReplayView replay={replay} />);
+      const scroller = screen.getByTestId("card-scroll");
+      expect(scroller.style.getPropertyValue("--caption-space")).toBe("");
+
+      fireEvent.click(playButton());
+      expect(captions()!.closest(".pointer-events-none")).not.toBeNull();
+      expect(captions()!.closest(".pointer-events-auto")).toBeNull();
+      expect(scroller.style.getPropertyValue("--caption-space")).toBe("184px");
+      expect(scroller.className).toContain("lg:pb-(--caption-space)");
+
+      fireEvent.click(pauseButton());
+      expect(scroller.style.getPropertyValue("--caption-space")).toBe("");
+    } finally {
+      height.mockRestore();
+    }
   });
 });

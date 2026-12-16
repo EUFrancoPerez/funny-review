@@ -4,7 +4,7 @@
   "private": true,
   "description": "Don't read the PR. Replay it.",
   "engines": {
-    "node": ">=22.9.0"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "next dev",

@@ -10,6 +10,11 @@ export function hunkElementId(hunkId: string): string {
   return `hunk-${hunkId}`;
 }
 
+/** The row a plot twist points at (`plotTwist.line`), inside its hunk. */
+export function plotTwistLineId(hunkId: string): string {
+  return `hunk-${hunkId}-twist-line`;
+}
+
 const ROW_STYLE: Record<DiffRow["kind"], { row: string; gutter: string; sign: string }> = {
   add: { row: "bg-add-row", gutter: "bg-add-gutter text-ok/70", sign: "text-ok" },
   del: { row: "bg-del-row", gutter: "bg-del-gutter text-replay/70", sign: "text-replay" },
@@ -17,8 +22,24 @@ const ROW_STYLE: Record<DiffRow["kind"], { row: string; gutter: string; sign: st
   meta: { row: "bg-panel", gutter: "bg-panel", sign: "text-dim/60" },
 };
 
-function HunkView({ hunk, isTwist, flashing }: { hunk: Hunk; isTwist: boolean; flashing: boolean }) {
+/** The plot twist's own line: a red row with a ring, opaque gutters so sticky numbers stay readable. */
+const TWIST_ROW = { row: "bg-replay/30", gutter: "bg-[#4a1d29] text-white font-bold", code: "ring-1 ring-replay ring-inset" };
+
+function HunkView({
+  hunk,
+  isTwist,
+  twistLine,
+  flashing,
+}: {
+  hunk: Hunk;
+  isTwist: boolean;
+  /** New-file line number the plot twist points at (only on the twist's hunk). */
+  twistLine?: number;
+  flashing: boolean;
+}) {
   const { header, rows } = useMemo(() => parseHunkText(hunk.text), [hunk.text]);
+  // The first row that shows that line on the new side (an added or context line, never a removal).
+  const twistRow = twistLine === undefined ? -1 : rows.findIndex((r) => r.kind !== "del" && r.newNo === twistLine);
   return (
     <div
       id={hunkElementId(hunk.id)}
@@ -53,16 +74,28 @@ function HunkView({ hunk, isTwist, flashing }: { hunk: Hunk; isTwist: boolean; f
             </tr>
             {rows.map((row, i) => {
               const style = ROW_STYLE[row.kind];
+              const twist = i === twistRow;
               return (
-                <tr key={i} data-kind={row.kind} className={style.row}>
+                <tr
+                  key={i}
+                  id={twist ? plotTwistLineId(hunk.id) : undefined}
+                  data-kind={row.kind}
+                  data-testid={twist ? "plot-twist-line" : undefined}
+                  className={twist ? TWIST_ROW.row : style.row}
+                >
                   <td
-                    className={`sticky left-0 w-12 min-w-12 px-2 text-right text-[11px] tabular-nums select-none ${style.gutter}`}
+                    className={`sticky left-0 w-12 min-w-12 px-2 text-right text-[11px] tabular-nums select-none ${
+                      twist ? TWIST_ROW.gutter : style.gutter
+                    }`}
                   >
                     {row.oldNo ?? ""}
                   </td>
                   <td
-                    className={`sticky left-12 w-12 min-w-12 border-r border-line/60 px-2 text-right text-[11px] tabular-nums select-none ${style.gutter}`}
+                    className={`sticky left-12 w-12 min-w-12 border-r border-line/60 px-2 text-right text-[11px] tabular-nums select-none ${
+                      twist ? TWIST_ROW.gutter : style.gutter
+                    }`}
                   >
+                    {twist ? <span className="sr-only">Plot twist, line </span> : null}
                     {row.newNo ?? ""}
                   </td>
                   {row.kind === "meta" ? (
@@ -70,7 +103,10 @@ function HunkView({ hunk, isTwist, flashing }: { hunk: Hunk; isTwist: boolean; f
                       {row.text}
                     </td>
                   ) : (
-                    <td data-diff-line={row.kind} className="pr-6 pl-3 whitespace-pre text-chalk/90">
+                    <td
+                      data-diff-line={row.kind}
+                      className={`pr-6 pl-3 whitespace-pre ${twist ? `${TWIST_ROW.code} text-white` : "text-chalk/90"}`}
+                    >
                       <span className={`inline-block w-3 select-none ${style.sign}`}>{row.text.slice(0, 1)}</span>
                       {row.text.slice(1)}
                     </td>
@@ -99,6 +135,7 @@ export function DiffViewer({
   const filesByPath = useMemo(() => new Map(replay.files.map((f) => [f.path, f])), [replay.files]);
   const noDiffFiles = chapter.files ?? [];
   const twistHunk = chapter.risk.plotTwist?.hunkId;
+  const twistLine = chapter.risk.plotTwist?.line;
   const fileCount = groups.length + noDiffFiles.length;
   const additions = groups.reduce((s, g) => s + g.additions, 0);
   const deletions = groups.reduce((s, g) => s + g.deletions, 0);
@@ -124,7 +161,13 @@ export function DiffViewer({
           </div>
           <div className="space-y-px">
             {group.hunks.map((hunk) => (
-              <HunkView key={hunk.id} hunk={hunk} isTwist={hunk.id === twistHunk} flashing={hunk.id === flashHunkId} />
+              <HunkView
+                key={hunk.id}
+                hunk={hunk}
+                isTwist={hunk.id === twistHunk}
+                twistLine={hunk.id === twistHunk ? twistLine : undefined}
+                flashing={hunk.id === flashHunkId}
+              />
             ))}
           </div>
         </div>

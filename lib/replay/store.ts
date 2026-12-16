@@ -46,6 +46,8 @@ export interface ReplayStore {
    * taken before UTC midnight goes back to that day, never to the next one.
    */
   releaseDailySlot(now: Date): Promise<void>;
+  /** Planning slots taken so far on `now`'s UTC day (one read, nothing reserved). */
+  dailySlotsUsed(now: Date): Promise<number>;
   /**
    * Takes the planning lock for a replay id, across instances. False when another request holds
    * it. Expires by itself after PLAN_LOCK_TTL_SECONDS.
@@ -128,6 +130,9 @@ export function createMemoryStore(options: { maxReplays?: number } = {}): Replay
       if (counter.day !== utcDay(now)) return;
       counter.used = Math.max(0, counter.used - 1);
     },
+    async dailySlotsUsed(now) {
+      return counter.day === utcDay(now) ? counter.used : 0;
+    },
     async lockPlanning(id) {
       if (locks.has(id)) return false;
       locks.add(id);
@@ -180,6 +185,12 @@ export const replayKey = (id: string) => `fr:replay:v1:${id}`;
 export const counterKey = (now: Date) => `fr:replays-per-day:${utcDay(now)}`;
 export const lockKey = (id: string) => `fr:planning:${id}`;
 export const reviewPostsKey = (now: Date) => `fr:review-posts-per-day:${utcDay(now)}`;
+
+/** A counter as Redis returns it from GET (a string, or null when unset), as a count ≥ 0. */
+function counterValue(raw: unknown): number {
+  const used = typeof raw === "number" ? raw : Number(raw ?? 0);
+  return Number.isFinite(used) ? Math.max(0, used) : 0;
+}
 
 export function createUpstashStore(options: UpstashOptions): ReplayStore {
   const base = options.url.replace(/\/+$/, "");
@@ -249,6 +260,9 @@ export function createUpstashStore(options: UpstashOptions): ReplayStore {
     async releaseDailySlot(now) {
       await command("DECR", counterKey(now));
     },
+    async dailySlotsUsed(now) {
+      return counterValue(await command("GET", counterKey(now)));
+    },
     // SET NX is atomic across instances: one request wins, the others see null.
     async lockPlanning(id) {
       return (await command("SET", lockKey(id), "1", "NX", "EX", PLAN_LOCK_TTL_SECONDS)) === "OK";
@@ -271,9 +285,7 @@ export function createUpstashStore(options: UpstashOptions): ReplayStore {
       await command("DECR", reviewPostsKey(now));
     },
     async reviewPostsUsed(now) {
-      const raw = await command("GET", reviewPostsKey(now));
-      const used = typeof raw === "number" ? raw : Number(raw ?? 0);
-      return Number.isFinite(used) ? Math.max(0, used) : 0;
+      return counterValue(await command("GET", reviewPostsKey(now)));
     },
   };
 }

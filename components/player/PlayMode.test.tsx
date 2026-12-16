@@ -3,17 +3,18 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import demo from "@/fixtures/replay-demo.json";
 import { ReplaySchema } from "@/lib/replay/schema";
-import { CHAPTER_GAP_MS, readingTimeMs, sentenceTimesMs, splitSentences } from "@/lib/player/narrator";
+import { CHAPTER_GAP_MS, PLOT_TWIST_CUE, chapterScript, readingTimeMs, sentenceTimesMs, splitSentences } from "@/lib/player/narrator";
 import { TONE_STORAGE_KEY, type Tone } from "@/lib/player/tone";
 import { fakeVoice, installFakeSpeech, type FakeSpeech } from "@/test/fakeSpeech";
 import { ReplayView } from "./ReplayView";
 
 const replay = ReplaySchema.parse(demo);
 const chapter = (order: number) => replay.chapters.find((c) => c.order === order)!;
-const sentences = (order: number, tone: Tone = "serious") => splitSentences(chapter(order).narration[tone]);
+/** What Play reads for a chapter: the narration, then the plot twist when there is one. */
+const sentences = (order: number, tone: Tone = "serious") => chapterScript(chapter(order), tone).sentences;
 /** Muted/no-speech time for a whole chapter: its reading time, then the gap before the next one. */
 const chapterMs = (order: number, speed = 1, tone: Tone = "serious") =>
-  readingTimeMs(chapter(order).narration[tone], speed) + CHAPTER_GAP_MS / speed;
+  readingTimeMs(sentences(order, tone).join(" "), speed) + CHAPTER_GAP_MS / speed;
 
 const currentChapterId = () => screen.getByTestId("chapter-card").getAttribute("data-chapter-id");
 const playButton = () => screen.getByRole("button", { name: "Play" });
@@ -378,6 +379,46 @@ describe("Play mode: no speechSynthesis", () => {
     advance(chapterMs(1) + 50);
     expect(currentChapterId()).toBe("c2");
     expect(isPlaying()).toBe(true);
+  });
+});
+
+describe("Play mode: the plot twist", () => {
+  it("says the plot twist after the narration, and shows it in red in the captions", () => {
+    const speech = installFakeSpeech();
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(screen.getAllByTestId("rail-chapter")[3]!.querySelector("button")!);
+    expect(currentChapterId()).toBe("c4");
+    fireEvent.click(playButton());
+
+    const narration = splitSentences(chapter(4).narration.serious);
+    const twist = chapter(4).risk.plotTwist!.text;
+    expect(sentences(4)).toEqual([...narration, PLOT_TWIST_CUE, twist]);
+    for (let i = 0; i < narration.length; i++) act(() => speech.finish());
+    expect(lastSpoken(speech)!.text).toBe("Plot twist!");
+    expect(currentCaption()!.textContent).toBe("Plot twist!");
+    expect(currentCaption()!.getAttribute("data-plot-twist")).toBe("true");
+    expect(currentCaption()!.className).toContain("text-replay");
+    act(() => speech.finish());
+    expect(lastSpoken(speech)!.text).toBe(twist);
+    expect(currentCaption()!.textContent).toBe(twist);
+    expect(currentCaption()!.className).toContain("text-replay");
+
+    // The narration itself stays white, and a chapter without a twist adds nothing.
+    const spans = within(captions()!).getAllByTestId("caption-sentence");
+    expect(spans.filter((el) => el.hasAttribute("data-plot-twist")).map((el) => el.textContent)).toEqual([PLOT_TWIST_CUE, twist]);
+    expect(sentences(1)).toEqual(splitSentences(chapter(1).narration.serious));
+  });
+
+  it("flashes the screen red when a plot-twist chapter arrives", () => {
+    render(<ReplayView replay={replay} />);
+    expect(screen.queryByTestId("plot-twist-flash")).toBeNull();
+    fireEvent.click(screen.getAllByTestId("rail-chapter")[3]!.querySelector("button")!);
+    const flash = screen.getByTestId("plot-twist-flash");
+    expect(flash.getAttribute("aria-hidden")).toBe("true");
+    expect(flash.className).toContain("motion-safe:animate-flash");
+    expect(flash.className).toContain("pointer-events-none");
+    fireEvent.click(screen.getAllByTestId("rail-chapter")[4]!.querySelector("button")!);
+    expect(screen.queryByTestId("plot-twist-flash")).toBeNull();
   });
 });
 

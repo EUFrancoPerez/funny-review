@@ -34,3 +34,29 @@ export interface CreditsTwist {
 export function plotTwists(chapters: readonly Chapter[]): CreditsTwist[] {
   return chapters.flatMap((chapter) => (chapter.risk.plotTwist ? [{ chapter, twist: chapter.risk.plotTwist }] : []));
 }
+
+/**
+ * What the reviewer did with a plot twist's chapter: rejected it (`caught`), approved it anyway, or
+ * gave it no verdict.
+ */
+export type TwistOutcome = "caught" | "approvedAnyway" | "notReviewed";
+
+export function twistOutcome(verdict: { status: "approved" | "rejected" } | undefined): TwistOutcome {
+  if (verdict?.status === "rejected") return "caught";
+  if (verdict?.status === "approved") return "approvedAnyway";
+  return "notReviewed";
+}
+
+/**
+ * The warning above the Credits' actions when plot twists slipped through: `2 plot twists not
+ * reviewed`, `1 plot twist approved anyway`, or both (`·`-joined). Null when every twist was caught.
+ */
+export function twistWarning(outcomes: readonly TwistOutcome[]): string | null {
+  const count = (o: TwistOutcome) => outcomes.filter((x) => x === o).length;
+  const twists = (n: number) => `${n} plot ${n === 1 ? "twist" : "twists"}`;
+  const parts = [
+    ...(count("notReviewed") > 0 ? [`${twists(count("notReviewed"))} not reviewed`] : []),
+    ...(count("approvedAnyway") > 0 ? [`${twists(count("approvedAnyway"))} approved anyway`] : []),
+  ];
+  return parts.length > 0 ? parts.join(" · ") : null;
+}

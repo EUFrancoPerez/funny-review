@@ -1570,8 +1570,9 @@
       "risk": {
         "level": "high",
         "plotTwist": {
-          "text": "Retry attempts call the provider with only a timeout, dropping the idempotency key, so a timed-out charge that actually succeeded can be charged again.",
-          "hunkId": "H44"
+          "text": "The retry drops the idempotency key, so one timeout can charge the card twice.",
+          "hunkId": "H44",
+          "line": 82
         }
       }
     },
@@ -1602,8 +1603,9 @@
       "risk": {
         "level": "high",
         "plotTwist": {
-          "text": "If the charge succeeds but the mark-paid transaction throws, the invoice stays open and the next run reopens it with a bumped attempt count, creating a new idempotency key and a second charge.",
-          "hunkId": "H40"
+          "text": "The card is charged again if marking the invoice paid fails after the charge.",
+          "hunkId": "H40",
+          "line": 85
         }
       }
     },
@@ -1636,8 +1638,9 @@
       "risk": {
         "level": "high",
         "plotTwist": {
-          "text": "The subscription routes perform no authentication or ownership check, so anyone who knows a subscription id can view, change, pause or cancel it.",
-          "hunkId": "H53"
+          "text": "Anyone with a subscription id can view, change or cancel it: the routes skip auth.",
+          "hunkId": "H53",
+          "line": 63
         }
       }
     },

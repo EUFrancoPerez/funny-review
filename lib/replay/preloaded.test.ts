@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DEMO_EXAMPLE, EXAMPLES, preloadedFileName, preloadedKey } from "./examples";
 import { PRELOADED, PRELOADED_FILES, findPreloaded } from "./preloaded";
+import { parseHunkText } from "@/lib/player/diff";
 import { ReplaySchema, replayId, type Replay } from "./schema";
 
 const DIR = join(process.cwd(), "data", "preloaded");
@@ -100,7 +101,26 @@ describe("the demo PR's replay (funny-review-demo#1)", () => {
     const c4 = replay.chapters.find((c) => c.order === 4)!;
     expect(c4.risk.level).toBe("high");
     expect(c4.risk.plotTwist?.text).toMatch(/idempotency key/i);
-    expect(c4.risk.plotTwist?.text).toMatch(/charged again|charged twice|double charge|second charge/i);
+    expect(c4.risk.plotTwist?.text).toMatch(/charged again|charged twice|charge the card twice|double charge|second charge/i);
     expect(c4.hunkIds).toContain(c4.risk.plotTwist!.hunkId);
+  });
+
+  it("keeps every plot twist short enough to say in one breath, pointing at a line its hunk shows", () => {
+    const twisted = replay.chapters.filter((c) => c.risk.plotTwist);
+    expect(twisted.map((c) => c.order)).toEqual([4, 5, 6]);
+    for (const c of twisted) {
+      const twist = c.risk.plotTwist!;
+      expect(twist.text.split(/\s+/).length, c.id).toBeLessThanOrEqual(15);
+      // The line is on the new side of the twist's hunk (an added or context row).
+      const hunk = replay.hunks.find((h) => h.id === twist.hunkId)!;
+      const row = parseHunkText(hunk.text).rows.find((r) => r.kind !== "del" && r.newNo === twist.line);
+      expect(row, `${c.id} line ${twist.line}`).toBeDefined();
+    }
+    // Chapter 4 points at the retry that drops the request options (and so the idempotency key).
+    const c4 = twisted[0]!.risk.plotTwist!;
+    const hunk = replay.hunks.find((h) => h.id === c4.hunkId)!;
+    expect(parseHunkText(hunk.text).rows.find((r) => r.newNo === c4.line)!.text).toContain(
+      "provider.charge(request, { timeoutMs: policy.timeoutMs });",
+    );
   });
 });

@@ -66,7 +66,7 @@ Three replays ship with the app as static JSON in `data/preloaded/`. They open i
 | [EUFrancoPerez/funny-review#2](https://github.com/EUFrancoPerez/funny-review/pull/2) | `/r/EUFrancoPerez/funny-review/2` | Dogfooding: the PR that built Funny Review's own chapter planner (WO2). |
 | [vitejs/vite#22883](https://github.com/vitejs/vite/pull/22883) | `/r/vitejs/vite/22883` | A real open-source PR: "feat(bundled-dev): client-side HMR". |
 
-They were generated through the same ingestion + planner path as any live replay (`POST /api/replays` on a local server, before `npm run preload` existed), and contain only public PR data. Running `npm run preload` on one of them regenerates its file.
+They were generated through the same ingestion + planner path as any live replay (`POST /api/replays` on a local server, before `npm run preload` existed), and contain only public PR data. In the demo PR, the three plot twists were then shortened by hand to one sentence each, and given the exact `line` the diff marks. Running `npm run preload` on one of them regenerates its file and drops those edits.
 
 ### Preload a replay
 
@@ -83,16 +83,16 @@ The script runs `scripts/preload.ts` with `tsx --conditions=react-server`, becau
 
 ## Credits, reviews and Chiron Work Orders (WO5)
 
-After the last chapter (**Finish 🎬**, or the small Finish link under "Your verdicts") the player rolls the **Credits**: verdict summary, "Starring" (the most-touched files), plot twists, the PR's author and the time spent. From there:
+After the last chapter (**Finish 🎬**, or the small Finish link under "Your verdicts") the player rolls the **Credits**: the PR's author and the time spent, verdict summary, "Starring" (the most-touched files), and the plot twists with what you did about each (caught, approved anyway, not reviewed). From there:
 
 - **Copy review markdown**: every chapter with ✅ / ❌ / ⏭, the rejection reasons and the files.
-- **Create Chiron Work Order**: one ready-to-paste message per rejected chapter for Chiron's Plan chat (copy-paste only, nothing is sent to Chiron).
+- **Copy Chiron Work Order**: one ready-to-paste message per rejected chapter for Chiron's Plan chat, shown in full under the button (copy-paste only, nothing is sent to Chiron).
 - **Post review to GitHub**: `REQUEST_CHANGES` if any chapter was rejected, otherwise `COMMENT` (never `APPROVE`), posted server-side as `GITHUB_TOKEN` through `/api/reviews`. The token never reaches the browser.
 
 Posting is off unless you turn it on:
 
 - `REVIEW_POST_REPOS`: comma-separated `owner/repo` list (case-insensitive) where posting is allowed. Empty (the default) turns posting off everywhere, so the public site can't post as your token.
-- `REVIEW_POSTS_PER_DAY`: reviews this server may post per UTC day (default 10, `0` turns posting off). Counted in Upstash Redis when configured, in memory per server instance otherwise, so set up Redis before turning posting on in a serverless deploy.
+- `REVIEW_POSTS_PER_DAY`: reviews this server may post per UTC day (default 10, `0` turns posting off). Counted in Upstash Redis when configured, in memory otherwise. A Vercel deployment without Upstash keeps posting off whatever the allowlist says, since a per-instance count would cap nothing.
 
 On an allowlisted repo the server also checks that the token can push there, that the PR's head is still the replayed SHA, and whether the token's account wrote the PR (then a rejection posts as a comment, since GitHub doesn't let you request changes on your own PR). It builds the review body itself from the replay it has; the browser only sends verdict statuses and one-line reasons. Text in the posted review can't mention anyone, reference other issues or carry links, and GitHub reads are reused for a minute so status checks can't use up the token's rate limit.
 
@@ -118,7 +118,8 @@ On an allowlisted repo the server also checks that the token can push there, tha
 
 1. Import the repo in Vercel. It's a stock Next.js 15 app; `engines.node` is `22.x`.
 2. Set `ANTHROPIC_API_KEY` and `GITHUB_TOKEN`, and add an Upstash Redis database for live replays. Leave Upstash out to run the public site in demo mode.
-3. Deploy. `POST /api/replays` asks for `maxDuration = 300` seconds, enough for one planner call on a PR near the size cap (Vercel Hobby allows 300 s with Fluid compute). The share image is `app/opengraph-image.tsx`, and `metadataBase` comes from `SITE_URL`, else `VERCEL_PROJECT_PRODUCTION_URL`.
+3. With Upstash (live replays on), add a rate-limit rule in Vercel's Firewall for `POST /api/replays` per IP (for example 10 a minute): every new PR costs a GitHub read on the shared token before the daily cap can answer.
+4. Deploy. `POST /api/replays` asks for `maxDuration = 300` seconds, enough for one planner call on a PR near the size cap (Vercel Hobby allows 300 s with Fluid compute). The share image is `app/opengraph-image.tsx`, and `metadataBase` comes from `SITE_URL`, else `VERCEL_PROJECT_PRODUCTION_URL`.
 
 ## Built with Chiron
 

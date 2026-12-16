@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Replay } from "@/lib/replay/schema";
-import { chaptersLabel, formatCount, pluralize } from "@/lib/player/format";
+import { linesToChaptersLabel, pluralize, reviewTimeLabel } from "@/lib/player/format";
 import { Logo } from "@/components/Logo";
 import { LineDelta } from "./badges";
 
@@ -37,19 +37,15 @@ export function PlayerHeader({ replay, children }: { replay: Replay; children?: 
       </div>
       {children ? <div className="flex shrink-0 items-center gap-3 max-lg:order-last max-lg:w-full">{children}</div> : null}
       <div className="flex shrink-0 flex-col items-end gap-1">
+        {/* The headline moment: a wall of changed code becomes a handful of chapters. */}
         <span
-          data-testid="chapters-summary"
-          className="rounded-full border border-replay/40 bg-replay/10 px-4 py-1.5 text-sm font-bold text-replay"
+          data-testid="lines-to-chapters"
+          className="rounded-full border border-replay/40 bg-replay/10 px-4 py-1 text-base font-black whitespace-nowrap text-replay tabular-nums"
         >
-          {chaptersLabel(replay)}
+          {linesToChaptersLabel(replay)}
         </span>
-        {/* The headline moment: a wall of changed lines becomes a handful of chapters. */}
-        <span data-testid="lines-to-chapters" className="text-[13px] font-semibold text-dim">
-          <span className="font-black text-chalk tabular-nums">{formatCount(replay.stats.totalLines)}</span>{" "}
-          {replay.stats.totalLines === 1 ? "line" : "lines"}{" "}
-          <span className="text-replay">→</span>{" "}
-          <span className="font-black text-chalk tabular-nums">{formatCount(replay.chapters.length)}</span>{" "}
-          {replay.chapters.length === 1 ? "chapter" : "chapters"}
+        <span data-testid="review-time" className="text-xs font-semibold whitespace-nowrap text-dim">
+          {reviewTimeLabel(replay)}
         </span>
       </div>
     </header>

@@ -311,11 +311,21 @@ describe("chapterLighting", () => {
     expect(chapterLighting(noTwist, 3).alert).toBe(false);
   });
 
-  it("edges touching the current chapter are current; edges between lit modules are seen", () => {
+  it("edges from the current chapter to built modules are current; edges between lit modules are seen", () => {
     const lit = chapterLighting(chapters, 3);
     expect(edgeLit(lit, { from: "m-renewal", to: "m-db" })).toBe("current");
-    expect(edgeLit(lit, { from: "m-webhooks", to: "m-payments" })).toBe("current");
+    expect(edgeLit(lit, { from: "m-renewal", to: "m-payments" })).toBe("current");
     expect(edgeLit(lit, { from: "m-pricing", to: "m-db" })).toBe("seen");
     expect(edgeLit(lit, { from: "m-ui", to: "m-pricing" })).toBe("unlit");
+  });
+
+  it("never lights an edge toward a module that isn't built yet, even from the current chapter", () => {
+    // Chapter 4 (payments, renewal): webhooks only arrive in chapter 5.
+    expect(edgeLit(chapterLighting(chapters, 3), { from: "m-webhooks", to: "m-payments" })).toBe("unlit");
+    // Chapter 1 builds the database alone: every edge into it comes from a later module.
+    const first = chapterLighting(chapters, 0);
+    for (const edge of replay.edges.filter((e) => e.to === "m-db" || e.from === "m-db")) {
+      expect(edgeLit(first, edge)).toBe("unlit");
+    }
   });
 });

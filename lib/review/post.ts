@@ -2,8 +2,9 @@ import "server-only";
 
 import type { Octokit } from "@octokit/rest";
 import { getOctokit, resolveGithubToken } from "@/lib/github/client";
+import { isDeployed } from "@/lib/replay/demoMode";
 import { replayId, type PrMeta, type Replay } from "@/lib/replay/schema";
-import { getReplayStore, type ReplayStore } from "@/lib/replay/store";
+import { getReplayStore, upstashConfigFromEnv, type ReplayStore } from "@/lib/replay/store";
 import {
   REVIEW_COPY,
   REVIEW_ERROR_STATUS,
@@ -14,17 +15,20 @@ import {
 } from "./api";
 import { isRepoAllowed, reviewPostsPerDay, type Env } from "./gate";
 import { reviewMarkdown } from "./markdown";
-import { findReplay } from "./replays";
+import { findPreloadedReplay, findReplay } from "./replays";
 import { reviewEvent, sanitizeVerdicts, sortedChapters, summarizeVerdicts, type ReviewEvent } from "./verdicts";
 
 /*
  * Posting a review as the server's GitHub token, behind these gates (cheapest first):
+ *   0. a deployed site has Upstash: without it the day's count is per instance and caps nothing,
+ *      so posting stays off (like demo mode for new replays), whatever the allowlist says,
  *   1. the repo is in REVIEW_POST_REPOS and REVIEW_POSTS_PER_DAY isn't 0 (no call at all otherwise),
  *   2. the server has the replay (a shipped one or the replay cache), still no GitHub call,
  *   3. today's REVIEW_POSTS_PER_DAY isn't used up: checked before any GitHub read, and a slot is
  *      reserved atomically right before the post,
  *   4. the token can write to the repo (GET /repos → permissions.push / maintain / admin),
- *   5. the PR's head is still the replay's head SHA (pulls.get),
+ *   5. the PR's head is still the replay's head SHA (pulls.get); a shipped example whose PR moved
+ *      on is a snapshot that can never match again, and says so (no "replay it again"),
  *   6. the token's account didn't write the PR, or else a rejection posts as COMMENT.
  * GitHub reads are reused for a minute (write access per repo, a PR's head), so anonymous status
  * checks can't drain the token's hourly quota, which replay creation shares.
@@ -47,6 +51,8 @@ export interface ReviewDeps {
   store: Pick<ReplayStore, "get" | "reserveReviewPost" | "releaseReviewPost" | "reviewPostsUsed">;
   /** The replay for a replay id: a shipped one, else the replay cache. */
   findReplay: (id: string) => Promise<Replay | null>;
+  /** True for a replay the site ships (an example): a snapshot, never planned again. */
+  isShipped: (id: string) => boolean;
   env: Env;
   now: () => Date;
 }
@@ -90,6 +96,7 @@ function resolveDeps(overrides: Partial<ReviewDeps>): ReviewDeps {
     hasToken: overrides.hasToken ?? Boolean(resolveGithubToken()),
     store,
     findReplay: overrides.findReplay ?? ((id) => findReplay(id, store)),
+    isShipped: overrides.isShipped ?? ((id) => findPreloadedReplay(id) !== null),
     env: overrides.env ?? process.env,
     now: overrides.now ?? (() => new Date()),
   };
@@ -208,6 +215,23 @@ async function livePull(deps: ReviewDeps, ref: ReviewRef): Promise<PullHead> {
   return cachedRead(deps.octokit, key, now, load, true);
 }
 
+/** The PR's head, reusing a read from the last minute (for the status check, which pins nothing). */
+function recentPull(deps: ReviewDeps, ref: ReviewRef): Promise<PullHead> {
+  const key = `pull:${ref.owner}/${ref.repo}#${ref.number}`.toLowerCase();
+  return cachedRead(deps.octokit, key, deps.now().getTime(), async (): Promise<PullHead> => {
+    const { data } = await deps.octokit.rest.pulls.get({ owner: ref.owner, repo: ref.repo, pull_number: ref.number });
+    return { sha: data.head.sha, author: data.user?.login };
+  });
+}
+
+/**
+ * True when review posts are capped across the whole deployment: anywhere but a Vercel deployment
+ * (one process, its memory counter is the cap), or a deployment with Upstash (one shared counter).
+ */
+function postsAreCapped(env: Env): boolean {
+  return !isDeployed(env) || upstashConfigFromEnv(env) !== null;
+}
+
 /** The token's login, read once per Octokit (the token never changes in a process). */
 const logins = new WeakMap<object, Promise<string>>();
 function tokenLogin(octokit: ReviewOctokit): Promise<string> {
@@ -244,7 +268,9 @@ async function serverReplay(deps: ReviewDeps, ref: ReviewRef): Promise<Replay | 
 export async function reviewStatus(ref: ReviewRef, overrides: Partial<ReviewDeps> = {}): Promise<ReviewStatus> {
   const env = overrides.env ?? process.env;
   const limit = reviewPostsPerDay(env);
-  if (!isRepoAllowed(ref, env) || limit === 0) return { canPost: false, mode: "off", reason: REVIEW_COPY.off };
+  if (!isRepoAllowed(ref, env) || limit === 0 || !postsAreCapped(env)) {
+    return { canPost: false, mode: "off", reason: REVIEW_COPY.off };
+  }
 
   const deps = resolveDeps(overrides);
   const unavailable: ReviewStatus = { canPost: false, mode: "unavailable", reason: REVIEW_COPY.unavailable };
@@ -266,6 +292,11 @@ export async function reviewStatus(ref: ReviewRef, overrides: Partial<ReviewDeps
     if ((await repoAccess(deps, { owner, repo })) !== "write") {
       return { canPost: false, mode: "read_only", reason: REVIEW_COPY.readOnly(`${owner}/${repo}`) };
     }
+    // A shipped example is a snapshot of one head: once its PR moves on, it can never be posted
+    // (replaying it serves the same snapshot), so say so here rather than after a click.
+    if (deps.isShipped(replay.id) && (await recentPull(deps, replay.pr)).sha !== replay.pr.headSha) {
+      return { canPost: false, mode: "off", reason: REVIEW_COPY.snapshot };
+    }
   } catch {
     return unavailable;
   }
@@ -282,7 +313,7 @@ export async function reviewStatus(ref: ReviewRef, overrides: Partial<ReviewDeps
 export async function postReview(input: PostReviewRequest, overrides: Partial<ReviewDeps> = {}): Promise<PostReviewResponse> {
   const env = overrides.env ?? process.env;
   const limit = reviewPostsPerDay(env);
-  if (!isRepoAllowed(input, env) || limit === 0) throw new ReviewError("posting_off");
+  if (!isRepoAllowed(input, env) || limit === 0 || !postsAreCapped(env)) throw new ReviewError("posting_off");
 
   const deps = resolveDeps(overrides);
   if (!deps.hasToken) throw new ReviewError("posting_off", REVIEW_COPY.noToken);
@@ -328,7 +359,10 @@ export async function postReview(input: PostReviewRequest, overrides: Partial<Re
   } catch (err) {
     throw new ReviewError("github_failed", isRateLimited(err) ? RATE_LIMITED : undefined, { cause: err });
   }
-  if (pull.sha !== headSha) throw new ReviewError("head_changed");
+  // A shipped example can't be replayed at the new head: it's a snapshot, so don't suggest that.
+  const headChanged = (options: { cause?: unknown } = {}) =>
+    new ReviewError("head_changed", deps.isShipped(replay.id) ? REVIEW_COPY.snapshot : undefined, options);
+  if (pull.sha !== headSha) throw headChanged();
 
   const wanted: ReviewEvent = reviewEvent(summary);
   const login = await tokenLogin(deps.octokit).catch(() => null);
@@ -366,7 +400,7 @@ export async function postReview(input: PostReviewRequest, overrides: Partial<Re
     if (status !== undefined && status >= 400 && status < 500) await deps.store.releaseReviewPost(at).catch(() => {});
     log("post failed", { repo: `${owner}/${repo}`, number, status: status ?? null });
     // The PR was force-pushed between the head check and the post.
-    if (isUnknownCommit(err)) throw new ReviewError("head_changed", undefined, { cause: err });
+    if (isUnknownCommit(err)) throw headChanged({ cause: err });
     throw new ReviewError("github_failed", isRateLimited(err) ? RATE_LIMITED : undefined, { cause: err });
   }
 }

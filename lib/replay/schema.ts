@@ -146,6 +146,11 @@ export const PlotTwistSchema = z.object({
   text: z.string().min(1),
   /** The hunk the twist points at. It belongs to the same chapter. */
   hunkId: z.string().regex(HUNK_ID),
+  /**
+   * Optional: the new-file line number, inside that hunk, of the exact line that shows the problem.
+   * The diff marks it and "Show me the hunk" scrolls to it. A line the hunk doesn't show is ignored.
+   */
+  line: z.int().positive().optional(),
 });
 export type PlotTwist = z.infer<typeof PlotTwistSchema>;
 

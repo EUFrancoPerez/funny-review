@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
-import type { FileChange } from "@/lib/replay/schema";
+import type { Chapter, FileChange } from "@/lib/replay/schema";
 import {
   chapterIcon,
   chapterNumber,
-  chaptersLabel,
   coverageLabel,
   coveragePercent,
+  linesToChaptersLabel,
   minutesLabel,
   noDiffReason,
+  plotTwistLabel,
   pluralize,
+  reviewTimeLabel,
 } from "./format";
 
 const file = (over: Partial<FileChange>): FileChange => ({
@@ -33,11 +35,27 @@ describe("player format helpers", () => {
     expect(coveragePercent({ totalLines: 0, coveredLines: 0 })).toBe(100);
   });
 
-  it("summarizes chapters and minutes", () => {
-    const stats = { totalLines: 10, coveredLines: 10, estMinutes: 3.6 };
-    expect(chaptersLabel({ chapters: new Array(6), stats })).toBe("6 chapters · ~4 min");
-    expect(chaptersLabel({ chapters: new Array(1), stats: { ...stats, estMinutes: 0 } })).toBe("1 chapter · ~1 min");
+  it("headlines code lines → chapters, with the review time and the skipped filler under it", () => {
+    const stats = { totalLines: 2144, coveredLines: 2144, estMinutes: 6.1 };
+    expect(linesToChaptersLabel({ chapters: new Array(7), stats })).toBe("2,144 code lines → 7 chapters");
+    expect(linesToChaptersLabel({ chapters: new Array(1), stats: { ...stats, totalLines: 1 } })).toBe("1 code line → 1 chapter");
+    expect(reviewTimeLabel({ stats, filler: { files: ["package-lock.json"], lines: 419 } })).toBe(
+      "~6 min review · 419 filler lines skipped",
+    );
+    expect(reviewTimeLabel({ stats: { ...stats, estMinutes: 0 }, filler: { files: [], lines: 0 } })).toBe("~1 min review");
     expect(minutesLabel(0.2)).toBe("~1 min");
+  });
+
+  it("numbers plot twists in build order, and says just \"Plot twist\" when there's one", () => {
+    const twist = { text: "Boom.", hunkId: "H1" };
+    const ch = (id: string, order: number, hasTwist: boolean) =>
+      ({ id, order, risk: { level: "high", ...(hasTwist ? { plotTwist: twist } : {}) } }) as Pick<Chapter, "id" | "order" | "risk">;
+    const chapters = [ch("c6", 6, true), ch("c1", 1, false), ch("c4", 4, true), ch("c5", 5, true)];
+    expect(plotTwistLabel(chapters, "c4")).toBe("Plot twist 1 of 3");
+    expect(plotTwistLabel(chapters, "c5")).toBe("Plot twist 2 of 3");
+    expect(plotTwistLabel(chapters, "c6")).toBe("Plot twist 3 of 3");
+    expect(plotTwistLabel(chapters, "c1")).toBeNull();
+    expect(plotTwistLabel([ch("c1", 1, false), ch("c2", 2, true)], "c2")).toBe("Plot twist");
   });
 
   it("pluralizes and pads", () => {

@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import demo from "@/fixtures/replay-demo.json";
+import brewlyDemo from "@/data/preloaded/eufrancoperez-funny-review-demo-1.json";
 import { ReplaySchema, type Chapter } from "@/lib/replay/schema";
 import { chapterIcon, chapterNumber, RISK_LABEL } from "@/lib/player/format";
 import { ReplayView } from "./ReplayView";
@@ -36,7 +37,7 @@ afterEach(() => {
 });
 
 describe("ReplayView: header", () => {
-  it("shows the PR title linked to GitHub, +adds −dels, file count and chapters · minutes", () => {
+  it("shows the PR title linked to GitHub, +adds −dels, file count, and code lines → chapters with the review time", () => {
     render(<ReplayView replay={replay} />);
 
     const title = screen.getByRole("heading", { level: 1 });
@@ -46,8 +47,8 @@ describe("ReplayView: header", () => {
     expect(screen.getByText("+343")).toBeTruthy();
     expect(screen.getByText("−13")).toBeTruthy();
     expect(screen.getByText("17 files")).toBeTruthy();
-    expect(screen.getByTestId("chapters-summary").textContent).toBe("6 chapters · ~4 min");
-    expect(screen.getByTestId("lines-to-chapters").textContent).toBe("344 lines → 6 chapters");
+    expect(screen.getByTestId("lines-to-chapters").textContent).toBe("344 code lines → 6 chapters");
+    expect(screen.getByTestId("review-time").textContent).toBe("~4 min review · 12 filler lines skipped");
   });
 });
 
@@ -136,6 +137,71 @@ describe("ReplayView: chapter card and diff viewer", () => {
     expect(document.getElementById("hunk-H7")).toBe(target);
   });
 
+  it("numbers the plot twists, marks them in the rail, and jumps to the exact line a twist names", () => {
+    // The demo PR: plot twists in chapters 4, 5 and 6; chapter 4's points at line 82 of H44.
+    const brewly = ReplaySchema.parse(brewlyDemo);
+    const scrolled: Element[] = [];
+    const scrollIntoView = vi.fn(function (this: Element) {
+      scrolled.push(this);
+    });
+    Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: scrollIntoView });
+    try {
+      render(<ReplayView replay={brewly} />);
+      const rail = screen.getAllByTestId("rail-chapter");
+      expect(rail.map((item) => within(item).queryByTestId("rail-plot-twist")?.getAttribute("aria-label") ?? null)).toEqual([
+        null,
+        null,
+        null,
+        "Plot twist 1 of 3",
+        "Plot twist 2 of 3",
+        "Plot twist 3 of 3",
+        null,
+      ]);
+
+      fireEvent.click(rail[3]!.querySelector("button")!);
+      const twist = screen.getByTestId("plot-twist");
+      expect(within(twist).getByTestId("plot-twist-label").textContent).toBe("Plot twist 1 of 3");
+
+      const line = screen.getByTestId("plot-twist-line");
+      expect(line.closest("[data-hunk-id]")!.getAttribute("data-hunk-id")).toBe("H44");
+      expect(line.textContent).toContain("provider.charge(request, { timeoutMs: policy.timeoutMs });");
+      expect(line.textContent).toContain("82");
+      expect(screen.getAllByTestId("plot-twist-line")).toHaveLength(1);
+
+      fireEvent.click(within(twist).getByRole("button", { name: /show me the hunk/i }));
+      expect(scrolled.at(-1)).toBe(line);
+      expect(scrollIntoView).toHaveBeenLastCalledWith(expect.objectContaining({ block: "center" }));
+    } finally {
+      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    }
+  });
+
+  it("scrolls to the hunk when the twist names no line, or a line the hunk doesn't show", () => {
+    const c4 = chapter(4);
+    const offLine = {
+      ...replay,
+      chapters: replay.chapters.map((c) =>
+        c.id === c4.id ? { ...c, risk: { ...c.risk, plotTwist: { ...c.risk.plotTwist!, line: 99_999 } } } : c,
+      ),
+    };
+    const scrolled: Element[] = [];
+    Object.defineProperty(Element.prototype, "scrollIntoView", {
+      configurable: true,
+      value: function (this: Element) {
+        scrolled.push(this);
+      },
+    });
+    try {
+      render(<ReplayView replay={offLine} />);
+      fireEvent.click(screen.getAllByTestId("rail-chapter")[3]!.querySelector("button")!);
+      expect(screen.queryByTestId("plot-twist-line")).toBeNull();
+      fireEvent.click(within(screen.getByTestId("plot-twist")).getByRole("button", { name: /show me the hunk/i }));
+      expect(scrolled.at(-1)).toBe(document.getElementById("hunk-H7"));
+    } finally {
+      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    }
+  });
+
   it("lists diffless files as 'No diff available' with the reason", () => {
     render(<ReplayView replay={replay} />);
     fireEvent.click(screen.getAllByTestId("rail-chapter")[5]!.querySelector("button")!);
@@ -143,6 +209,44 @@ describe("ReplayView: chapter card and diff viewer", () => {
     expect(noDiff.textContent).toContain("public/images/plan-picker-hero.png");
     expect(noDiff.textContent).toContain("No diff available.");
     expect(noDiff.textContent).toMatch(/binary or empty/i);
+  });
+});
+
+describe("ReplayView: the rail follows the current chapter", () => {
+  /** jsdom has no layout: pin a box for the rail's list and for its chapter buttons. */
+  function layOut(list: HTMLElement, rowHeight: number, listHeight: number) {
+    vi.spyOn(list, "getBoundingClientRect").mockImplementation(() => ({ top: 0, bottom: listHeight }) as DOMRect);
+    screen.getAllByTestId("rail-chapter").forEach((item, i) => {
+      const button = item.querySelector("button")!;
+      vi.spyOn(button, "getBoundingClientRect").mockImplementation(() => {
+        const top = i * rowHeight - list.scrollTop;
+        return { top, bottom: top + rowHeight } as DOMRect;
+      });
+    });
+  }
+
+  it("scrolls only the rail's own list to keep the current chapter in view", () => {
+    render(<ReplayView replay={replay} />);
+    const list = screen.getByTestId("rail-list");
+    let scrollTop = 0;
+    Object.defineProperty(list, "scrollTop", { configurable: true, get: () => scrollTop });
+    const scrollTo = vi.fn(({ top }: ScrollToOptions) => {
+      scrollTop = top ?? 0;
+    });
+    Object.defineProperty(list, "scrollTo", { configurable: true, value: scrollTo });
+    layOut(list, 100, 350);
+
+    fireEvent.click(nextButton()); // chapter 2: in view, nothing to do
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    for (let i = 0; i < 4; i++) fireEvent.click(nextButton()); // chapter 6: below the fold
+    expect(scrollTo).toHaveBeenCalled();
+    expect(scrollTo.mock.calls.at(-1)![0]).toMatchObject({ top: 600 - 350 + 8 });
+
+    fireEvent.click(screen.getAllByTestId("rail-chapter")[0]!.querySelector("button")!); // back to the top
+    expect(scrollTo.mock.calls.at(-1)![0]).toMatchObject({ top: -8 });
+    // The page itself never scrolls for this (below lg the rail sits above the card).
+    expect(scrollTo.mock.contexts.every((ctx) => ctx === list)).toBe(true);
   });
 });
 

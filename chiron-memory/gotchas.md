@@ -148,3 +148,17 @@ A non-obvious pitfall or trap, learned the hard way.
 **Why:** The hackathon video is shot at 1600x900 and 1920x1080. With the 96 px headline, the pill and taller cards, the cards and the 1-2-3 footer fell below the fold at 1600x900.
 **Where:** `app/page.tsx` (two class changes), `components/home/ExampleReplays.tsx`.
 **Learned:** Height-based arbitrary variants (`[@media(max-height:960px)]:hidden`) work in Tailwind 4 and leave widths alone. Shoot 1280x800, 1600x900 and 1920x1080 after any home change.
+
+## Keeping the rail's current chapter in view must not scroll the page
+
+**What:** `ChapterRail` keeps the active chapter visible by comparing the active button's and the list's `getBoundingClientRect()` and calling `list.scrollTo` on the rail's own `<ol>`, never `scrollIntoView`.
+**Why:** Below lg the layout is one column (rail above the card) and the page scrolls, so `scrollIntoView({ block: "nearest" })` on every chapter change would yank the reader up from the card to the rail. Measuring the list does nothing there, because the list isn't height-bound and the item is always "inside" it.
+**Where:** `components/player/ChapterRail.tsx`, test "the rail follows the current chapter" in `components/player/ReplayView.test.tsx` (pins rects and a `scrollTop` getter, since jsdom has no layout).
+**Learned:** At 1600x900 the 7-chapter demo rail overflows from chapter 6 on; ch7 used to show only a red sliver after Next or Play.
+
+## The code map's first lazy load can take over a second in the full test run
+
+**What:** `components/map/CodeMap.test.tsx` waits for the lazily loaded drawing with `findAllByTestId("map-node", undefined, { timeout: 5000 })`.
+**Why:** The first test pays for importing xyflow through `React.lazy`; with all 46 test files running in parallel it took ~1.1 s, past Testing Library's 1 s default, and failed intermittently while passing alone.
+**Where:** `components/map/CodeMap.test.tsx` (`drawn()`).
+**Learned:** A test that passes alone but fails in `npm test` at ~1,000-1,150 ms is this timeout, not a rendering bug.

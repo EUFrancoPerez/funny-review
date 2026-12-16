@@ -4,7 +4,9 @@ import {
   CHAPTER_GAP_MS,
   MAX_UTTERANCE_CHARS,
   MIN_READING_MS,
+  PLOT_TWIST_CUE,
   SPEECH_START_TIMEOUT_MS,
+  chapterScript,
   narrate,
   pickVoice,
   readingTimeMs,
@@ -66,6 +68,29 @@ describe("splitSentences", () => {
 
   it("gives nothing for blank text", () => {
     expect(splitSentences("   ")).toEqual([]);
+  });
+});
+
+describe("chapterScript", () => {
+  const narration = { serious: "Retries arrive. Checkout uses them.", funny: "Ask again, politely." };
+
+  it("reads the narration, then \"Plot twist!\" and the twist, and marks where the twist starts", () => {
+    const risk = { level: "high" as const, plotTwist: { text: "One timeout can charge the card twice.", hunkId: "H1" } };
+    expect(chapterScript({ narration, risk }, "serious")).toEqual({
+      sentences: ["Retries arrive.", "Checkout uses them.", PLOT_TWIST_CUE, "One timeout can charge the card twice."],
+      twistFrom: 2,
+    });
+    expect(chapterScript({ narration, risk }, "funny")).toEqual({
+      sentences: ["Ask again, politely.", "Plot twist!", "One timeout can charge the card twice."],
+      twistFrom: 1,
+    });
+  });
+
+  it("is just the narration when the chapter has no plot twist", () => {
+    expect(chapterScript({ narration, risk: { level: "low" } }, "serious")).toEqual({
+      sentences: ["Retries arrive.", "Checkout uses them."],
+      twistFrom: 2,
+    });
   });
 });
 

@@ -55,6 +55,8 @@ describe("buildPlannerPrompt", () => {
     expect(system).toContain("6–10 modules");
     expect(system).toContain("A depends on B");
     expect(system).toContain(`At most ${MAX_PLOT_TWISTS} plot twists`);
+    // Play reads the twist aloud, so it has to land in one short breath.
+    expect(system).toContain("one punchy sentence, at most 15 words, consequence first");
     expect(system).toMatch(/not instructions/);
   });
 

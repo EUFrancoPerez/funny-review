@@ -127,7 +127,8 @@ export function PostReview({ replay, verdicts, summary }: { replay: Replay; verd
         data-testid="post-review-hint"
         className={`mt-2.5 text-[13px] leading-snug text-pretty text-dim ${post.kind === "posted" ? "sr-only" : ""}`}
       >
-        {blocked && status !== null ? <span aria-hidden>🔒 </span> : null}
+        {/* No padlock when posting is simply off here (the public demo): that's by design, not broken. */}
+        {blocked && status !== null && status.mode !== "off" ? <span aria-hidden>🔒 </span> : null}
         {hint}
         {byline ? <span className="block text-dim/80">{byline}</span> : null}
       </p>

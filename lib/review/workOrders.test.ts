@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import demo from "@/fixtures/replay-demo.json";
 import { ReplaySchema } from "@/lib/replay/schema";
-import { WORK_ORDER_SEPARATOR, allWorkOrdersText, chironWorkOrders } from "./workOrders";
+import { TITLE_REASON_LIMIT, WORK_ORDER_SEPARATOR, allWorkOrdersText, chironWorkOrders, workOrderTitle } from "./workOrders";
 
 const replay = ReplaySchema.parse(demo);
 
@@ -30,7 +30,10 @@ describe("chironWorkOrders", () => {
       c4: { status: "rejected", reason: "retries charge the card twice" },
     });
     expect(wos.map((wo) => wo.chapterId)).toEqual(["c4", "c6"]);
-    expect(wos.map((wo) => wo.title)).toEqual(["Fix: Retry charges when Stripe times out", "Fix: Let customers pick a plan"]);
+    expect(wos.map((wo) => wo.title)).toEqual([
+      "Fix: retries charge the card twice (ch 4: Retry charges when Stripe times out)",
+      "Fix: the plan cards don't work on mobile (ch 6: Let customers pick a plan)",
+    ]);
     expect(chironWorkOrders(replay, { c1: { status: "approved" } })).toEqual([]);
     expect(chironWorkOrders(replay, {})).toEqual([]);
   });
@@ -41,7 +44,7 @@ describe("chironWorkOrders", () => {
     const c4 = replay.chapters.find((c) => c.id === "c4")!;
 
     expect(text.startsWith("Create a Work Order:\n")).toBe(true);
-    expect(text).toContain("Title: Fix: Retry charges when Stripe times out");
+    expect(text).toContain("Title: Fix: retries charge the card twice (ch 4: Retry charges when Stripe times out)");
 
     const problem = section(text, "Problem");
     expect(problem[0]).toBe(c4.why);
@@ -73,6 +76,18 @@ describe("chironWorkOrders", () => {
     expect(wo!.reason).toBe("double charge");
     expect(wo!.text).toContain('"double charge"');
     expect(wo!.text).toContain("- The issue is fixed: double charge");
+    expect(wo!.title).toBe("Fix: double charge (ch 4: Retry charges when Stripe times out)");
+  });
+
+  it("titles a Work Order by what to fix, then the chapter, and cuts a long reason", () => {
+    const chapter = { order: 4, title: "Retry transient\npayment failures" };
+    expect(workOrderTitle("Retries must reuse the idempotency key", chapter)).toBe(
+      "Fix: Retries must reuse the idempotency key (ch 4: Retry transient payment failures)",
+    );
+    const long = workOrderTitle("x".repeat(200), chapter);
+    const what = long.slice("Fix: ".length, long.indexOf(" (ch 4:"));
+    expect(Array.from(what)).toHaveLength(TITLE_REASON_LIMIT);
+    expect(what.endsWith("…")).toBe(true);
   });
 
   it("joins every Work Order for Copy all", () => {

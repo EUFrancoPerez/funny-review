@@ -9,6 +9,7 @@ import { REVIEW_COPY, type ReviewStatus } from "@/lib/review/api";
 import { reviewMarkdown } from "@/lib/review/markdown";
 import { allWorkOrdersText, chironWorkOrders } from "@/lib/review/workOrders";
 import { sortedChapters } from "@/lib/review/verdicts";
+import brewlyDemo from "@/data/preloaded/eufrancoperez-funny-review-demo-1.json";
 import { ReplaySchema } from "@/lib/replay/schema";
 import { Credits } from "./Credits";
 
@@ -104,7 +105,7 @@ describe("Credits: the roll", () => {
     expect(screen.getAllByTestId("starring-file")[0]!.textContent).toContain("+28 −12");
   });
 
-  it("lists the plot twists, the director and the time in the replay", async () => {
+  it("lists the plot twists, and puts the director and the time in the replay under the PR title", async () => {
     sessionStorage.setItem(replayClockKey(replay.id), String(Date.now() - 252_000));
     await renderCredits();
     const twists = screen.getAllByTestId("credits-twist");
@@ -113,6 +114,41 @@ describe("Credits: the roll", () => {
     expect(twists[0]!.textContent).toContain("the card gets charged twice");
     expect(screen.getByTestId("credits-director").textContent).toBe("@brew-agent[bot]");
     expect(screen.getByTestId("credits-time").textContent).toBe("4 min 12 s");
+    // One line right under the title, so it's on screen without scrolling.
+    expect(screen.getByTestId("credits-byline").textContent).toBe("Directed by @brew-agent[bot] · 4 min 12 s in the replay");
+    expect(screen.getByTestId("credits-pr-title").nextElementSibling).toBe(screen.getByTestId("credits-byline"));
+  });
+
+  it("says what happened to each plot twist, and warns when one slipped through", async () => {
+    // The demo PR: three plot twists (chapters 4, 5 and 6).
+    const brewly = ReplaySchema.parse(brewlyDemo);
+    const outcomes = async (verdicts: Verdicts) => {
+      cleanup();
+      sessionStorage.clear();
+      sessionStorage.setItem(verdictsStorageKey(brewly.id), JSON.stringify(verdicts));
+      render(
+        <VerdictsProvider replayId={brewly.id}>
+          <Credits replay={brewly} chapters={sortedChapters(brewly)} onBack={vi.fn()} />
+        </VerdictsProvider>,
+      );
+      await waitFor(() => expect(screen.getByTestId("post-review-hint").textContent).not.toMatch(/Checking/));
+      return screen.getAllByTestId("twist-outcome").map((chip) => chip.textContent);
+    };
+
+    expect(await outcomes({ c4: { status: "rejected", reason: "Retries must reuse the idempotency key" } })).toEqual([
+      "❌Caught",
+      "⏭Not reviewed",
+      "⏭Not reviewed",
+    ]);
+    expect(screen.getByTestId("twist-warning").textContent).toBe("⚠ 2 plot twists not reviewed");
+
+    expect(
+      await outcomes({ c4: { status: "rejected", reason: "keys" }, c5: { status: "approved" }, c6: { status: "rejected", reason: "auth" } }),
+    ).toEqual(["❌Caught", "✅Approved anyway", "❌Caught"]);
+    expect(screen.getByTestId("twist-warning").textContent).toBe("⚠ 1 plot twist approved anyway");
+
+    await outcomes({ c4: { status: "rejected", reason: "a" }, c5: { status: "rejected", reason: "b" }, c6: { status: "rejected", reason: "c" } });
+    expect(screen.queryByTestId("twist-warning")).toBeNull();
   });
 
   it("goes back with the Back button and with Escape", async () => {
@@ -156,12 +192,14 @@ describe("Credits: copy actions", () => {
     }
   });
 
-  it("copies the Chiron Work Order for the one rejected chapter", async () => {
+  it("shows the Chiron Work Order for the one rejected chapter, and copies it", async () => {
     await renderCredits();
     expect(screen.getAllByTestId("work-order")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: /Create Chiron Work Order/ }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     const [wo] = chironWorkOrders(replay, DEMO_VERDICTS);
+    // What gets pasted is on screen, not only in the clipboard.
+    expect(screen.getByTestId("work-order-preview").textContent).toBe(wo!.text);
+    fireEvent.click(screen.getByRole("button", { name: /Copy Chiron Work Order/ }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(writeText).toHaveBeenCalledWith(wo!.text);
   });
 
@@ -174,13 +212,15 @@ describe("Credits: copy actions", () => {
     await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(wos[1]!.text));
     fireEvent.click(screen.getByRole("button", { name: /Copy all 2 Work Orders/ }));
     await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(allWorkOrdersText(wos)));
-    expect(screen.queryByRole("button", { name: /Create Chiron Work Order/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Copy Chiron Work Order/ })).toBeNull();
+    expect(screen.getByTestId("work-order-preview").textContent).toBe(wos[0]!.text);
   });
 
   it("hides the Work Order action when nothing was rejected", async () => {
     await renderCredits({ c1: { status: "approved" } });
     expect(screen.queryByRole("button", { name: /Work Order/ })).toBeNull();
     expect(screen.getByTestId("no-work-orders").textContent).toMatch(/Nothing rejected/);
+    expect(screen.queryByTestId("work-order-preview")).toBeNull();
   });
 });
 

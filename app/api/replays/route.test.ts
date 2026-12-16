@@ -20,12 +20,14 @@ function post(body: unknown, raw = false): Request {
 function deps(reply?: Parameters<typeof fakeAnthropic>[0], ingestion = demoIngestion()) {
   const claude = fakeAnthropic(reply);
   const injected: Partial<CreateReplayDeps> = {
+    head: async () => structuredClone(ingestion.pr),
     ingest: async () => structuredClone(ingestion),
     planner: (i) => planWithClaude(i, { client: claude.client }),
     store: createMemoryStore(),
     now: () => new Date("2026-12-15T09:00:00.000Z"),
     dailyLimit: 20,
     flights: new SingleFlight(),
+    sleep: async () => {},
   };
   return { claude, injected };
 }
@@ -68,6 +70,9 @@ describe("handleCreateReplay", () => {
     const body = CreateReplayResponseSchema.parse(await res.json());
     expect(body.cached).toBe(false);
     expect(body.replay.hunks).toEqual(demoIngestion().hunks);
+    const planned = body.replay.chapters.filter((c) => !c.unsorted);
+    expect(planned.length).toBeGreaterThanOrEqual(4);
+    expect(planned.length).toBeLessThanOrEqual(8);
     expect(claude.parse).toHaveBeenCalledTimes(1);
 
     const again = CreateReplayResponseSchema.parse(

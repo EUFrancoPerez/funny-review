@@ -1,8 +1,9 @@
 import "server-only";
 
 import Anthropic, { AnthropicError, APIError } from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import type { AutoParseableOutputFormat } from "@anthropic-ai/sdk/lib/parser";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import type { AutoParseableBetaOutputFormat } from "@anthropic-ai/sdk/lib/beta-parser";
+import type { AnthropicBeta } from "@anthropic-ai/sdk/resources/beta";
 import type { Ingestion } from "@/lib/replay/schema";
 import { PlanSchema, type Plan } from "./planSchema";
 import { buildPlannerPrompt } from "./prompt";
@@ -18,8 +19,18 @@ export const PLANNER_MODEL = "claude-opus-5-5";
  * ceiling (it refuses a non-streaming request it expects to run over 10 minutes: ~21k tokens).
  */
 export const PLANNER_MAX_TOKENS = 16_000;
-/** Whole-call deadline, retries included. The route's maxDuration is 300 s; ingestion needs a few. */
+/**
+ * Longest a planner call may take, retries included. The caller passes what is left of the
+ * request's own budget (`timeoutMs`), which is usually less: the route's maxDuration is 300 s.
+ */
 export const PLANNER_DEADLINE_MS = 270_000;
+/**
+ * Server-side refusal fallback (beta, typed on `client.beta.messages` in @anthropic-ai/sdk 1.21):
+ * a request the model's safety classifiers decline is re-run, in the same call, on the model
+ * Anthropic recommends for that refusal category. The answering model is the message's `model`,
+ * and it is recorded on the replay. A refusal that still comes back means the whole chain declined.
+ */
+export const PLANNER_BETAS: AnthropicBeta[] = ["server-side-fallback-2026-07-01"];
 
 export type PlannerErrorCode = "refused" | "planner_failed";
 
@@ -48,8 +59,8 @@ export class PlannerError extends Error {
   }
 }
 
-/** The part of the Anthropic client the planner uses. Tests pass a fake with a counted `parse`. */
-export type PlannerClient = Pick<Anthropic, "messages">;
+/** The part of the Anthropic client the planner uses. Tests pass a fake with a counted `beta.messages.parse`. */
+export type PlannerClient = Pick<Anthropic, "beta">;
 
 export interface PlanResult {
   plan: Plan;
@@ -66,13 +77,13 @@ function getClient(): Anthropic {
 }
 
 /**
- * `zodOutputFormat(PlanSchema)`, except that output which doesn't parse becomes a null
+ * `betaZodOutputFormat(PlanSchema)`, except that output which doesn't parse becomes a null
  * `parsed_output` instead of an exception. `messages.parse` throws when a text block isn't valid
  * JSON for the schema, and a refusal can stop mid-text, so without this a refusal would surface as
  * a parse error and `stop_reason` could never be checked.
  */
-function lenientPlanFormat(): AutoParseableOutputFormat<Plan | null> {
-  const strict = zodOutputFormat(PlanSchema);
+function lenientPlanFormat(): AutoParseableBetaOutputFormat<Plan | null> {
+  const strict = betaZodOutputFormat(PlanSchema);
   return {
     ...strict,
     parse: (content: string) => {
@@ -105,23 +116,27 @@ function isUnspent(err: unknown): boolean {
 }
 
 /**
- * Asks Claude to plan the PR into chapters, one structured-output call.
+ * Asks Claude to plan the PR into chapters, one structured-output call (with the server-side
+ * refusal fallback on).
+ *
+ * `timeoutMs` is the time left for the call, retries included; it is capped at PLANNER_DEADLINE_MS.
  *
  * Throws PlannerError: `refused` on stop_reason "refusal"; `planner_failed` on a null or unusable
  * parsed output, an API error or the deadline. Never returns a partial plan.
  */
 export async function planWithClaude(
   ingestion: Ingestion,
-  deps: { client?: PlannerClient; signal?: AbortSignal } = {},
+  deps: { client?: PlannerClient; signal?: AbortSignal; timeoutMs?: number } = {},
 ): Promise<PlanResult> {
   const { system, user } = buildPlannerPrompt(ingestion);
-  const deadline = AbortSignal.timeout(PLANNER_DEADLINE_MS);
+  const timeoutMs = Math.max(1, Math.min(deps.timeoutMs ?? PLANNER_DEADLINE_MS, PLANNER_DEADLINE_MS));
+  const deadline = AbortSignal.timeout(timeoutMs);
   const signal = deps.signal ? AbortSignal.any([deps.signal, deadline]) : deadline;
 
   let message;
   try {
     const client = deps.client ?? getClient();
-    message = await client.messages.parse(
+    message = await client.beta.messages.parse(
       {
         model: PLANNER_MODEL,
         max_tokens: PLANNER_MAX_TOKENS,
@@ -129,8 +144,10 @@ export async function planWithClaude(
         messages: [{ role: "user", content: user }],
         // Thinking is always on for this model; effort is the only depth control.
         output_config: { format: lenientPlanFormat(), effort: "medium" },
+        betas: PLANNER_BETAS,
+        fallbacks: "default",
       },
-      { timeout: PLANNER_DEADLINE_MS, signal },
+      { timeout: timeoutMs, signal },
     );
   } catch (err) {
     throw new PlannerError("planner_failed", { spent: !isUnspent(err), detail: describeError(err), cause: err });
@@ -138,7 +155,10 @@ export async function planWithClaude(
 
   if (message.stop_reason === "refusal") {
     const category = message.stop_details?.category;
-    throw new PlannerError("refused", { spent: true, detail: `stop_reason=refusal category=${category ?? "none"}` });
+    throw new PlannerError("refused", {
+      spent: true,
+      detail: `stop_reason=refusal category=${category ?? "none"} model=${message.model}`,
+    });
   }
   if (!message.parsed_output) {
     throw new PlannerError("planner_failed", {

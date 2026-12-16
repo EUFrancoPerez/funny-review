@@ -9,7 +9,8 @@ import { ReplaySchema, type Replay } from "./schema";
  *   UPSTASH_REDIS_REST_TOKEN are set, or Vercel's KV_REST_API_URL and KV_REST_API_TOKEN.
  * - Otherwise in memory, per server instance (local dev, or a deploy without Redis).
  *
- * The cache key is replayId(pr) = owner/repo#n@headSha. The counter key is the UTC date.
+ * The cache key is replayId(pr) = owner/repo#n@headSha. The counter key is the UTC date. A
+ * planning lock per replay id keeps two server instances from planning the same replay at once.
  */
 
 /** Default number of new (Claude-planned) replays per UTC day. Override with REPLAYS_PER_DAY. */
@@ -18,6 +19,11 @@ export const DEFAULT_REPLAYS_PER_DAY = 20;
 export const REPLAY_TTL_SECONDS = 90 * 24 * 60 * 60;
 /** A day's counter outlives its day, so a late request near midnight still sees it. */
 const COUNTER_TTL_SECONDS = 2 * 24 * 60 * 60;
+/**
+ * A planning lock expires on its own after this long, so a crashed instance can't hold it for
+ * good. It matches the route's maxDuration (300 s): a live holder is stopped before it expires.
+ */
+export const PLAN_LOCK_TTL_SECONDS = 300;
 /** In-memory cache size; replays can be a few MB with big filler hunks. */
 const MEMORY_MAX_REPLAYS = 100;
 const REDIS_TIMEOUT_MS = 10_000;
@@ -35,8 +41,20 @@ export interface ReplayStore {
    * already taken. Call it right before the Claude call, only on a cache miss.
    */
   reserveDailySlot(now: Date, limit: number): Promise<boolean>;
-  /** Gives back a slot taken with reserveDailySlot on the same UTC day. */
+  /**
+   * Gives back a slot taken with reserveDailySlot. `now` is the reservation's time, so a slot
+   * taken before UTC midnight goes back to that day, never to the next one.
+   */
   releaseDailySlot(now: Date): Promise<void>;
+  /**
+   * Takes the planning lock for a replay id, across instances. False when another request holds
+   * it. Expires by itself after PLAN_LOCK_TTL_SECONDS.
+   */
+  lockPlanning(id: string): Promise<boolean>;
+  /** Releases a lock taken with lockPlanning. */
+  unlockPlanning(id: string): Promise<void>;
+  /** True while some request holds the planning lock for this id. */
+  isPlanning(id: string): Promise<boolean>;
 }
 
 /** `YYYY-MM-DD` of the UTC day. The counter resets at UTC midnight. */
@@ -59,6 +77,7 @@ export function createMemoryStore(options: { maxReplays?: number } = {}): Replay
   const maxReplays = options.maxReplays ?? MEMORY_MAX_REPLAYS;
   const replays = new Map<string, Replay>();
   const counter = { day: "", used: 0 };
+  const locks = new Set<string>();
 
   const today = (now: Date) => {
     const day = utcDay(now);
@@ -89,8 +108,21 @@ export function createMemoryStore(options: { maxReplays?: number } = {}): Replay
       return true;
     },
     async releaseDailySlot(now) {
-      const c = today(now);
-      c.used = Math.max(0, c.used - 1);
+      // A slot from a day that is already over has nothing left to give back to. Going through
+      // today() here would reset the new day's count to zero.
+      if (counter.day !== utcDay(now)) return;
+      counter.used = Math.max(0, counter.used - 1);
+    },
+    async lockPlanning(id) {
+      if (locks.has(id)) return false;
+      locks.add(id);
+      return true;
+    },
+    async unlockPlanning(id) {
+      locks.delete(id);
+    },
+    async isPlanning(id) {
+      return locks.has(id);
     },
   };
 }
@@ -118,6 +150,7 @@ export interface UpstashOptions {
 
 export const replayKey = (id: string) => `fr:replay:v1:${id}`;
 export const counterKey = (now: Date) => `fr:replays-per-day:${utcDay(now)}`;
+export const lockKey = (id: string) => `fr:planning:${id}`;
 
 export function createUpstashStore(options: UpstashOptions): ReplayStore {
   const base = options.url.replace(/\/+$/, "");
@@ -186,6 +219,16 @@ export function createUpstashStore(options: UpstashOptions): ReplayStore {
     },
     async releaseDailySlot(now) {
       await command("DECR", counterKey(now));
+    },
+    // SET NX is atomic across instances: one request wins, the others see null.
+    async lockPlanning(id) {
+      return (await command("SET", lockKey(id), "1", "NX", "EX", PLAN_LOCK_TTL_SECONDS)) === "OK";
+    },
+    async unlockPlanning(id) {
+      await command("DEL", lockKey(id));
+    },
+    async isPlanning(id) {
+      return (await command("EXISTS", lockKey(id))) === 1;
     },
   };
 }

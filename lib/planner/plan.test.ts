@@ -1,7 +1,7 @@
 import { APIConnectionTimeoutError, APIUserAbortError, InternalServerError, RateLimitError } from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
 import { demoIngestion, fakeAnthropic, parsedMessage, planFor } from "@/test/fakes";
-import { PLANNER_MAX_TOKENS, PLANNER_MODEL, PlannerError, planWithClaude } from "./plan";
+import { PLANNER_DEADLINE_MS, PLANNER_MAX_TOKENS, PLANNER_MODEL, PlannerError, planWithClaude } from "./plan";
 import type { Plan } from "./planSchema";
 
 const ingestion = demoIngestion();
@@ -28,7 +28,7 @@ type ParseParams = {
 };
 
 describe("planWithClaude", () => {
-  it("makes one structured-output call to claude-opus-5-5 at medium effort", async () => {
+  it("makes one structured-output call to claude-opus-5-5 at medium effort, with the refusal fallback on", async () => {
     const { client, parse } = fakeAnthropic();
     const result = await planWithClaude(ingestion, { client });
 
@@ -39,6 +39,9 @@ describe("planWithClaude", () => {
     expect(params.max_tokens).toBe(PLANNER_MAX_TOKENS);
     expect(params.output_config.effort).toBe("medium");
     expect(params.output_config.format.type).toBe("json_schema");
+    // Server-side refusal fallback: typed on client.beta.messages in the installed SDK.
+    expect(params.betas).toEqual(["server-side-fallback-2026-07-01"]);
+    expect(params.fallbacks).toBe("default");
     expect(params.messages).toHaveLength(1);
     expect(params.messages[0]!.role).toBe("user");
     expect(params.system).toContain("build order");
@@ -48,10 +51,25 @@ describe("planWithClaude", () => {
     expect(params).not.toHaveProperty("top_p");
     expect(JSON.stringify(params)).not.toContain("budget_tokens");
     expect(options.signal).toBeInstanceOf(AbortSignal);
-    expect(options.timeout).toBeGreaterThan(0);
+    expect(options.timeout).toBe(PLANNER_DEADLINE_MS);
 
     expect(result.model).toBe("claude-opus-5-5");
     expect(result.plan.chapters.length).toBeGreaterThan(0);
+  });
+
+  it("uses the time it is given, capped at PLANNER_DEADLINE_MS", async () => {
+    const timeout = async (timeoutMs: number) => {
+      const { client, parse } = fakeAnthropic();
+      await planWithClaude(ingestion, { client, timeoutMs });
+      return (parse.mock.calls[0] as unknown as [unknown, { timeout: number }])[1].timeout;
+    };
+    expect(await timeout(120_000)).toBe(120_000);
+    expect(await timeout(10 * PLANNER_DEADLINE_MS)).toBe(PLANNER_DEADLINE_MS);
+  });
+
+  it("returns the model that answered, which is the fallback model after a refusal fallback", async () => {
+    const { client } = fakeAnthropic(() => parsedMessage(planFor(ingestion), { model: "claude-opus-4-8" }));
+    expect((await planWithClaude(ingestion, { client })).model).toBe("claude-opus-4-8");
   });
 
   it("sends a simple JSON schema: no regex, bounds or hunk text field", async () => {

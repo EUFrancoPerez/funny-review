@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { demoIngestion, makeIngestion } from "@/test/fakes";
-import { MAX_PLOT_TWISTS, buildPlannerPrompt } from "./prompt";
+import { MAX_PLOT_TWISTS, buildPlannerPrompt, promptBytes } from "./prompt";
+
+describe("promptBytes", () => {
+  it("counts UTF-8 bytes of the system prompt and the user content together", () => {
+    expect(promptBytes({ system: "abc", user: "de" })).toBe(5);
+    expect(promptBytes({ system: "−", user: "☕" })).toBe(6);
+    expect(promptBytes({ system: "", user: "😀" })).toBe(4);
+  });
+});
 
 describe("buildPlannerPrompt", () => {
   const ingestion = demoIngestion();

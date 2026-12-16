@@ -3,7 +3,8 @@ import messy from "@/fixtures/plan-messy.json";
 import { ReplaySchema, type Ingestion, type Replay } from "@/lib/replay/schema";
 import { SHA_A, demoIngestion, makeIngestion, planFor } from "@/test/fakes";
 import { PlanSchema, type Plan } from "./planSchema";
-import { buildReplay, estimateMinutes } from "./validate";
+import { MAX_CHAPTERS, MAX_PLOT_TWISTS } from "./prompt";
+import { COPY_LIMITS, buildReplay, estimateMinutes } from "./validate";
 
 const NOW = new Date("2026-12-15T10:00:00.000Z");
 const opts = { model: "claude-opus-5-5", now: NOW };
@@ -215,6 +216,166 @@ describe("buildReplay", () => {
     });
     expect(replay.chapters[0]!.risk.plotTwist).toBeUndefined();
     expect(replay.modules).toEqual([{ id: "m-a", label: "m-a", kind: "other" }]);
+  });
+});
+
+/** A plan chapter for `hunkIds`, with optional overrides. */
+function chapter(hunkIds: string[], overrides: Partial<Plan["chapters"][number]> = {}): Plan["chapters"][number] {
+  return {
+    title: `Chapter for ${hunkIds.join(",")}`,
+    funnyTitle: "Funny",
+    why: "Why not.",
+    narration: { serious: "Serious.", funny: "Funny." },
+    intent: "logic",
+    hunkIds,
+    files: [],
+    modules: [],
+    risk: { level: "low" },
+    ...overrides,
+  };
+}
+
+describe("buildReplay limits the model can't talk its way past", () => {
+  const tenFiles = makeIngestion(Array.from({ length: 10 }, (_, i) => ({ path: `src/f${i}.ts`, hunks: [1] })));
+  const modules = Array.from({ length: 10 }, (_, i) => ({
+    id: `m${i + 1}`,
+    label: `M${i + 1}`,
+    kind: "logic" as const,
+  }));
+  const twist = (n: number) => ({ text: `Twist ${n}.`, hunkId: `H${n}` });
+
+  it(`keeps at most ${MAX_CHAPTERS} chapters, folding the overflow into the last one in order`, () => {
+    // A 10-chapter plan, one hunk each. Chapter 9 is high risk with a plot twist; chapter 8 has none.
+    const plan: Plan = {
+      chapters: Array.from({ length: 10 }, (_, i) =>
+        chapter([`H${i + 1}`], {
+          title: `Step ${i + 1}`,
+          modules: [`m${i + 1}`],
+          risk:
+            i === 8
+              ? { level: "high", plotTwist: { text: "Charges the card twice.", hunkId: "H9" } }
+              : { level: i === 7 ? "low" : "medium" },
+        }),
+      ),
+      modules,
+      edges: [],
+    };
+    const replay = buildReplay(tenFiles, plan, opts);
+
+    expect(MAX_CHAPTERS).toBe(8);
+    expect(replay.chapters).toHaveLength(8);
+    expect(replay.chapters.some((c) => c.unsorted)).toBe(false);
+    expect(replay.chapters.map((c) => c.title)).toEqual([
+      "Step 1",
+      "Step 2",
+      "Step 3",
+      "Step 4",
+      "Step 5",
+      "Step 6",
+      "Step 7",
+      "Step 8",
+    ]);
+    expect(replay.chapters[7]).toMatchObject({
+      id: "c8",
+      order: 8,
+      hunkIds: ["H8", "H9", "H10"],
+      modules: ["m8", "m9", "m10"],
+      risk: { level: "high", plotTwist: { text: "Charges the card twice.", hunkId: "H9" } },
+    });
+    expectEveryHunkOnce(replay, tenFiles);
+    expect(ReplaySchema.safeParse(replay).success).toBe(true);
+  });
+
+  it("keeps the last allowed chapter's own plot twist when it folds others into it", () => {
+    const plan: Plan = {
+      chapters: Array.from({ length: 10 }, (_, i) =>
+        chapter([`H${i + 1}`], {
+          risk: i >= 7 ? { level: "medium", plotTwist: twist(i + 1) } : { level: "none" },
+        }),
+      ),
+      modules: [],
+      edges: [],
+    };
+    const last = buildReplay(tenFiles, plan, opts).chapters.at(-1)!;
+    expect(last.risk).toEqual({ level: "medium", plotTwist: { text: "Twist 8.", hunkId: "H8" } });
+  });
+
+  it("keeps fewer than 4 chapters as they are: the replay is still complete", () => {
+    const plan: Plan = {
+      chapters: [chapter(["H1", "H2", "H3", "H4", "H5"]), chapter(["H6", "H7", "H8", "H9", "H10"])],
+      modules: [],
+      edges: [],
+    };
+    const replay = buildReplay(tenFiles, plan, opts);
+    expect(replay.chapters.map((c) => c.hunkIds.length)).toEqual([5, 5]);
+    expectEveryHunkOnce(replay, tenFiles);
+  });
+
+  it(`keeps only the first ${MAX_PLOT_TWISTS} plot twists, in chapter order, and their chapters' risk levels`, () => {
+    const plan: Plan = {
+      chapters: Array.from({ length: 6 }, (_, i) =>
+        chapter([`H${i + 1}`], { risk: { level: "high", plotTwist: twist(i + 1) } }),
+      ),
+      modules: [],
+      edges: [],
+    };
+    const replay = buildReplay(makeIngestion([{ path: "src/a.ts", hunks: [1, 1, 1, 1, 1, 1] }]), plan, opts);
+    expect(replay.chapters.map((c) => c.risk.plotTwist?.text ?? null)).toEqual([
+      "Twist 1.",
+      "Twist 2.",
+      "Twist 3.",
+      null,
+      null,
+      null,
+    ]);
+    expect(replay.chapters.every((c) => c.risk.level === "high")).toBe(true);
+  });
+
+  it("doesn't count a twist that was dropped (wrong hunk) toward the limit", () => {
+    const plan: Plan = {
+      chapters: [
+        chapter(["H1"], { risk: { level: "high", plotTwist: { text: "Points elsewhere.", hunkId: "H2" } } }),
+        ...[2, 3, 4].map((n) => chapter([`H${n}`], { risk: { level: "high", plotTwist: twist(n) } })),
+      ],
+      modules: [],
+      edges: [],
+    };
+    const replay = buildReplay(makeIngestion([{ path: "src/a.ts", hunks: [1, 1, 1, 1] }]), plan, opts);
+    expect(replay.chapters.map((c) => c.risk.plotTwist?.hunkId ?? null)).toEqual([null, "H2", "H3", "H4"]);
+  });
+
+  it("cuts runaway copy to fixed lengths, ending in an ellipsis", () => {
+    const long = (word: string) => Array.from({ length: 400 }, () => word).join(" ");
+    const plan: Plan = {
+      chapters: [
+        chapter(["H1"], {
+          title: long("title"),
+          funnyTitle: long("funny"),
+          why: long("why"),
+          narration: { serious: long("serious"), funny: `${"😀".repeat(COPY_LIMITS.narration)}!` },
+          risk: { level: "high", plotTwist: { text: long("twist"), hunkId: "H1" } },
+          modules: ["m-a"],
+        }),
+      ],
+      modules: [{ id: "m-a", label: long("label"), kind: "logic" }],
+      edges: [],
+    };
+    const replay = buildReplay(makeIngestion([{ path: "src/a.ts", hunks: [1] }]), plan, opts);
+    const [c] = replay.chapters;
+    const length = (s: string) => Array.from(s).length;
+
+    expect(length(c!.title)).toBeLessThanOrEqual(COPY_LIMITS.title);
+    expect(length(c!.funnyTitle)).toBeLessThanOrEqual(COPY_LIMITS.title);
+    expect(length(c!.why)).toBeLessThanOrEqual(COPY_LIMITS.why);
+    expect(length(c!.narration.serious)).toBeLessThanOrEqual(COPY_LIMITS.narration);
+    expect(length(c!.risk.plotTwist!.text)).toBeLessThanOrEqual(COPY_LIMITS.plotTwist);
+    expect(length(replay.modules[0]!.label)).toBeLessThanOrEqual(COPY_LIMITS.moduleLabel);
+    expect(c!.title).toMatch(/^title title .*title…$/);
+    // Cut by code point: no emoji split in half.
+    expect(c!.narration.funny).toBe(`${"😀".repeat(COPY_LIMITS.narration - 1)}…`);
+    // Copy within the limits is kept as it is.
+    const short = buildReplay(makeIngestion([{ path: "src/a.ts", hunks: [1] }]), { ...plan, chapters: [chapter(["H1"])] }, opts);
+    expect(short.chapters[0]!.title).toBe("Chapter for H1");
   });
 });
 

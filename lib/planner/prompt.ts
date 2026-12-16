@@ -13,13 +13,16 @@ export interface PlannerPrompt {
   user: string;
 }
 
-/** Most plot twists a plan should have. A twist is a real risk, not decoration. */
+/** Most plot twists a plan should have. A twist is a real risk, not decoration. Enforced by the validator. */
 export const MAX_PLOT_TWISTS = 3;
+/** Chapters asked for once there are at least MIN_CHAPTERS things to place. The validator caps at MAX_CHAPTERS. */
+export const MIN_CHAPTERS = 4;
+export const MAX_CHAPTERS = 8;
 
 const n = (value: number) => value.toLocaleString("en-US");
 
 function chapterRule(units: number): string {
-  if (units >= 4) return "Make 4–8 chapters";
+  if (units >= MIN_CHAPTERS) return `Make ${MIN_CHAPTERS}–${MAX_CHAPTERS} chapters`;
   if (units === 1) return "This PR is tiny: make 1 chapter";
   return `This PR is tiny: make 1–${units} chapters (fewer than 4 is fine)`;
 }
@@ -79,6 +82,12 @@ function difflessLine(f: FileChange): string {
 
 function fillerLine(f: FileChange): string {
   return `${f.path} · ${f.fillerReason ?? "generated"} · ${n(changedLines(f))} changed lines (body not shown)`;
+}
+
+/** UTF-8 size of everything the planner sends: the system prompt plus the user content. */
+export function promptBytes({ system, user }: PlannerPrompt): number {
+  const encoder = new TextEncoder();
+  return encoder.encode(system).length + encoder.encode(user).length;
 }
 
 export function buildPlannerPrompt(ingestion: Ingestion): PlannerPrompt {

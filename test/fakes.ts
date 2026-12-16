@@ -6,6 +6,7 @@ import { vi } from "vitest";
 import demo from "@/fixtures/replay-demo.json";
 import type { Plan } from "@/lib/planner/planSchema";
 import type { PlannerClient } from "@/lib/planner/plan";
+import { MAX_CHAPTERS, MIN_CHAPTERS } from "@/lib/planner/prompt";
 import { planningScope } from "@/lib/planner/scope";
 import {
   IngestionSchema,
@@ -96,13 +97,25 @@ export function makeIngestion(
   });
 }
 
-/** A well-formed plan that places every plannable hunk and diffless file, two hunks per chapter. */
+/**
+ * Splits ids into contiguous chapters the way a good plan would: about 3 per chapter, clamped to
+ * MIN_CHAPTERS–MAX_CHAPTERS once there are at least MIN_CHAPTERS ids, else one chapter per id
+ * (and one empty chapter when there are none).
+ */
+export function chapterGroups(ids: readonly string[]): string[][] {
+  const count =
+    ids.length >= MIN_CHAPTERS
+      ? Math.min(MAX_CHAPTERS, Math.max(MIN_CHAPTERS, Math.ceil(ids.length / 3)))
+      : Math.max(ids.length, 1);
+  const groups = Array.from({ length: count }, (): string[] => []);
+  ids.forEach((id, i) => groups[Math.floor((i * count) / ids.length)]!.push(id));
+  return groups;
+}
+
+/** A well-formed plan that places every plannable hunk and diffless file in 4–8 chapters. */
 export function planFor(ingestion: Ingestion): Plan {
   const scope = planningScope(ingestion);
-  const ids = scope.hunks.map((h) => h.id);
-  const groups: string[][] = [];
-  for (let i = 0; i < ids.length; i += 2) groups.push(ids.slice(i, i + 2));
-  if (groups.length === 0) groups.push([]);
+  const groups = chapterGroups(scope.hunks.map((h) => h.id));
   return {
     chapters: groups.map((hunkIds, i) => ({
       title: `Step ${i + 1}`,
@@ -141,8 +154,8 @@ export function parsedMessage(parsedOutput: Plan | null, fields: Reply = {}): Re
 }
 
 /**
- * A fake Anthropic client whose `messages.parse` is a counted mock. By default it answers with
- * `planFor(ingestion)`, worked out from the prompt's hunk ids, so it fits any ingestion.
+ * A fake Anthropic client whose `beta.messages.parse` is a counted mock. By default it answers
+ * with a 4–8 chapter plan worked out from the prompt's hunk ids, so it fits any ingestion.
  */
 export function fakeAnthropic(reply?: (params: { system: string; messages: { content: string }[] }) => unknown) {
   const parse = vi.fn(async (params: { system: string; messages: { content: string }[] }) => {
@@ -153,7 +166,7 @@ export function fakeAnthropic(reply?: (params: { system: string; messages: { con
     }
     return parsedMessage(planFromPrompt(params.messages[0]!.content));
   });
-  return { client: { messages: { parse } } as unknown as PlannerClient, parse };
+  return { client: { beta: { messages: { parse } } } as unknown as PlannerClient, parse };
 }
 
 /** Reads the hunk ids and diffless paths back out of a planner prompt and plans them. */
@@ -161,19 +174,16 @@ function planFromPrompt(user: string): Plan {
   const ids = [...user.matchAll(/^(H\d+) · /gm)].map((m) => m[1]!);
   const diffless = /<diffless_files>\n([\s\S]*?)\n<\/diffless_files>/.exec(user)?.[1] ?? "(none)";
   const paths = diffless === "(none)" ? [] : diffless.split("\n").map((l) => l.split(" · ")[0]!);
-  const chapters: Plan["chapters"] = [];
-  for (let i = 0; i < Math.max(ids.length, 1); i += 2) {
-    chapters.push({
-      title: `Step ${chapters.length + 1}`,
-      funnyTitle: "A funny title",
-      why: "Because.",
-      narration: { serious: "One. Two.", funny: "Ha. Ha." },
-      intent: "logic",
-      hunkIds: ids.slice(i, i + 2),
-      files: i === 0 ? paths : [],
-      modules: ["m-core"],
-      risk: { level: "none" },
-    });
-  }
+  const chapters: Plan["chapters"] = chapterGroups(ids).map((hunkIds, i) => ({
+    title: `Step ${i + 1}`,
+    funnyTitle: "A funny title",
+    why: "Because.",
+    narration: { serious: "One. Two.", funny: "Ha. Ha." },
+    intent: "logic",
+    hunkIds,
+    files: i === 0 ? paths : [],
+    modules: ["m-core"],
+    risk: { level: "none" },
+  }));
   return { chapters, modules: [{ id: "m-core", label: "Core", kind: "logic" }], edges: [] };
 }

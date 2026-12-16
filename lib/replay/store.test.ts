@@ -3,12 +3,14 @@ import { buildReplay } from "@/lib/planner/validate";
 import { demoIngestion, planFor } from "@/test/fakes";
 import {
   DEFAULT_REPLAYS_PER_DAY,
+  PLAN_LOCK_TTL_SECONDS,
   SingleFlight,
   StoreError,
   counterKey,
   createMemoryStore,
   createUpstashStore,
   dailyLimitFromEnv,
+  lockKey,
   replayKey,
   storeFromEnv,
   upstashConfigFromEnv,
@@ -76,6 +78,27 @@ describe("createMemoryStore", () => {
     await store.releaseDailySlot(DAY1);
     expect(await store.reserveDailySlot(DAY1, 1)).toBe(true);
   });
+
+  it("doesn't forget the new day's slots when a slot from before midnight is given back", async () => {
+    const store = createMemoryStore();
+    expect(await store.reserveDailySlot(DAY1, 2)).toBe(true); // 23:59:59, then the call runs past midnight
+    expect(await store.reserveDailySlot(DAY2, 2)).toBe(true);
+    expect(await store.reserveDailySlot(DAY2, 2)).toBe(true);
+    await store.releaseDailySlot(DAY1); // the 23:59:59 call failed without being billed
+    expect(await store.reserveDailySlot(DAY2, 2)).toBe(false);
+  });
+
+  it("hands the planning lock to one holder at a time", async () => {
+    const store = createMemoryStore();
+    expect(await store.isPlanning("x")).toBe(false);
+    expect(await store.lockPlanning("x")).toBe(true);
+    expect(await store.lockPlanning("x")).toBe(false);
+    expect(await store.lockPlanning("y")).toBe(true);
+    expect(await store.isPlanning("x")).toBe(true);
+    await store.unlockPlanning("x");
+    expect(await store.isPlanning("x")).toBe(false);
+    expect(await store.lockPlanning("x")).toBe(true);
+  });
 });
 
 /** A fake Upstash REST endpoint backed by a Map, recording every command. */
@@ -86,13 +109,18 @@ function fakeUpstash(opts: { failWith?: number } = {}) {
 
   const run = (cmd: unknown[]): { result?: unknown; error?: string } => {
     commands.push(cmd);
-    const [name, key, value] = cmd as [string, string, string];
+    const [name, key, value, ...options] = cmd as [string, string, string, ...unknown[]];
     switch (name) {
       case "GET":
         return { result: data.get(key) ?? null };
       case "SET":
+        if (options.includes("NX") && data.has(key)) return { result: null };
         data.set(key, value);
         return { result: "OK" };
+      case "DEL":
+        return { result: data.delete(key) ? 1 : 0 };
+      case "EXISTS":
+        return { result: data.has(key) ? 1 : 0 };
       case "INCR":
       case "DECR": {
         const next = Number(data.get(key) ?? 0) + (name === "INCR" ? 1 : -1);
@@ -164,6 +192,23 @@ describe("createUpstashStore", () => {
 
     await store.releaseDailySlot(DAY1);
     expect(redis.data.get(counterKey(DAY1))).toBe("1");
+  });
+
+  it("takes the planning lock with SET NX EX across instances, and releases it with DEL", async () => {
+    const redis = fakeUpstash();
+    const one = createUpstashStore({ url, token, fetch: redis.fetch });
+    const two = createUpstashStore({ url, token, fetch: redis.fetch });
+
+    expect(await one.lockPlanning(replay.id)).toBe(true);
+    expect(await two.lockPlanning(replay.id)).toBe(false);
+    expect(await two.isPlanning(replay.id)).toBe(true);
+    expect(redis.commands[0]).toEqual(["SET", lockKey(replay.id), "1", "NX", "EX", PLAN_LOCK_TTL_SECONDS]);
+    expect(PLAN_LOCK_TTL_SECONDS).toBe(300);
+
+    await one.unlockPlanning(replay.id);
+    expect(redis.commands.at(-1)).toEqual(["DEL", lockKey(replay.id)]);
+    expect(await two.isPlanning(replay.id)).toBe(false);
+    expect(await two.lockPlanning(replay.id)).toBe(true);
   });
 
   it("throws StoreError without the token when Redis fails", async () => {

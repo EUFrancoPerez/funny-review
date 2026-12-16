@@ -21,6 +21,7 @@ import {
   type RiskLevel,
 } from "@/lib/replay/schema";
 import type { Plan, PlanChapter } from "./planSchema";
+import { MAX_CHAPTERS, MAX_PLOT_TWISTS } from "./prompt";
 import { changedLines, planningScope } from "./scope";
 
 export interface BuildReplayOptions {
@@ -28,6 +29,19 @@ export interface BuildReplayOptions {
   model: string;
   now: Date;
 }
+
+/**
+ * Longest model-written copy kept per field, in characters. Longer text is cut and ends in "…".
+ * The player shows all of it and reads the narration aloud, so a diff that talks the model into an
+ * essay can't flood the screen or the speech queue.
+ */
+export const COPY_LIMITS = {
+  title: 120,
+  why: 400,
+  narration: 600,
+  plotTwist: 300,
+  moduleLabel: 60,
+} as const;
 
 /** Speaking pace used to estimate watch time. */
 export const NARRATION_WPM = 150;
@@ -49,6 +63,13 @@ const UNSORTED_COPY = {
 const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
+/** `text(value)` cut to `max` characters (code points, so no emoji is split), ending in "…" when cut. */
+function clip(value: unknown, max: number): string {
+  const s = text(value);
+  const chars = Array.from(s);
+  return chars.length <= max ? s : `${chars.slice(0, max - 1).join("").trimEnd()}…`;
+}
+
 function intentOf(value: unknown): Intent {
   const parsed = IntentSchema.safeParse(value);
   return parsed.success ? parsed.data : "other";
@@ -68,7 +89,7 @@ function cleanModules(plan: Plan): Module[] {
     const id = text(m.id);
     if (!id || seen.has(id)) continue;
     seen.add(id);
-    modules.push({ id, label: text(m.label) || id, kind: intentOf(m.kind) });
+    modules.push({ id, label: clip(m.label, COPY_LIMITS.moduleLabel) || id, kind: intentOf(m.kind) });
   }
   return modules;
 }
@@ -109,24 +130,24 @@ function draftChapter(
   claimed: { hunkIds: string[]; files: string[] },
   moduleIds: ReadonlySet<string>,
 ): DraftChapter {
-  const title = text(raw.title) || `Chapter ${index + 1}`;
-  const why = text(raw.why) || title;
-  const serious = text(raw.narration?.serious);
-  const funny = text(raw.narration?.funny);
+  const title = clip(raw.title, COPY_LIMITS.title) || `Chapter ${index + 1}`;
+  const why = clip(raw.why, COPY_LIMITS.why) || title;
+  const serious = clip(raw.narration?.serious, COPY_LIMITS.narration);
+  const funny = clip(raw.narration?.funny, COPY_LIMITS.narration);
 
   const modules = [...new Set(list(raw.modules).map(text))].filter((id) => moduleIds.has(id));
 
   // A plot twist must point at one of this chapter's own (validated) hunks; otherwise it goes,
   // but the risk level the model chose stays.
   const twist = raw.risk?.plotTwist;
-  const twistText = text(twist?.text);
+  const twistText = clip(twist?.text, COPY_LIMITS.plotTwist);
   const twistHunk = text(twist?.hunkId);
   const plotTwist: PlotTwist | undefined =
     twistText && claimed.hunkIds.includes(twistHunk) ? { text: twistText, hunkId: twistHunk } : undefined;
 
   return {
     title,
-    funnyTitle: text(raw.funnyTitle) || title,
+    funnyTitle: clip(raw.funnyTitle, COPY_LIMITS.title) || title,
     why,
     narration: { serious: serious || funny || why, funny: funny || serious || why },
     intent: intentOf(raw.intent),
@@ -135,6 +156,42 @@ function draftChapter(
     modules,
     risk: { level: riskLevelOf(raw.risk?.level), ...(plotTwist ? { plotTwist } : {}) },
   };
+}
+
+const higherRisk = (a: RiskLevel, b: RiskLevel): RiskLevel =>
+  RiskLevelSchema.options.indexOf(a) >= RiskLevelSchema.options.indexOf(b) ? a : b;
+
+/**
+ * At most MAX_CHAPTERS chapters: every chapter after the last allowed one is folded into it, in
+ * order. The folded chapter keeps its own copy and intent, gains the others' hunks, files and
+ * modules, takes the highest risk level, and keeps the first plot twist among them (every one of
+ * those twists now points into it).
+ */
+function capChapters(drafts: DraftChapter[]): DraftChapter[] {
+  if (drafts.length <= MAX_CHAPTERS) return drafts;
+  const [last, ...overflow] = drafts.slice(MAX_CHAPTERS - 1);
+  const merged = overflow.reduce<DraftChapter>((into, next) => {
+    const files = [...(into.files ?? []), ...(next.files ?? [])];
+    const plotTwist = into.risk.plotTwist ?? next.risk.plotTwist;
+    return {
+      ...into,
+      hunkIds: [...into.hunkIds, ...next.hunkIds],
+      ...(files.length ? { files } : {}),
+      modules: [...new Set([...into.modules, ...next.modules])],
+      risk: { level: higherRisk(into.risk.level, next.risk.level), ...(plotTwist ? { plotTwist } : {}) },
+    };
+  }, last!);
+  return [...drafts.slice(0, MAX_CHAPTERS - 1), merged];
+}
+
+/** Keeps the first MAX_PLOT_TWISTS plot twists in chapter order; later ones go (their risk level stays). */
+function capPlotTwists(drafts: DraftChapter[]): DraftChapter[] {
+  let kept = 0;
+  return drafts.map((draft) => {
+    if (!draft.risk.plotTwist) return draft;
+    if (kept++ < MAX_PLOT_TWISTS) return draft;
+    return { ...draft, risk: { level: draft.risk.level } };
+  });
 }
 
 function wordCount(s: string): number {
@@ -157,7 +214,12 @@ export function estimateMinutes(chapters: ReadonlyArray<Pick<Chapter, "narration
  * - diffless files: same rules by path (unknown, filler and duplicate paths dropped);
  * - anything left unplaced goes to a last "Unsorted" chapter (`unsorted: true`);
  * - chapters left empty are dropped, the rest renumbered c1..cn / order 1..n;
- * - a plot twist whose hunk isn't in its chapter is dropped (the risk level stays);
+ * - at most MAX_CHAPTERS planned chapters: the overflow is folded into the last one (see capChapters);
+ *   fewer than MIN_CHAPTERS is kept as it is: the replay is still complete, and asking again costs
+ *   another paid call for a plan that is likely no better;
+ * - a plot twist whose hunk isn't in its chapter is dropped (the risk level stays), and only the
+ *   first MAX_PLOT_TWISTS twists in chapter order are kept;
+ * - copy is cut to COPY_LIMITS;
  * - module refs and edges must resolve; modules deduped by id; no self-loops or duplicate edges.
  */
 export function buildReplay(ingestion: Ingestion, plan: Plan, options: BuildReplayOptions): Replay {
@@ -171,7 +233,7 @@ export function buildReplay(ingestion: Ingestion, plan: Plan, options: BuildRepl
 
   const takenHunks = new Set<string>();
   const takenFiles = new Set<string>();
-  const drafts: DraftChapter[] = [];
+  const planned: DraftChapter[] = [];
 
   list(plan.chapters).forEach((raw, index) => {
     const chapter = (raw ?? {}) as PlanChapter;
@@ -180,8 +242,10 @@ export function buildReplay(ingestion: Ingestion, plan: Plan, options: BuildRepl
       files: claim(chapter.files, filePaths, takenFiles),
     };
     if (claimed.hunkIds.length === 0 && claimed.files.length === 0) return;
-    drafts.push(draftChapter(chapter, index, claimed, moduleIds));
+    planned.push(draftChapter(chapter, index, claimed, moduleIds));
   });
+
+  const drafts = capPlotTwists(capChapters(planned));
 
   const leftoverHunks = scope.hunks.map((h) => h.id).filter((id) => !takenHunks.has(id));
   const leftoverFiles = scope.diffless.map((f) => f.path).filter((path) => !takenFiles.has(path));

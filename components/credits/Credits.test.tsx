@@ -83,6 +83,8 @@ describe("Credits: the roll", () => {
     expect(rejected).toHaveLength(1);
     expect(rejected[0]!.textContent).toContain("Retry charges when Stripe times out");
     expect(within(rejected[0]!).getByTestId("rejected-reason").textContent).toBe("“retries charge the card twice”");
+    // Below lg a long URL in the note wraps instead of running off the card at 320.
+    expect(within(rejected[0]!).getByTestId("rejected-reason").className).toContain("max-lg:[overflow-wrap:anywhere]");
   });
 
   it("counts chapters without a verdict as not reviewed", async () => {
@@ -142,6 +144,9 @@ describe("Credits: the roll", () => {
     // The name keeps its width (no stray ellipsis on a name that fits) until it alone overflows
     // what the folder leaves: then it truncates instead of running into the counts.
     expect(name.className.split(" ")).toEqual(expect.arrayContaining(["shrink-0", "max-lg:truncate", "max-lg:max-w-[calc(100%-2.5ch)]"]));
+    // Below sm the dotted leader gives way first, so a name within 12 px of fitting shows whole.
+    const leader = name.parentElement!.nextElementSibling!;
+    expect(leader.className.split(" ")).toEqual(expect.arrayContaining(["max-lg:min-w-3", "max-sm:min-w-0"]));
   });
 
   it("says what happened to each plot twist, and warns when one slipped through", async () => {

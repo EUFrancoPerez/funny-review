@@ -38,6 +38,9 @@ function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** Below lg, room kept above the bar for the captions: the tallest preloaded sentence is 111 px at 320. */
+const PHONE_CAPTION_ROOM = 120;
+
 /** The player for a loaded replay: header, chapter rail, chapter card, map slot and controls. */
 export function ReplayView({ replay }: { replay: Replay }) {
   return (
@@ -58,6 +61,9 @@ function PlayerShell({ replay }: { replay: Replay }) {
   const [captionSpace, setCaptionSpace] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  /** The chapter whose title has been cleared of the captions below lg since they appeared. */
+  const titleClearedFor = useRef<number | null>(null);
   const { verdicts, approve, reject, clear } = useVerdicts();
   const [rollingCredits, setRollingCredits] = useState(false);
   useReplayClock(replay.id);
@@ -101,6 +107,25 @@ function PlayerShell({ replay }: { replay: Replay }) {
     if (main && main.getBoundingClientRect().top < 0) main.scrollIntoView?.({ block: "start" });
     setFlashHunkId(null);
   }, [index]);
+
+  // Below lg the captions hang off the bar's top edge. When Play starts (or reaches a chapter) with
+  // the chapter title just above the bar, as in the first view at 320x640, they would cover it:
+  // scroll the page just enough for the title to clear the tallest caption, never past the
+  // title's own top. Once per chapter while the captions show, so it never fights the reader.
+  useEffect(() => {
+    if (wide || captionSpace === 0) {
+      titleClearedFor.current = null;
+      return;
+    }
+    if (titleClearedFor.current === index) return;
+    titleClearedFor.current = index;
+    const title = mainRef.current?.querySelector("h2")?.getBoundingClientRect();
+    const barTop = barRef.current?.getBoundingClientRect().top;
+    if (!title || barTop === undefined || title.top <= 0 || title.top >= barTop) return;
+    const gap = 8;
+    const by = Math.min(title.bottom + gap - (barTop - Math.max(captionSpace, PHONE_CAPTION_ROOM)), title.top - gap);
+    if (by > 0) window.scrollBy({ top: by, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }, [wide, captionSpace, index]);
 
   useEffect(() => {
     if (!flashHunkId) return;
@@ -202,6 +227,7 @@ function PlayerShell({ replay }: { replay: Replay }) {
               is z-20), the captions hang off its top edge, and it carries its own ▶/⏸ (the
               header's scrolls away, and phones have no Space key). */}
           <div
+            ref={barRef}
             data-testid="player-bar"
             className="sticky bottom-0 grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 border-t border-line bg-ink/95 px-4 py-2 backdrop-blur max-lg:z-20 sm:flex sm:gap-4 sm:px-6 sm:py-3"
           >

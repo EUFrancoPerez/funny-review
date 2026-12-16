@@ -516,6 +516,54 @@ describe("Play mode: captions below lg", () => {
     expect(toggle.getAttribute("aria-label")).toBe("Play the replay");
   });
 
+  it("below lg Play scrolls a chapter title sitting just above the bar clear of the captions", () => {
+    installFakeSpeech();
+    screenWidth(false);
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(41);
+    const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    try {
+      render(<ReplayView replay={replay} />);
+      // The first view at 320x640: the title at y 420-500, the bar's top at 535.
+      const title = vi.spyOn(screen.getByRole("heading", { level: 2 }), "getBoundingClientRect");
+      title.mockReturnValue(new DOMRect(64, 420, 232, 80));
+      vi.spyOn(screen.getByTestId("player-bar"), "getBoundingClientRect").mockReturnValue(new DOMRect(0, 535, 320, 105));
+
+      fireEvent.click(playButton());
+      // Clear of the tallest phone caption (120 px over the bar, not just this 41 px one), 8 px gap.
+      expect(scrollBy).toHaveBeenCalledTimes(1);
+      expect(scrollBy).toHaveBeenCalledWith({ top: 500 + 8 - (535 - 120), behavior: "smooth" });
+
+      // A title that is already clear (or scrolled off the top) stays put.
+      fireEvent.click(pauseButton());
+      title.mockReturnValue(new DOMRect(64, 300, 232, 80));
+      fireEvent.click(playButton());
+      fireEvent.click(pauseButton());
+      title.mockReturnValue(new DOMRect(64, -40, 232, 80));
+      fireEvent.click(playButton());
+      expect(scrollBy).toHaveBeenCalledTimes(1);
+    } finally {
+      height.mockRestore();
+      scrollBy.mockRestore();
+    }
+  });
+
+  it("from lg up Play never scrolls the page for the captions", () => {
+    installFakeSpeech();
+    screenWidth(true);
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(41);
+    const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    try {
+      render(<ReplayView replay={replay} />);
+      vi.spyOn(screen.getByRole("heading", { level: 2 }), "getBoundingClientRect").mockReturnValue(new DOMRect(64, 420, 232, 80));
+      vi.spyOn(screen.getByTestId("player-bar"), "getBoundingClientRect").mockReturnValue(new DOMRect(0, 535, 320, 105));
+      fireEvent.click(playButton());
+      expect(scrollBy).not.toHaveBeenCalled();
+    } finally {
+      height.mockRestore();
+      scrollBy.mockRestore();
+    }
+  });
+
   it("from lg up the bar has no ▶/⏸ of its own (the header's stays in view)", () => {
     installFakeSpeech();
     screenWidth(true);

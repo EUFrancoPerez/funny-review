@@ -518,6 +518,8 @@ describe("ReplayView: verdicts", () => {
 
     expect(screen.getByTestId("chapter-verdict").textContent).toContain("❌");
     expect(screen.getByTestId("reject-reason").textContent).toBe("Retries charge the card twice");
+    // Below lg a long URL in the note wraps inside the banner.
+    expect(screen.getByTestId("reject-reason").className).toContain("max-lg:[overflow-wrap:anywhere]");
     // Focus goes back to the Reject button, not <body>.
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "✕ Rejected" }));
     const railItem = screen.getAllByTestId("rail-chapter")[3]!;

@@ -199,7 +199,8 @@ export function Credits({ replay, chapters, onBack }: { replay: Replay; chapters
                         <span className="font-mono text-replay">{chapterNumber(chapter.order)}</span> {chapter.title}
                       </span>
                       <span className="text-dim"> · </span>
-                      <span data-testid="rejected-reason" className="text-chalk/90 italic">
+                      {/* Below lg a long URL in the note wraps instead of running off the card. */}
+                      <span data-testid="rejected-reason" className="text-chalk/90 italic max-lg:[overflow-wrap:anywhere]">
                         “{reason}”
                       </span>
                     </p>
@@ -226,7 +227,8 @@ export function Credits({ replay, chapters, onBack }: { replay: Replay; chapters
                               "…" (an ellipsis never hides the first letter, so a narrower folder showed
                               a clipped lone letter). The name keeps its full width unless it alone
                               overflows the rest, then truncates too: it never runs into the counts.
-                              lg and up keeps the original layout. */}
+                              Below sm the dotted leader can shrink away first, so a name that nearly
+                              fits shows whole. lg and up keeps the original layout. */}
                           <span className="flex min-w-0 shrink items-baseline">
                             <span data-testid="starring-dir" className={`truncate text-dim ${dir ? "max-lg:min-w-[2.5ch]" : ""}`}>
                               {dir}
@@ -238,7 +240,7 @@ export function Credits({ replay, chapters, onBack }: { replay: Replay; chapters
                               {name}
                             </span>
                           </span>
-                          <span aria-hidden className="min-w-6 flex-1 -translate-y-1 border-b border-dotted border-chalk/20 max-lg:min-w-3" />
+                          <span aria-hidden className="min-w-6 flex-1 -translate-y-1 border-b border-dotted border-chalk/20 max-lg:min-w-3 max-sm:min-w-0" />
                           <span className="shrink-0 text-xs tabular-nums">
                             <span className="text-ok">+{formatCount(f.additions)}</span>
                             {f.deletions > 0 ? <span className="text-replay"> −{formatCount(f.deletions)}</span> : null}

@@ -119,6 +119,31 @@ describe("Credits: the roll", () => {
     expect(screen.getByTestId("credits-pr-title").nextElementSibling).toBe(screen.getByTestId("credits-byline"));
   });
 
+  it("below lg glues each number to its unit, so a wrapping byline can't strand the 's'", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    sessionStorage.setItem(replayClockKey(replay.id), String(Date.now() - 252_000));
+    await renderCredits();
+    expect(screen.getByTestId("credits-time").textContent).toBe("4 min 12 s");
+  });
+
+  it("below lg lets a long path give way folder first, then truncate its file name, never the counts", async () => {
+    await renderCredits();
+    const row = screen.getAllByTestId("starring-file")[0]!;
+    const dir = within(row).getByTestId("starring-dir");
+    const name = within(row).getByTestId("starring-name");
+    expect(dir.textContent).toBe("lib/payments/");
+    // Only the folder shrinks, and never below its first letter and "…" (no clipped lone letter).
+    expect(dir.className).toContain("max-lg:min-w-[2.5ch]");
+    // The name keeps its width (no stray ellipsis on a name that fits) until it alone overflows
+    // what the folder leaves: then it truncates instead of running into the counts.
+    expect(name.className.split(" ")).toEqual(expect.arrayContaining(["shrink-0", "max-lg:truncate", "max-lg:max-w-[calc(100%-2.5ch)]"]));
+  });
+
   it("says what happened to each plot twist, and warns when one slipped through", async () => {
     // The demo PR: three plot twists (chapters 4, 5 and 6).
     const brewly = ReplaySchema.parse(brewlyDemo);

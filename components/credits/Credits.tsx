@@ -6,6 +6,7 @@ import { elapsedInReplay, formatDuration } from "@/lib/credits/clock";
 import { plotTwists, starringFiles, twistOutcome, twistWarning, type TwistOutcome } from "@/lib/credits/credits";
 import { chapterNumber, formatCount } from "@/lib/player/format";
 import { useVerdicts } from "@/lib/player/verdicts";
+import { useWideLayout } from "@/lib/player/wideLayout";
 import { reviewMarkdown } from "@/lib/review/markdown";
 import { summarizeVerdicts } from "@/lib/review/verdicts";
 import type { Chapter, Replay } from "@/lib/replay/schema";
@@ -99,6 +100,9 @@ export function Credits({ replay, chapters, onBack }: { replay: Replay; chapters
   );
   const warning = twistWarning(twists.map((t) => t.outcome));
   const [elapsed] = useState(() => elapsedInReplay(replay.id));
+  // Below lg the byline can wrap, so "29 s" is glued with a no-break space. From lg up it never
+  // wraps, and plain spaces keep the desktop roll exactly as recorded (U+00A0 nudges the glyphs).
+  const wide = useWideLayout();
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -169,7 +173,7 @@ export function Credits({ replay, chapters, onBack }: { replay: Replay; chapters
                 </span>
                 {" · "}
                 <span data-testid="credits-time" className="font-black text-chalk tabular-nums">
-                  {formatDuration(elapsed)}
+                  {formatDuration(elapsed, { nbsp: !wide })}
                 </span>{" "}
                 in the replay
               </p>
@@ -218,11 +222,23 @@ export function Credits({ replay, chapters, onBack }: { replay: Replay; chapters
                       const { dir, name } = splitPath(f.path);
                       return (
                         <li key={f.path} data-testid="starring-file" title={f.path} className="flex items-baseline gap-2 font-mono text-sm">
+                          {/* Below lg a long path gives way folder first, down to its first letter and
+                              "…" (an ellipsis never hides the first letter, so a narrower folder showed
+                              a clipped lone letter). The name keeps its full width unless it alone
+                              overflows the rest, then truncates too: it never runs into the counts.
+                              lg and up keeps the original layout. */}
                           <span className="flex min-w-0 shrink items-baseline">
-                            <span className="truncate text-dim">{dir}</span>
-                            <span className="shrink-0 font-bold text-chalk">{name}</span>
+                            <span data-testid="starring-dir" className={`truncate text-dim ${dir ? "max-lg:min-w-[2.5ch]" : ""}`}>
+                              {dir}
+                            </span>
+                            <span
+                              data-testid="starring-name"
+                              className={`shrink-0 font-bold text-chalk max-lg:truncate ${dir ? "max-lg:max-w-[calc(100%-2.5ch)]" : "max-lg:max-w-full"}`}
+                            >
+                              {name}
+                            </span>
                           </span>
-                          <span aria-hidden className="min-w-6 flex-1 -translate-y-1 border-b border-dotted border-chalk/20" />
+                          <span aria-hidden className="min-w-6 flex-1 -translate-y-1 border-b border-dotted border-chalk/20 max-lg:min-w-3" />
                           <span className="shrink-0 text-xs tabular-nums">
                             <span className="text-ok">+{formatCount(f.additions)}</span>
                             {f.deletions > 0 ? <span className="text-replay"> −{formatCount(f.deletions)}</span> : null}

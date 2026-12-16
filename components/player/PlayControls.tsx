@@ -92,3 +92,34 @@ export function PlayControls({ playback }: { playback: Playback }) {
     </div>
   );
 }
+
+/**
+ * The round ▶ / ⏸ button in the bottom bar, for phones and tablets (the player renders it below lg
+ * only). Below lg the header scrolls away with the page and phones have no Space key, so without
+ * it a reader scrolled down the diff had no way to pause. 40 px, icon only; its name ("Play the
+ * replay" ⇄ "Pause the replay") differs from the header's Play/Pause so the two aren't confused.
+ */
+export function BarPlayToggle({ playback, className = "" }: { playback: Playback; className?: string }) {
+  const { playing } = playback;
+  const label = playing ? "Pause the replay" : "Play the replay";
+  return (
+    <button
+      type="button"
+      onClick={playback.toggle}
+      aria-label={label}
+      title={label}
+      data-testid="bar-play-toggle"
+      className={`grid size-10 shrink-0 place-items-center rounded-full transition focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none ${
+        playing ? "bg-chalk text-ink" : "bg-replay text-white shadow-[0_0_18px_rgb(255_77_109/0.45)]"
+      } ${className}`}
+    >
+      <svg aria-hidden viewBox="0 0 16 16" className="size-4 fill-current">
+        {playing ? (
+          <path d="M4 2.5h2.75v11H4zM9.25 2.5H12v11H9.25z" />
+        ) : (
+          <path d="M5 2.4v11.2a.6.6 0 0 0 .92.5l8.4-5.6a.6.6 0 0 0 0-1L5.92 1.9A.6.6 0 0 0 5 2.4z" />
+        )}
+      </svg>
+    </button>
+  );
+}

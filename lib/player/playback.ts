@@ -62,14 +62,16 @@ const SPACE_CONTROLS =
 /**
  * True when Space belongs to the focused element: typing, anything in a form (the reject reason
  * and its buttons), or a control that Space clicks, unless the last pointer press was on that
- * control (it was focused by a mouse click, not reached with the keyboard).
+ * control (it was focused by a mouse click, not reached with the keyboard), or on a control that
+ * has since left the page (Undo hides itself and hands focus to Approve: that focus came from the
+ * click too).
  */
 export function ownsSpaceKey(target: EventTarget | null, lastPointerDown: EventTarget | null = null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable || target.closest("form") || target.closest(SPACE_FIELDS)) return true;
   const control = target.closest(SPACE_CONTROLS);
   if (!control) return false;
-  return !(lastPointerDown instanceof Node && control.contains(lastPointerDown));
+  return !(lastPointerDown instanceof Node && (control.contains(lastPointerDown) || !lastPointerDown.isConnected));
 }
 
 const isSpace = (e: KeyboardEvent) => e.key === " " || e.code === "Space";

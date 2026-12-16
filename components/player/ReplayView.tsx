@@ -11,7 +11,7 @@ import { ToneProvider, chapterTitles, useTone } from "@/lib/player/tone";
 import { usePlayback } from "@/lib/player/playback";
 import { useWideLayout } from "@/lib/player/wideLayout";
 import { Captions } from "./Captions";
-import { PlayControls } from "./PlayControls";
+import { BarPlayToggle, PlayControls } from "./PlayControls";
 import { ToneToggle } from "./ToneToggle";
 import { ChapterCard } from "./ChapterCard";
 import { ChapterRail } from "./ChapterRail";
@@ -197,12 +197,13 @@ function PlayerShell({ replay }: { replay: Replay }) {
           </div>
 
           {/* One row from sm up. Below sm the verdict controls get the top row to themselves, and
-              Prev, the chapter counter and Next share the row under it. Below lg the page scrolls
-              under the bar, so it stacks over the diff's own layers (the plot twist frame is z-20),
-              and the captions hang off its top edge. */}
+              Prev, the chapter counter, ▶/⏸ and Next share the row under it. Below lg the page
+              scrolls under the bar, so it stacks over the diff's own layers (the plot twist frame
+              is z-20), the captions hang off its top edge, and it carries its own ▶/⏸ (the
+              header's scrolls away, and phones have no Space key). */}
           <div
             data-testid="player-bar"
-            className="sticky bottom-0 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-t border-line bg-ink/95 px-4 py-2 backdrop-blur max-lg:z-20 sm:flex sm:gap-4 sm:px-6 sm:py-3"
+            className="sticky bottom-0 grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 border-t border-line bg-ink/95 px-4 py-2 backdrop-blur max-lg:z-20 sm:flex sm:gap-4 sm:px-6 sm:py-3"
           >
             {wide ? null : captions}
             {/* aria-disabled, not disabled: a disabled button drops keyboard focus to <body>. */}
@@ -214,7 +215,7 @@ function PlayerShell({ replay }: { replay: Replay }) {
             >
               <span aria-hidden>← </span>Prev
             </button>
-            <div className="flex min-w-0 flex-1 justify-center max-sm:col-span-3 max-sm:row-start-1">
+            <div className="flex min-w-0 flex-1 justify-center max-sm:col-span-full max-sm:row-start-1">
               <VerdictBar
                 key={chapter.id}
                 verdict={verdict}
@@ -233,11 +234,12 @@ function PlayerShell({ replay }: { replay: Replay }) {
             <p role="status" data-testid="chapter-announcer" className="sr-only">
               Chapter {index + 1} of {chapters.length}: {chapterTitles(chapter, tone).main}
             </p>
+            {wide ? null : <BarPlayToggle playback={playback} className="max-sm:col-start-3 max-sm:row-start-2" />}
             <NextOrFinishButton
               isLast={index === last}
               onNext={() => step(1)}
               onFinish={() => setRollingCredits(true)}
-              className="max-sm:col-start-3 max-sm:row-start-2"
+              className="max-sm:col-start-4 max-sm:row-start-2"
             />
           </div>
         </main>

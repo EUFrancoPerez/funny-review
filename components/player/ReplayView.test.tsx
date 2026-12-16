@@ -1,0 +1,347 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import demo from "@/fixtures/replay-demo.json";
+import { ReplaySchema, type Chapter } from "@/lib/replay/schema";
+import { chapterIcon, chapterNumber, RISK_LABEL } from "@/lib/player/format";
+import { ReplayView } from "./ReplayView";
+
+const replay = ReplaySchema.parse(demo);
+const hunkText = (id: string) => replay.hunks.find((h) => h.id === id)!.text;
+const chapter = (order: number) => replay.chapters.find((c) => c.order === order)!;
+
+const card = () => screen.getByTestId("chapter-card");
+const currentChapterId = () => card().getAttribute("data-chapter-id");
+const prevButton = () => screen.getByRole("button", { name: "Prev" });
+const nextButton = () => screen.getByRole("button", { name: "Next" });
+const pressKey = (key: string, target: Element | Window = window) => fireEvent.keyDown(target, { key });
+const isAriaDisabled = (el: HTMLElement) => el.getAttribute("aria-disabled") === "true";
+
+/** jsdom does no layout, so pin the sizes a test needs. */
+function setSize(el: Element, sizes: Partial<Record<"scrollWidth" | "clientWidth", number>>) {
+  for (const [key, value] of Object.entries(sizes)) Object.defineProperty(el, key, { configurable: true, value });
+}
+
+/** The diff text the viewer shows for one hunk: its @@ line, then every patch line. */
+function shownText(hunkEl: HTMLElement): string {
+  return Array.from(hunkEl.querySelectorAll("[data-diff-line]"))
+    .map((cell) => cell.textContent)
+    .join("\n");
+}
+
+beforeEach(() => sessionStorage.clear());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("ReplayView: header", () => {
+  it("shows the PR title linked to GitHub, +adds −dels, file count and chapters · minutes", () => {
+    render(<ReplayView replay={replay} />);
+
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(title.textContent).toBe("feat: coffee subscriptions with auto-renew, payment retries and receipts");
+    expect(within(title).getByRole("link").getAttribute("href")).toBe(replay.pr.url);
+    expect(screen.getByText("brewly/brewly-web#482")).toBeTruthy();
+    expect(screen.getByText("+343")).toBeTruthy();
+    expect(screen.getByText("−13")).toBeTruthy();
+    expect(screen.getByText("17 files")).toBeTruthy();
+    expect(screen.getByTestId("chapters-summary").textContent).toBe("6 chapters · ~4 min");
+    expect(screen.getByTestId("lines-to-chapters").textContent).toBe("344 lines → 6 chapters");
+  });
+});
+
+describe("ReplayView: chapter rail", () => {
+  it("lists every chapter with number, title, intent icon and risk badge", () => {
+    render(<ReplayView replay={replay} />);
+    const items = within(screen.getByRole("navigation", { name: "Chapters" })).getAllByTestId("rail-chapter");
+
+    expect(items).toHaveLength(6);
+    items.forEach((item, i) => {
+      const c: Chapter = replay.chapters[i]!;
+      expect(item.textContent).toContain(chapterNumber(c.order));
+      expect(within(item).getByTestId("rail-title").textContent).toBe(c.title);
+      expect(item.textContent).toContain(c.funnyTitle);
+      expect(within(item).getByRole("img", { name: chapterIcon(c).label })).toBeTruthy();
+      const badge = within(item).getByTestId("risk-badge");
+      expect(badge.getAttribute("data-risk")).toBe(c.risk.level);
+      expect(badge.textContent).toContain(RISK_LABEL[c.risk.level]);
+    });
+  });
+
+  it("shows the coverage meter", () => {
+    render(<ReplayView replay={replay} />);
+    expect(screen.getByTestId("coverage").textContent).toBe("100% of 344 lines covered");
+  });
+
+  it("formats big coverage numbers with thousands separators", () => {
+    render(<ReplayView replay={{ ...replay, stats: { totalLines: 2431, coveredLines: 2431, estMinutes: 6 } }} />);
+    expect(screen.getByTestId("coverage").textContent).toBe("100% of 2,431 lines covered");
+  });
+
+  it("jumps to a chapter when its rail item is clicked", () => {
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(screen.getAllByTestId("rail-chapter")[4]!.querySelector("button")!);
+    expect(currentChapterId()).toBe("c5");
+  });
+
+  it("styles the Unsorted chapter as such", () => {
+    const unsorted = { ...chapter(6), id: "c7", order: 7, title: "Unsorted", unsorted: true, hunkIds: [], files: [] };
+    render(<ReplayView replay={{ ...replay, chapters: [...replay.chapters, unsorted] }} />);
+    const item = screen.getAllByTestId("rail-chapter")[6]!;
+    expect(within(item).getByRole("img", { name: "Unsorted" })).toBeTruthy();
+  });
+});
+
+describe("ReplayView: chapter card and diff viewer", () => {
+  it("shows the why and only this chapter's hunks, with GitHub's exact text", () => {
+    render(<ReplayView replay={replay} />);
+    const c1 = chapter(1);
+
+    expect(screen.getByTestId("chapter-why").textContent).toContain(c1.why);
+    expect(screen.queryByTestId("plot-twist")).toBeNull();
+
+    const hunks = screen.getAllByTestId("hunk");
+    expect(hunks.map((h) => h.getAttribute("data-hunk-id")).sort()).toEqual([...c1.hunkIds].sort());
+    for (const el of hunks) expect(shownText(el)).toBe(hunkText(el.getAttribute("data-hunk-id")!));
+
+    // Chapter 4's retry hunk is nowhere on chapter 1.
+    expect(document.body.textContent).not.toContain("chargeWithRetry");
+  });
+
+  it("groups hunks under a file header with path and status", () => {
+    render(<ReplayView replay={replay} />);
+    const files = screen.getAllByTestId("diff-file");
+    expect(files).toHaveLength(3);
+    expect(files[0]!.textContent).toContain("prisma/schema.prisma");
+    expect(files[0]!.textContent).toContain("modified");
+  });
+
+  it("shows the plot twist callout and highlights the hunk it points at", () => {
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(screen.getAllByTestId("rail-chapter")[3]!.querySelector("button")!);
+    const c4 = chapter(4);
+
+    const twist = screen.getByTestId("plot-twist");
+    expect(twist.textContent).toContain("Plot twist");
+    expect(twist.textContent).toContain(c4.risk.plotTwist!.text);
+
+    const hunks = screen.getAllByTestId("hunk");
+    expect(hunks.map((h) => h.getAttribute("data-hunk-id"))).toEqual(["H5", "H6", "H7"]);
+    const target = hunks.find((h) => h.getAttribute("data-plot-twist"))!;
+    expect(target.getAttribute("data-hunk-id")).toBe("H7");
+    expect(shownText(target)).toBe(hunkText("H7"));
+
+    fireEvent.click(within(twist).getByRole("button", { name: /show me the hunk/i }));
+    expect(document.getElementById("hunk-H7")).toBe(target);
+  });
+
+  it("lists diffless files as 'No diff available' with the reason", () => {
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(screen.getAllByTestId("rail-chapter")[5]!.querySelector("button")!);
+    const noDiff = screen.getByTestId("no-diff-file");
+    expect(noDiff.textContent).toContain("public/images/plan-picker-hero.png");
+    expect(noDiff.textContent).toContain("No diff available.");
+    expect(noDiff.textContent).toMatch(/binary or empty/i);
+  });
+});
+
+describe("ReplayView: navigation", () => {
+  it("moves with Prev/Next and the arrow keys, without wrapping", () => {
+    render(<ReplayView replay={replay} />);
+
+    expect(currentChapterId()).toBe("c1");
+    expect(isAriaDisabled(prevButton())).toBe(true);
+    pressKey("ArrowLeft");
+    expect(currentChapterId()).toBe("c1");
+
+    pressKey("ArrowRight");
+    expect(currentChapterId()).toBe("c2");
+    fireEvent.click(nextButton());
+    expect(currentChapterId()).toBe("c3");
+    fireEvent.click(prevButton());
+    expect(currentChapterId()).toBe("c2");
+
+    for (let i = 0; i < 4; i++) fireEvent.click(nextButton());
+    expect(currentChapterId()).toBe("c6");
+    expect(isAriaDisabled(nextButton())).toBe(true);
+    // aria-disabled rather than disabled, so a focused Next keeps focus at the last chapter.
+    expect(nextButton().hasAttribute("disabled")).toBe(false);
+    pressKey("ArrowRight");
+    fireEvent.click(nextButton());
+    expect(currentChapterId()).toBe("c6");
+
+    pressKey("ArrowLeft");
+    expect(currentChapterId()).toBe("c5");
+  });
+
+  it("ignores arrow keys while typing a reason", () => {
+    render(<ReplayView replay={replay} />);
+    pressKey("ArrowRight");
+    fireEvent.click(screen.getByRole("button", { name: "❌ Reject" }));
+    const input = screen.getByLabelText(/why reject this chapter/i);
+
+    pressKey("ArrowRight", input);
+    pressKey("ArrowLeft", input);
+    expect(currentChapterId()).toBe("c2");
+  });
+
+  it("ignores arrow keys on the reject form's buttons, so a half-typed reason survives", () => {
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(screen.getByRole("button", { name: "❌ Reject" }));
+    fireEvent.change(screen.getByLabelText(/why reject this chapter/i), { target: { value: "half a thought" } });
+
+    pressKey("ArrowRight", screen.getByRole("button", { name: "Reject chapter" }));
+    pressKey("ArrowRight", screen.getByRole("button", { name: "Cancel" }));
+
+    expect(currentChapterId()).toBe("c1");
+    expect((screen.getByLabelText(/why reject this chapter/i) as HTMLInputElement).value).toBe("half a thought");
+  });
+
+  it("lets a focused diff that overflows sideways keep the arrow keys", () => {
+    render(<ReplayView replay={replay} />);
+    const scroller = screen.getAllByTestId("hunk")[0]!.querySelector<HTMLElement>("[data-diff-scroll]")!;
+
+    setSize(scroller, { scrollWidth: 1400, clientWidth: 600 });
+    expect(pressKey("ArrowRight", scroller)).toBe(true); // not prevented: the browser scrolls it
+    expect(currentChapterId()).toBe("c1");
+
+    // A diff that fits has nothing to scroll, so the arrows go back to changing chapters.
+    setSize(scroller, { scrollWidth: 600, clientWidth: 600 });
+    pressKey("ArrowRight", scroller);
+    expect(currentChapterId()).toBe("c2");
+  });
+
+  it("announces the chapter in a live region at every width", () => {
+    render(<ReplayView replay={replay} />);
+    const announcer = screen.getByTestId("chapter-announcer");
+    expect(announcer.getAttribute("role")).toBe("status");
+    expect(announcer.className).toContain("sr-only");
+    expect(announcer.textContent).toBe(`Chapter 1 of 6: ${chapter(1).title}`);
+
+    pressKey("ArrowRight");
+    expect(announcer.textContent).toBe(`Chapter 2 of 6: ${chapter(2).title}`);
+  });
+});
+
+describe("ReplayView: scrolling", () => {
+  it("scrolls the card column back to the top on a new chapter", () => {
+    render(<ReplayView replay={replay} />);
+    const scroller = card().parentElement!;
+    const scrollTo = vi.fn();
+    scroller.scrollTo = scrollTo;
+
+    pressKey("ArrowRight");
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
+  });
+
+  it("brings the card back into view when the page scrolls instead (below lg)", () => {
+    render(<ReplayView replay={replay} />);
+    const main = screen.getByRole("main");
+    const scrollIntoView = vi.fn();
+    main.scrollIntoView = scrollIntoView;
+
+    // The reader is still above the card (on the rail, say): leave the page alone.
+    main.getBoundingClientRect = () => ({ top: 400 }) as DOMRect;
+    pressKey("ArrowRight");
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    // The reader scrolled down into the card: the next chapter starts at its top.
+    main.getBoundingClientRect = () => ({ top: -900 }) as DOMRect;
+    pressKey("ArrowRight");
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+  });
+
+  it.each([
+    [false, "smooth"],
+    [true, "auto"],
+  ])("jumps to the plot twist hunk (reduced motion: %s, scroll: %s)", (reduce, behavior) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: reduce && query.includes("reduce"), media: query }));
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(screen.getAllByTestId("rail-chapter")[3]!.querySelector("button")!);
+    const target = document.getElementById("hunk-H7")!;
+    const scrollIntoView = vi.fn();
+    target.scrollIntoView = scrollIntoView;
+
+    fireEvent.click(screen.getByRole("button", { name: /show me the hunk/i }));
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior, block: "center" });
+  });
+});
+
+describe("ReplayView: verdicts", () => {
+  it("Approve marks the chapter ✅ on the card and in the rail", () => {
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(screen.getByRole("button", { name: "✅ Approve" }));
+
+    expect(screen.getByTestId("chapter-verdict").textContent).toContain("✅");
+    expect(within(screen.getAllByTestId("rail-chapter")[0]!).getByRole("img", { name: "Approved" }).textContent).toBe("✅");
+    expect(screen.getByRole("button", { name: "✓ Approved" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("Reject needs a non-empty one-line reason, then marks ❌ with the reason visible", () => {
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(screen.getAllByTestId("rail-chapter")[3]!.querySelector("button")!);
+    fireEvent.click(screen.getByRole("button", { name: "❌ Reject" }));
+
+    const input = screen.getByLabelText(/why reject this chapter/i);
+    const confirm = screen.getByRole("button", { name: "Reject chapter" });
+    expect(confirm.hasAttribute("disabled")).toBe(true);
+
+    fireEvent.change(input, { target: { value: "    " } });
+    expect(confirm.hasAttribute("disabled")).toBe(true);
+    fireEvent.submit(input.closest("form")!);
+    expect(screen.queryByTestId("chapter-verdict")).toBeNull();
+
+    fireEvent.change(input, { target: { value: "  Retries charge the card twice " } });
+    expect(confirm.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(confirm);
+
+    expect(screen.getByTestId("chapter-verdict").textContent).toContain("❌");
+    expect(screen.getByTestId("reject-reason").textContent).toBe("Retries charge the card twice");
+    // Focus goes back to the Reject button, not <body>.
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "✕ Rejected" }));
+    const railItem = screen.getAllByTestId("rail-chapter")[3]!;
+    expect(within(railItem).getByRole("img", { name: "Rejected" }).textContent).toBe("❌");
+    expect(railItem.querySelector("button")!.getAttribute("title")).toContain("Rejected: Retries charge the card twice");
+  });
+
+  it("can change a rejection's reason, switch to approve, and undo", () => {
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(screen.getByRole("button", { name: "❌ Reject" }));
+    fireEvent.change(screen.getByLabelText(/why reject this chapter/i), { target: { value: "Missing index" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reject chapter" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "✕ Rejected" }));
+    const input = screen.getByLabelText(/why reject this chapter/i) as HTMLInputElement;
+    expect(input.value).toBe("Missing index");
+    fireEvent.change(input, { target: { value: "Missing index on customerId" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reject chapter" }));
+    expect(screen.getByTestId("reject-reason").textContent).toBe("Missing index on customerId");
+
+    fireEvent.click(screen.getByRole("button", { name: "✅ Approve" }));
+    expect(screen.getByTestId("chapter-verdict").textContent).toContain("✅");
+
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.queryByTestId("chapter-verdict")).toBeNull();
+  });
+
+  it("Cancel closes the reason field without a verdict", () => {
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(screen.getByRole("button", { name: "❌ Reject" }));
+    fireEvent.change(screen.getByLabelText(/why reject this chapter/i), { target: { value: "half a thought" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByLabelText(/why reject this chapter/i)).toBeNull();
+    expect(screen.queryByTestId("chapter-verdict")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "❌ Reject" }));
+  });
+
+  it("Escape closes the reason field and returns focus to Reject", () => {
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(screen.getByRole("button", { name: "❌ Reject" }));
+    fireEvent.keyDown(screen.getByLabelText(/why reject this chapter/i), { key: "Escape" });
+
+    expect(screen.queryByLabelText(/why reject this chapter/i)).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "❌ Reject" }));
+  });
+});

@@ -8,3 +8,6 @@ coverage/
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
+
+# Local screenshots of the running app
+.shots/

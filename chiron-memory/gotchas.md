@@ -78,3 +78,17 @@ A non-obvious pitfall or trap, learned the hard way.
 **Why:** `next build` type-checks route modules and rejects any other export. Next's types make `NODE_ENV` required on `ProcessEnv`, so a test can't pass a plain `{ REPLAYS_PER_DAY: "5" }`.
 **Where:** `app/api/replays/route.ts`, `lib/replay/handler.ts`, `lib/replay/store.ts`.
 **Learned:** Test the API through `handleCreateReplay` with a fake `head` and `ingest` (inject both, or the default reads real GitHub), a no-op `sleep`, the counted fake Anthropic client in `test/fakes.ts` and a memory store. Import the route module itself only for its config and for requests that fail before any I/O.
+
+## xyflow needs ResizeObserver, and edges need node sizes before measuring
+
+**What:** xyflow's pane calls `new ResizeObserver` unguarded, so `CodeMap` renders the flow only after mount and only when `ResizeObserver` exists. Map tests stub a `ResizeObserver` that never fires. Because every node carries `width`, `height` and `handles` (`NODE_HANDLES`), xyflow draws the edges without measuring the DOM, so jsdom needs no `DOMMatrixReadOnly` or `offsetWidth` mocks.
+**Why:** Without the guard, every jsdom test that renders `ReplayView` crashed. A mock that fires sends xyflow into `updateNodeInternals`, which needs `DOMMatrixReadOnly`.
+**Where:** `components/map/CodeMap.tsx`, `components/map/ModuleNode.tsx`, `components/map/CodeMap.test.tsx` (`QuietResizeObserver`).
+**Learned:** Client-only rendering also keeps SSR and hydration identical (the server renders the empty panel). The real handles are 1 px and invisible, so the DOM-measured anchors match the declared ones. Importing `@xyflow/react/dist/style.css` and then `./code-map.css` from a client component outside `app/` works in Next 15, and the import order keeps the overrides last.
+
+## Headless Chrome on the dev box speaks with Spanish voices only
+
+**What:** Headless Chrome here has `speechSynthesis` with three local Microsoft voices, all `es-ES`. Play speaks sentence by sentence and `end` fires, so screenshots of Play show real progress. `pickVoice` returns null (no English voice) and the utterance falls back to `lang = "en-US"`. Desktop Chrome adds the Google English voices (`localService: false`), which `pickVoice` takes next.
+**Why:** On a Spanish Windows install the only local voices may not be English, so the narrator can read English with a Spanish voice unless an English voice is installed or Chrome's online voices load.
+**Where:** `lib/player/narrator.ts` (`pickVoice`).
+**Learned:** Before recording the demo, install an English Windows voice (Settings → Time & language → Speech) or check that `speechSynthesis.getVoices()` lists an `en-*` voice.

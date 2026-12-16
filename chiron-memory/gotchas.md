@@ -78,3 +78,24 @@ A non-obvious pitfall or trap, learned the hard way.
 **Why:** `next build` type-checks route modules and rejects any other export. Next's types make `NODE_ENV` required on `ProcessEnv`, so a test can't pass a plain `{ REPLAYS_PER_DAY: "5" }`.
 **Where:** `app/api/replays/route.ts`, `lib/replay/handler.ts`, `lib/replay/store.ts`.
 **Learned:** Test the API through `handleCreateReplay` with a fake `head` and `ingest` (inject both, or the default reads real GitHub), a no-op `sleep`, the counted fake Anthropic client in `test/fakes.ts` and a memory store. Import the route module itself only for its config and for requests that fail before any I/O.
+
+## Scripts that import server code need tsx --conditions=react-server
+
+**What:** `npm run preload` runs `tsx --conditions=react-server scripts/preload.ts`. Without the condition, `server-only` (imported by `lib/github/client.ts`, `lib/planner/plan.ts`, `lib/replay/*`) resolves to its default entry, which throws "This module cannot be imported from a Client Component module" at import time.
+**Why:** `server-only` only resolves to its empty build under the `react-server` export condition, which Next sets for server bundles and Vitest replaces with an alias. tsx honours Node's `--conditions` flag, and none of the script's other dependencies have a `react-server` export that would change behaviour.
+**Where:** `package.json` (`preload`), `scripts/preload.ts` (`runPreload(args, deps)`, run only when `process.argv[1]` ends in `preload.ts`), `scripts/preload.test.ts`.
+**Learned:** Check a new script by running it with no URL and with a bad URL: both exit 2 before any API call. `process.loadEnvFile` doesn't override variables already in the shell, so the script loads `.env.local` then `.env` and the shell still wins. A valid URL calls GitHub and Claude, so never use one to "just check" the script.
+
+## next/og fetches fonts and emoji for glyphs its bundled font lacks
+
+**What:** `app/opengraph-image.tsx` keeps its text to plain Latin (ASCII apostrophe, no emoji, no arrows, no ▶) and draws the play mark as an inline SVG. next/og bundles one font (Noto Sans regular, Latin), and for any missing glyph it downloads a font or a Twemoji SVG at render time.
+**Why:** The image is rendered during `next build`, and the build must work offline; a download there fails the build or ships a broken image. The bundled font has one weight, so headings get their weight from `WebkitTextStroke` in the text colour.
+**Where:** `app/opengraph-image.tsx`, `node_modules/next/dist/compiled/@vercel/og/` (`noto-sans-v27-latin-regular.ttf`, `loadDynamicAsset`).
+**Learned:** Check the built image at `.next/server/app/opengraph-image.body` (a PNG) and the home page's `og:image` in `.next/server/app/index.html`. Satori needs `display: flex` on every element with more than one child, and a flex child with long text squeezes its siblings unless they have `flexShrink: 0`.
+
+## The home page has to fit 1600x900 with the example cards
+
+**What:** Below 961 px of viewport height the home hides the "Pull request replays" pill and keeps the headline at `text-7xl` (`xl:[@media(min-height:961px)]:text-8xl`), and the cards section tightens its top margin below 861 px. The cards show no blurb, and the play button sits in the stats row so the chapter-emoji strip never wraps (8 tiles fit a card at `size-7 gap-1.5`).
+**Why:** The hackathon video is shot at 1600x900 and 1920x1080. With the 96 px headline, the pill and taller cards, the cards and the 1-2-3 footer fell below the fold at 1600x900.
+**Where:** `app/page.tsx` (two class changes), `components/home/ExampleReplays.tsx`.
+**Learned:** Height-based arbitrary variants (`[@media(max-height:960px)]:hidden`) work in Tailwind 4 and leave widths alone. Shoot 1280x800, 1600x900 and 1920x1080 after any home change.

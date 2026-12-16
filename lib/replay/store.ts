@@ -55,6 +55,15 @@ export interface ReplayStore {
   unlockPlanning(id: string): Promise<void>;
   /** True while some request holds the planning lock for this id. */
   isPlanning(id: string): Promise<boolean>;
+  /**
+   * Atomically takes one of the review posts (POST /api/reviews) of `now`'s UTC day. False when
+   * `limit` are already taken. Separate from the replay planning slots.
+   */
+  reserveReviewPost(now: Date, limit: number): Promise<boolean>;
+  /** Gives back a review post taken with reserveReviewPost (GitHub refused the review). */
+  releaseReviewPost(now: Date): Promise<void>;
+  /** Review posts taken so far on `now`'s UTC day. */
+  reviewPostsUsed(now: Date): Promise<number>;
 }
 
 /** `YYYY-MM-DD` of the UTC day. The counter resets at UTC midnight. */
@@ -78,6 +87,12 @@ export function createMemoryStore(options: { maxReplays?: number } = {}): Replay
   const replays = new Map<string, Replay>();
   const counter = { day: "", used: 0 };
   const locks = new Set<string>();
+  const reviewPosts = { day: "", used: 0 };
+  const reviewPostsToday = (now: Date) => {
+    const day = utcDay(now);
+    if (reviewPosts.day !== day) Object.assign(reviewPosts, { day, used: 0 });
+    return reviewPosts;
+  };
 
   const today = (now: Date) => {
     const day = utcDay(now);
@@ -124,6 +139,19 @@ export function createMemoryStore(options: { maxReplays?: number } = {}): Replay
     async isPlanning(id) {
       return locks.has(id);
     },
+    async reserveReviewPost(now, limit) {
+      const c = reviewPostsToday(now);
+      if (c.used >= limit) return false;
+      c.used++;
+      return true;
+    },
+    async releaseReviewPost(now) {
+      if (reviewPosts.day !== utcDay(now)) return;
+      reviewPosts.used = Math.max(0, reviewPosts.used - 1);
+    },
+    async reviewPostsUsed(now) {
+      return reviewPosts.day === utcDay(now) ? reviewPosts.used : 0;
+    },
   };
 }
 
@@ -151,6 +179,7 @@ export interface UpstashOptions {
 export const replayKey = (id: string) => `fr:replay:v1:${id}`;
 export const counterKey = (now: Date) => `fr:replays-per-day:${utcDay(now)}`;
 export const lockKey = (id: string) => `fr:planning:${id}`;
+export const reviewPostsKey = (now: Date) => `fr:review-posts-per-day:${utcDay(now)}`;
 
 export function createUpstashStore(options: UpstashOptions): ReplayStore {
   const base = options.url.replace(/\/+$/, "");
@@ -229,6 +258,22 @@ export function createUpstashStore(options: UpstashOptions): ReplayStore {
     },
     async isPlanning(id) {
       return (await command("EXISTS", lockKey(id))) === 1;
+    },
+    // Same INCR-then-undo pattern as reserveDailySlot, on its own key.
+    async reserveReviewPost(now, limit) {
+      const key = reviewPostsKey(now);
+      const [used] = await pipeline(["INCR", key], ["EXPIRE", key, COUNTER_TTL_SECONDS]);
+      if (typeof used === "number" && used <= limit) return true;
+      await command("DECR", key);
+      return false;
+    },
+    async releaseReviewPost(now) {
+      await command("DECR", reviewPostsKey(now));
+    },
+    async reviewPostsUsed(now) {
+      const raw = await command("GET", reviewPostsKey(now));
+      const used = typeof raw === "number" ? raw : Number(raw ?? 0);
+      return Number.isFinite(used) ? Math.max(0, used) : 0;
     },
   };
 }

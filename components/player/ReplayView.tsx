@@ -4,6 +4,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Replay } from "@/lib/replay/schema";
 import { VerdictsProvider, useVerdicts } from "@/lib/player/verdicts";
+import { ToneProvider, chapterTitles, useTone } from "@/lib/player/tone";
+import { usePlayback } from "@/lib/player/playback";
+import { Captions } from "./Captions";
+import { PlayControls } from "./PlayControls";
+import { ToneToggle } from "./ToneToggle";
 import { ChapterCard } from "./ChapterCard";
 import { ChapterRail } from "./ChapterRail";
 import { hunkElementId } from "./DiffViewer";
@@ -33,7 +38,9 @@ function prefersReducedMotion(): boolean {
 export function ReplayView({ replay }: { replay: Replay }) {
   return (
     <VerdictsProvider replayId={replay.id}>
-      <PlayerShell replay={replay} />
+      <ToneProvider>
+        <PlayerShell replay={replay} />
+      </ToneProvider>
     </VerdictsProvider>
   );
 }
@@ -49,6 +56,10 @@ function PlayerShell({ replay }: { replay: Replay }) {
 
   const goTo = useCallback((i: number) => setIndex(Math.max(0, Math.min(last, i))), [last]);
   const step = useCallback((delta: number) => setIndex((i) => Math.max(0, Math.min(last, i + delta))), [last]);
+  // Play mode (▶, mute, speed, captions, Space) and the Serious/Funny tone. Any chapter change
+  // while playing cancels the narration and carries on from the new chapter.
+  const playback = usePlayback({ chapters, index, goTo });
+  const { tone } = useTone();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -115,7 +126,10 @@ function PlayerShell({ replay }: { replay: Replay }) {
 
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
-      <PlayerHeader replay={replay} />
+      <PlayerHeader replay={replay}>
+        <ToneToggle />
+        <PlayControls playback={playback} />
+      </PlayerHeader>
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)_300px] xl:grid-cols-[270px_minmax(0,1fr)_360px] 2xl:grid-cols-[300px_minmax(0,1fr)_440px]">
         <div className="flex min-h-0 flex-col border-line lg:border-r">
           <ChapterRail
@@ -128,16 +142,19 @@ function PlayerShell({ replay }: { replay: Replay }) {
         </div>
 
         <main ref={mainRef} className="flex min-h-0 min-w-0 flex-col">
-          <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
-            <ChapterCard
-              key={chapter.id}
-              replay={replay}
-              chapter={chapter}
-              total={chapters.length}
-              verdict={verdict}
-              flashHunkId={flashHunkId}
-              onJumpToHunk={jumpToHunk}
-            />
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
+              <ChapterCard
+                key={chapter.id}
+                replay={replay}
+                chapter={chapter}
+                total={chapters.length}
+                verdict={verdict}
+                flashHunkId={flashHunkId}
+                onJumpToHunk={jumpToHunk}
+              />
+            </div>
+            <Captions caption={playback.caption} tone={tone} />
           </div>
 
           <div className="sticky bottom-0 flex items-center gap-4 border-t border-line bg-ink/95 px-6 py-3 backdrop-blur">
@@ -163,7 +180,7 @@ function PlayerShell({ replay }: { replay: Replay }) {
               {index + 1} / {chapters.length}
             </span>
             <p role="status" data-testid="chapter-announcer" className="sr-only">
-              Chapter {index + 1} of {chapters.length}: {chapter.title}
+              Chapter {index + 1} of {chapters.length}: {chapterTitles(chapter, tone).main}
             </p>
             <button
               type="button"

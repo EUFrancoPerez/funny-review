@@ -1,6 +1,9 @@
+"use client";
+
 import type { Chapter, Replay } from "@/lib/replay/schema";
 import { chapterNumber, coverageLabel, coveragePercent, pluralize } from "@/lib/player/format";
 import type { Verdict, Verdicts } from "@/lib/player/verdicts";
+import { chapterTitles, useTone } from "@/lib/player/tone";
 import { IntentIcon, RiskBadge, VerdictMark } from "./badges";
 
 function tooltip(chapter: Chapter, verdict: Verdict | undefined): string {
@@ -57,6 +60,7 @@ export function ChapterRail({
   verdicts: Verdicts;
   onSelect: (index: number) => void;
 }) {
+  const { tone } = useTone();
   return (
     <nav aria-label="Chapters" className="flex min-h-0 flex-1 flex-col bg-panel/40">
       <CoverageMeter replay={replay} />
@@ -64,6 +68,7 @@ export function ChapterRail({
         {chapters.map((chapter, i) => {
           const active = i === currentIndex;
           const verdict = verdicts[chapter.id];
+          const titles = chapterTitles(chapter, tone);
           return (
             <li key={chapter.id} data-testid="rail-chapter" data-chapter-id={chapter.id}>
               <button
@@ -93,10 +98,10 @@ export function ChapterRail({
                         chapter.unsorted ? "italic" : ""
                       }`}
                     >
-                      {chapter.title}
+                      {titles.main}
                     </span>
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-dim italic">{chapter.funnyTitle}</span>
+                  <span className="mt-0.5 block truncate text-xs text-dim italic">{titles.alt}</span>
                   <span className="mt-1.5 flex items-center gap-2">
                     <RiskBadge level={chapter.risk.level} />
                     {chapter.unsorted ? (

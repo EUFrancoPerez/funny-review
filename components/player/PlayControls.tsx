@@ -1,0 +1,91 @@
+"use client";
+
+import type { Playback } from "@/lib/player/playback";
+
+const ROUND = "grid h-9 shrink-0 place-items-center rounded-full border text-sm font-bold transition";
+
+/** Little equalizer shown on the Pause button while the narrator talks. */
+function Eq() {
+  return (
+    <span aria-hidden className="flex h-3.5 items-end gap-[2px]">
+      {[0, 1, 2].map((i) => (
+        <span
+          key={i}
+          className="h-full w-[3px] origin-bottom rounded-full bg-current motion-safe:animate-eq motion-reduce:h-2/3"
+          style={{ animationDelay: `${i * 0.18}s` }}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** ▶ Play / ⏸ Pause, mute and 1× / 1.5× speed, as one compact group. */
+export function PlayControls({ playback }: { playback: Playback }) {
+  const { playing, muted, speed, speech } = playback;
+  const noSpeech = speech === "unavailable";
+  const muteLabel = noSpeech ? "Narration voice unavailable" : muted ? "Unmute narration" : "Mute narration";
+
+  return (
+    <div role="group" aria-label="Play mode" className="flex shrink-0 items-center gap-1.5" data-testid="play-controls">
+      <button
+        type="button"
+        onClick={playback.toggle}
+        aria-pressed={playing}
+        aria-keyshortcuts="Space"
+        title={playing ? "Pause (Space)" : "Play the replay with narration (Space)"}
+        className={`inline-flex h-9 min-w-[6.5rem] shrink-0 items-center justify-center gap-2 rounded-full px-4 text-sm font-black tracking-wide transition focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none ${
+          playing
+            ? "bg-chalk text-ink hover:bg-white"
+            : "bg-replay text-white shadow-[0_0_22px_rgb(255_77_109/0.45)] hover:brightness-110"
+        }`}
+      >
+        {playing ? (
+          <>
+            <Eq />
+            Pause
+          </>
+        ) : (
+          <>
+            <span aria-hidden className="text-xs">
+              ▶
+            </span>
+            Play
+          </>
+        )}
+      </button>
+      {/* aria-disabled, not disabled: the tooltip still explains why, and focus isn't dropped. */}
+      <button
+        type="button"
+        onClick={() => !noSpeech && playback.toggleMute()}
+        aria-pressed={noSpeech ? undefined : muted}
+        aria-disabled={noSpeech}
+        aria-label={muteLabel}
+        title={noSpeech ? "This browser can't speak. Play still runs with captions." : muteLabel}
+        data-testid="mute-button"
+        className={`${ROUND} w-9 ${
+          noSpeech
+            ? "cursor-not-allowed border-line text-dim/60"
+            : muted
+              ? "border-warn/50 bg-warn/10 text-warn hover:bg-warn/15"
+              : "border-line text-chalk hover:border-chalk/40 hover:bg-raised"
+        }`}
+      >
+        <span aria-hidden className={noSpeech ? "opacity-50 grayscale" : ""}>
+          {muted ? "🔇" : "🔊"}
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={playback.toggleSpeed}
+        aria-label={`Speed ${speed}×`}
+        title={speed === 1 ? "Switch to 1.5× speed" : "Back to 1× speed"}
+        data-testid="speed-button"
+        className={`${ROUND} w-12 font-mono text-xs ${
+          speed === 1 ? "border-line text-chalk hover:border-chalk/40 hover:bg-raised" : "border-info/50 bg-info/10 text-info"
+        }`}
+      >
+        {speed}×
+      </button>
+    </div>
+  );
+}

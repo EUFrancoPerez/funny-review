@@ -1,12 +1,14 @@
+import type { ReactNode } from "react";
 import type { Replay } from "@/lib/replay/schema";
 import { chaptersLabel, formatCount, pluralize } from "@/lib/player/format";
 import { Logo } from "@/components/Logo";
 import { LineDelta } from "./badges";
 
-export function PlayerHeader({ replay }: { replay: Replay }) {
+/** `children`: player-wide controls (tone, Play mode), shown before the chapter summary. */
+export function PlayerHeader({ replay, children }: { replay: Replay; children?: ReactNode }) {
   const { pr } = replay;
   return (
-    <header className="flex items-center gap-6 border-b border-line bg-ink/90 px-6 py-3 backdrop-blur">
+    <header className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line bg-ink/90 px-6 py-3 backdrop-blur lg:flex-nowrap">
       <Logo className="shrink-0 text-sm" />
       <div className="h-8 w-px shrink-0 bg-line" aria-hidden />
       <div className="min-w-0 flex-1">
@@ -33,6 +35,7 @@ export function PlayerHeader({ replay }: { replay: Replay }) {
           <span>{pluralize(pr.changedFiles, "file")}</span>
         </p>
       </div>
+      {children ? <div className="flex shrink-0 items-center gap-3 max-lg:order-last max-lg:w-full">{children}</div> : null}
       <div className="flex shrink-0 flex-col items-end gap-1">
         <span
           data-testid="chapters-summary"

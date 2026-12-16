@@ -169,3 +169,17 @@ A non-obvious pitfall or trap, learned the hard way.
 **Why:** A `min-w-0` flex child stops the title from widening its flex row, but not from raising the row's min-content, and grid tracks size to min-content contributions.
 **Where:** `components/player/ErrorCard.tsx`, `components/player/LoadingScreen.tsx`, `components/player/DemoModeExamples.tsx`, and the Credits' Starring / Plot twists grid and verdict tiles (`components/credits/Credits.tsx`: with no template below md, the longest nowrap Starring row made the column 421 px, so the roll scrolled sideways at 320 and 390).
 **Learned:** Check any centred card at 320 and 390 px with the longest content it can hold. `py-20` on the error page keeps a card taller than the screen clear of the absolute logo; it doesn't move the card on desktop.
+
+## U+00A0 is not pixel-neutral in Chrome
+
+**What:** The Credits byline formats the time with `formatDuration(elapsed, { nbsp: !wide })`: a no-break space between each number and its unit below lg, plain spaces from lg up (`useWideLayout()`).
+**Why:** At 320 px "29 s" wrapped between "29" and "s". Swapping the plain space for U+00A0 everywhere changed 38–388 pixels of glyph antialiasing in the centred byline at 1280 and 1600 (nothing moved; Blink just shapes and positions the run differently), which broke the rule that lg and up stays pixel-identical to production.
+**Where:** `lib/credits/clock.ts` (`formatDuration`, `nbsp` defaults to on), `components/credits/Credits.tsx`, tests in `lib/credits/credits.test.ts` and `components/credits/Credits.test.tsx`.
+**Learned:** Prove what causes a desktop pixel diff by editing the DOM in the local page and shooting again (putting the plain space back made the screenshot identical to production). Any character swap, even an invisible one, needs a below-lg code path or a desktop pixel check.
+
+## An ellipsis never hides the first letter, and flex shrink touches every shrinkable item
+
+**What:** Below lg a Credits "Starring" row lets only the folder shrink, down to `min-w-[2.5ch]` (its first letter and "…"). The file name is `shrink-0` with `max-w-[calc(100%-2.5ch)]` (`max-w-full` when there is no folder) and `truncate`, so it keeps its full width until it alone overflows, then truncates. The dotted leader's minimum drops to 12 px below lg.
+**Why:** `text-overflow: ellipsis` never hides the first character, so a folder squeezed narrower than "first letter + …" painted a clipped lone "p". Making the name shrinkable as well (`shrink` + `truncate`, even with `shrink-[999]` on the folder) gave it a sub-pixel share of the shrink, and Chrome drew "client.…" for a name that fitted. Before, the name was `shrink-0` with no cap and ran 16 px into the "+34 −4" counts at 320.
+**Where:** `components/credits/Credits.tsx` (the Starring list), test "below lg lets a long path give way folder first…" in `components/credits/Credits.test.tsx`.
+**Learned:** Detect truncation by comparing a hidden clone's natural width with the box, not `scrollWidth > clientWidth`: both round to whole pixels and miss a sub-pixel ellipsis.

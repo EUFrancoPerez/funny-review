@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Credits } from "@/components/credits/Credits";
+import { NextOrFinishButton } from "@/components/credits/NextOrFinishButton";
+import { useReplayClock } from "@/lib/credits/clock";
 import type { Replay } from "@/lib/replay/schema";
 import { VerdictsProvider, useVerdicts } from "@/lib/player/verdicts";
 import { ToneProvider, chapterTitles, useTone } from "@/lib/player/tone";
@@ -55,6 +58,8 @@ function PlayerShell({ replay }: { replay: Replay }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const { verdicts, approve, reject, clear } = useVerdicts();
+  const [rollingCredits, setRollingCredits] = useState(false);
+  useReplayClock(replay.id);
 
   const goTo = useCallback((i: number) => setIndex(Math.max(0, Math.min(last, i))), [last]);
   const step = useCallback((delta: number) => setIndex((i) => Math.max(0, Math.min(last, i + delta))), [last]);
@@ -62,8 +67,9 @@ function PlayerShell({ replay }: { replay: Replay }) {
   // the form and lose the half-typed reason).
   const [rejecting, setRejecting] = useState(false);
   // Play mode (▶, mute, speed, captions, Space) and the Serious/Funny tone. Any chapter change
-  // while playing cancels the narration and carries on from the new chapter.
-  const playback = usePlayback({ chapters, index, goTo, hold: rejecting });
+  // while playing cancels the narration and carries on from the new chapter. The Credits screen
+  // suspends it: no narration or Space toggle behind the credits.
+  const playback = usePlayback({ chapters, index, goTo, hold: rejecting, suspended: rollingCredits });
   const { tone } = useTone();
 
   useEffect(() => {
@@ -126,6 +132,8 @@ function PlayerShell({ replay }: { replay: Replay }) {
       </div>
     );
   }
+
+  if (rollingCredits) return <Credits replay={replay} chapters={chapters} onBack={() => setRollingCredits(false)} />;
 
   const verdict = verdicts[chapter.id];
 
@@ -194,20 +202,19 @@ function PlayerShell({ replay }: { replay: Replay }) {
             <p role="status" data-testid="chapter-announcer" className="sr-only">
               Chapter {index + 1} of {chapters.length}: {chapterTitles(chapter, tone).main}
             </p>
-            <button
-              type="button"
-              onClick={() => index < last && step(1)}
-              aria-disabled={index === last}
-              className="h-10 shrink-0 rounded-xl bg-chalk px-4 text-sm font-bold text-ink transition not-aria-disabled:hover:bg-white aria-disabled:cursor-not-allowed aria-disabled:opacity-30"
-            >
-              Next<span aria-hidden> →</span>
-            </button>
+            <NextOrFinishButton isLast={index === last} onNext={() => step(1)} onFinish={() => setRollingCredits(true)} />
           </div>
         </main>
 
         <div className="flex min-h-0 flex-col border-line lg:border-l">
           <MapSlot replay={replay} chapters={chapters} currentIndex={index} />
-          <VerdictTally chapters={chapters} verdicts={verdicts} currentIndex={index} onSelect={goTo} />
+          <VerdictTally
+            chapters={chapters}
+            verdicts={verdicts}
+            currentIndex={index}
+            onSelect={goTo}
+            onFinish={() => setRollingCredits(true)}
+          />
         </div>
       </div>
     </div>

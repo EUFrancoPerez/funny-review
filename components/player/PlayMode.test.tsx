@@ -403,3 +403,33 @@ describe("Play mode: captions over the card", () => {
     }
   });
 });
+
+describe("Play mode: credits", () => {
+  it("Finish stops Play, and nothing narrates or moves on behind the credits", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ canPost: false, mode: "off", reason: "off" }), { status: 200 })),
+    );
+    const speech = installFakeSpeech();
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(playButton());
+    expect(lastSpoken(speech)!.text).toBe(sentences(1)[0]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Finish and roll the credits" }));
+    expect(screen.getByTestId("credits")).toBeTruthy();
+    expect(speech.current()).toBeUndefined();
+    const spokenCount = speech.spoken.length;
+
+    // Space on the credits doesn't start the hidden player, and time doesn't move it on.
+    press(" ");
+    advance(chapterMs(1) + 60_000);
+    expect(speech.spoken.length).toBe(spokenCount);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to the replay" }));
+    expect(currentChapterId()).toBe("c1");
+    expect(isPlaying()).toBe(false);
+    // Back on the player, Play picks up at the same sentence.
+    fireEvent.click(playButton());
+    expect(lastSpoken(speech)!.text).toBe(sentences(1)[0]);
+  });
+});

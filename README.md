@@ -38,3 +38,21 @@ npm run build
 - `lib/planner/`: the Claude chapter planner: model-facing plan schema, prompt builder, `planWithClaude` and the validator (`buildReplay`) that turns any plan into a valid replay.
 - `lib/replay/createReplay.ts`, `store.ts`, `api.ts`: `POST /api/replays` (`app/api/replays/route.ts`): URL → PR metadata → cache → full read → size cap (lines, files, hunks, prompt bytes) → planning lock → daily cap → Claude → validator → cache.
 - `fixtures/replay-demo.json`: a hand-written replay for building the UI without calling Claude.
+
+## Credits, reviews and Chiron Work Orders (WO5)
+
+After the last chapter (**Finish 🎬**, or the small Finish link under "Your verdicts") the player rolls the **Credits**: verdict summary, "Starring" (the most-touched files), plot twists, the PR's author and the time spent. From there:
+
+- **Copy review markdown**: every chapter with ✅ / ❌ / ⏭, the rejection reasons and the files.
+- **Create Chiron Work Order**: one ready-to-paste message per rejected chapter for Chiron's Plan chat (copy-paste only, nothing is sent to Chiron).
+- **Post review to GitHub**: `REQUEST_CHANGES` if any chapter was rejected, otherwise `COMMENT` (never `APPROVE`), posted server-side as `GITHUB_TOKEN` through `/api/reviews`. The token never reaches the browser.
+
+Posting is off unless you turn it on:
+
+- `REVIEW_POST_REPOS`: comma-separated `owner/repo` list (case-insensitive) where posting is allowed. Empty (the default) turns posting off everywhere, so the public site can't post as your token.
+- `REVIEW_POSTS_PER_DAY`: reviews this server may post per UTC day (default 10, `0` turns posting off). Counted in Upstash Redis when configured, in memory per server instance otherwise, so set up Redis before turning posting on in a serverless deploy.
+
+On an allowlisted repo the server also checks that the token can push there, that the PR's head is still the replayed SHA, and whether the token's account wrote the PR (then a rejection posts as a comment, since GitHub doesn't let you request changes on your own PR). It builds the review body itself from the replay it has; the browser only sends verdict statuses and one-line reasons. Text in the posted review can't mention anyone, reference other issues or carry links, and GitHub reads are reused for a minute so status checks can't use up the token's rate limit.
+
+- `lib/review/`: review markdown, Chiron Work Orders, verdict sanitizing, the posting gates (`post.ts`) and the `/api/reviews` contract (`api.ts`).
+- `components/credits/`: the Credits screen and its copy / post actions.

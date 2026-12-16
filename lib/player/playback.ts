@@ -13,6 +13,8 @@
  * - `hold` (the reject reason form is open) pauses Play, and while it holds, Play never moves to
  *   the next chapter on its own: that would remount the form and throw the half-typed reason away.
  *   A chapter that ends during a hold stops Play; the next Play moves on.
+ * - `suspended` (the Credits screen covers the player) stops Play and leaves Space alone, so the
+ *   hidden player never narrates or moves on behind another screen.
  * - Space toggles play/pause, except where Space already means something: a text field, anything
  *   in a form, or a button-like control reached with the keyboard (Space clicks it instead). After
  *   a mouse click on a button, Space plays/pauses and that button's own Space click is suppressed,
@@ -74,12 +76,15 @@ export function usePlayback({
   index,
   goTo,
   hold = false,
+  suspended = false,
 }: {
   chapters: readonly Chapter[];
   index: number;
   goTo: (index: number) => void;
   /** Don't leave the current chapter on our own (the reader is typing a reject reason). */
   hold?: boolean;
+  /** The player is hidden (the Credits screen): stop, and ignore Space. */
+  suspended?: boolean;
 }): Playback {
   const { tone } = useTone();
   const [synth, setSynth] = useState<SpeechSynthesis | null>(null);
@@ -95,6 +100,7 @@ export function usePlayback({
   /** The chapter ended during a hold: the next Play moves on to the next chapter. */
   const advanceOnPlay = useRef(false);
   const holdRef = useRef(hold);
+  const suspendedRef = useRef(suspended);
   const voices = useRef<SpeechSynthesisVoice[]>([]);
 
   const chapter = chapters[index];
@@ -125,6 +131,12 @@ export function usePlayback({
       s.onvoiceschanged = null;
     };
   }, []);
+
+  // Another screen covers the player: stop (pause keeps the sentence for when it comes back).
+  useEffect(() => {
+    suspendedRef.current = suspended;
+    if (suspended) setPlaying(false);
+  }, [suspended]);
 
   // A new chapter always starts from its first sentence (this runs before the narration effect).
   useEffect(() => {
@@ -194,7 +206,7 @@ export function usePlayback({
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Tab") lastPointerDown = null; // focus moves by keyboard from here on
-      if (!isSpace(e) || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (!isSpace(e) || suspendedRef.current || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (ownsSpaceKey(e.target, lastPointerDown)) return;
       // No page scroll, and no click on a mouse-focused button (Chrome clicks on keydown's default,
       // Firefox on keyup's, so both are cancelled).

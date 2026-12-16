@@ -7,11 +7,14 @@ export function VerdictTally({
   verdicts,
   currentIndex,
   onSelect,
+  onFinish,
 }: {
   chapters: Chapter[];
   verdicts: Verdicts;
   currentIndex: number;
   onSelect: (index: number) => void;
+  /** Rolls the credits early (WO5): a small "Finish" link next to the progress line. */
+  onFinish?: () => void;
 }) {
   const approved = chapters.filter((c) => verdicts[c.id]?.status === "approved").length;
   const rejected = chapters.filter((c) => verdicts[c.id]?.status === "rejected").length;
@@ -48,9 +51,21 @@ export function VerdictTally({
           );
         })}
       </ol>
-      <p className="mt-3 text-xs text-dim">
-        {left === 0 ? "Every chapter has a verdict." : `${approved} ✅ · ${rejected} ❌ · ${left} to go`}
-      </p>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <p className="text-xs text-dim">
+          {left === 0 ? "Every chapter has a verdict." : `${approved} ✅ · ${rejected} ❌ · ${left} to go`}
+        </p>
+        {onFinish ? (
+          <button
+            type="button"
+            onClick={onFinish}
+            aria-label="Finish and roll the credits"
+            className="shrink-0 rounded-md text-xs font-bold text-replay underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-replay focus-visible:outline-none"
+          >
+            Finish 🎬
+          </button>
+        ) : null}
+      </div>
     </section>
   );
 }

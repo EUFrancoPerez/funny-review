@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExampleReplays } from "@/components/home/ExampleReplays";
 import { PrUrlForm } from "@/components/home/PrUrlForm";
 import { Logo } from "@/components/Logo";
 import { EXAMPLE_REPLAY_PATH } from "@/lib/player/paths";
@@ -25,11 +26,11 @@ export default function Home() {
       </header>
 
       <section className="relative mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-6 pb-10 text-center">
-        <p className="mb-7 inline-flex items-center gap-2 rounded-full border border-line bg-panel/70 px-4 py-1.5 text-xs font-bold tracking-widest text-dim uppercase">
+        <p className="mb-7 inline-flex items-center gap-2 rounded-full border border-line bg-panel/70 px-4 py-1.5 text-xs font-bold tracking-widest text-dim uppercase [@media(max-height:960px)]:hidden">
           <span className="size-1.5 rounded-full bg-replay shadow-[0_0_8px_var(--color-replay)]" />
           Pull request replays
         </p>
-        <h1 className="text-6xl leading-[0.95] font-black tracking-tight sm:text-7xl xl:text-8xl">
+        <h1 className="text-6xl leading-[0.95] font-black tracking-tight sm:text-7xl xl:[@media(min-height:961px)]:text-8xl">
           <span className="block">Don’t read the PR.</span>
           <span className="block bg-linear-to-r from-replay via-[#ff7a59] to-warn bg-clip-text pb-2 text-transparent">
             Replay it.
@@ -52,7 +53,7 @@ export default function Home() {
           </p>
         </div>
 
-        {/* WO7: preloaded example replay cards go here (3 replays from static JSON, no API spend). */}
+        <ExampleReplays />
       </section>
 
       <footer className="relative flex flex-wrap items-center justify-center gap-x-10 gap-y-3 px-6 pb-10 text-sm text-dim">

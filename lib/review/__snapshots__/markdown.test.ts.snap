@@ -1,0 +1,26 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`reviewMarkdown > matches the snapshot for the demo verdicts 1`] = `
+"### 🎬 Reviewed with Funny Review: Don't read the PR. Replay it.
+
+**[brewly/brewly-web#482](https://github.com/brewly/brewly-web/pull/482)** · feat: coffee subscriptions with auto-renew, payment retries and receipts · at \`9f3c2a7\`
+
+**2 ✅ approved · 1 ❌ rejected · 3 ⏭ not reviewed** (6 chapters)
+
+- ✅ **1/6 · Add the subscription data model** · approved
+  - Files: \`prisma/schema.prisma\`, \`prisma/migrations/20261201093000_coffee_subscriptions/migration.sql\`, \`lib/subscriptions/types.ts\`
+- ✅ **2/6 · Price the plans and prorate switches** · approved
+  - Files: \`lib/pricing/plans.ts\`, \`lib/pricing/proration.ts\`, \`lib/pricing/proration.test.ts\`
+- ⏭ **3/6 · Renew subscriptions every hour** · not reviewed
+  - Files: \`lib/subscriptions/repository.ts\`, \`jobs/renewSubscriptions.ts\`, \`vercel.json\`
+- ❌ **4/6 · Retry charges when Stripe times out** · rejected
+  - Reason: retries charge the card twice
+  - 💥 Plot twist: A timeout is retried as a brand-new charge with no idempotency key: the card gets charged twice
+  - Files: \`lib/payments/client.ts\`, \`lib/payments/retry.ts\`
+- ⏭ **5/6 · Confirm payments and email receipts** · not reviewed
+  - Files: \`app/api/webhooks/stripe/route.ts\`, \`lib/receipts/sendReceipt.ts\`
+- ⏭ **6/6 · Let customers pick a plan** · not reviewed
+  - Files: \`components/PlanPicker.tsx\`, \`app/subscribe/page.tsx\`, \`public/images/plan-picker-hero.png\`
+
+_Filler not replayed: \`package-lock.json\` (12 lines)._"
+`;

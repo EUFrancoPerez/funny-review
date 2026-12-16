@@ -1,0 +1,29 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`chironWorkOrders > matches the snapshot for one rejected chapter 1`] = `
+"Create a Work Order:
+
+Title: Fix: Retry charges when Stripe times out
+
+Problem:
+A network timeout shouldn't cancel a renewal, so the charge is retried up to three times with backoff. The Stripe client gets a timeout and a typed timeout error.
+A reviewer rejected this chapter of PR #482: "retries charge the card twice"
+
+Requirements:
+- Fix what the reviewer flagged: retries charge the card twice
+- Keep the change inside this chapter's files unless the fix needs more
+- Leave the other 5 chapters of the PR as they are
+
+Acceptance criteria:
+- The issue is fixed: retries charge the card twice
+- A test covers it
+- Other chapters' behavior is unchanged
+
+Context:
+- PR: https://github.com/brewly/brewly-web/pull/482 (agent/coffee-subscriptions → main, head 9f3c2a7)
+- Chapter 4/6: Retry charges when Stripe times out
+- Files touched:
+  - lib/payments/client.ts @@ -1,12 +1,23 @@, @@ -21,15 +32,20 @@
+  - lib/payments/retry.ts @@ -0,0 +1,23 @@
+- Plot twist: A timeout is retried as a brand-new charge with no idempotency key: the card gets charged twice"
+`;

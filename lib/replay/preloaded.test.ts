@@ -10,9 +10,9 @@ const files = readdirSync(DIR).filter((f) => f.endsWith(".json"));
 const read = (file: string): unknown => JSON.parse(readFileSync(join(DIR, file), "utf8"));
 
 describe("data/preloaded/*.json", () => {
-  it("holds the three example replays", () => {
-    expect(files.sort()).toEqual(
-      ["eufrancoperez-funny-review-2.json", "eufrancoperez-funny-review-demo-1.json", "vitejs-vite-22883.json"].sort(),
+  it("holds the three example replays (a newly preloaded file may join them)", () => {
+    expect(files).toEqual(
+      expect.arrayContaining(["eufrancoperez-funny-review-2.json", "eufrancoperez-funny-review-demo-1.json", "vitejs-vite-22883.json"]),
     );
   });
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { isDemoMode, isDeployed } from "./demoMode";
 
 const UPSTASH = { UPSTASH_REDIS_REST_URL: "https://eu1-example.upstash.io", UPSTASH_REDIS_REST_TOKEN: "t0ken" };
@@ -34,14 +34,29 @@ describe("isDemoMode", () => {
     expect(isDemoMode({ VERCEL_ENV: "development" })).toBe(false);
   });
 
-  it("follows FUNNY_REVIEW_DEMO_MODE when it is set: 1 forces it on, 0 forces it off", () => {
+  it("FUNNY_REVIEW_DEMO_MODE=1 or true forces it on anywhere, even with Upstash", () => {
     expect(isDemoMode({ FUNNY_REVIEW_DEMO_MODE: "1" })).toBe(true);
-    expect(isDemoMode({ FUNNY_REVIEW_DEMO_MODE: "1", VERCEL_ENV: "production", ...UPSTASH })).toBe(true);
-    expect(isDemoMode({ FUNNY_REVIEW_DEMO_MODE: "0", VERCEL_ENV: "production" })).toBe(false);
     expect(isDemoMode({ FUNNY_REVIEW_DEMO_MODE: "true" })).toBe(true);
-    expect(isDemoMode({ FUNNY_REVIEW_DEMO_MODE: " FALSE ", VERCEL_ENV: "preview" })).toBe(false);
-    // Anything else means "decide from the deployment".
-    expect(isDemoMode({ FUNNY_REVIEW_DEMO_MODE: "", VERCEL_ENV: "production" })).toBe(true);
-    expect(isDemoMode({ FUNNY_REVIEW_DEMO_MODE: "maybe" })).toBe(false);
+    expect(isDemoMode({ FUNNY_REVIEW_DEMO_MODE: " TRUE ", VERCEL_ENV: "development" })).toBe(true);
+    expect(isDemoMode({ FUNNY_REVIEW_DEMO_MODE: "1", VERCEL_ENV: "production", ...UPSTASH })).toBe(true);
+  });
+
+  it("can't turn it off on a deployed site without Upstash: 0, false and empty leave it to the deployment", () => {
+    for (const value of ["0", "false", " FALSE ", "", "  "]) {
+      expect(isDemoMode({ FUNNY_REVIEW_DEMO_MODE: value, VERCEL_ENV: "production" }), value).toBe(true);
+      expect(isDemoMode({ FUNNY_REVIEW_DEMO_MODE: value, VERCEL_ENV: "preview" }), value).toBe(true);
+      expect(isDemoMode({ FUNNY_REVIEW_DEMO_MODE: value, VERCEL_ENV: "production", ...UPSTASH }), value).toBe(false);
+      expect(isDemoMode({ FUNNY_REVIEW_DEMO_MODE: value }), value).toBe(false);
+    }
+  });
+
+  it("reads any other value as on (the safe side of a typo) and warns once per value", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(isDemoMode({ FUNNY_REVIEW_DEMO_MODE: "yes" })).toBe(true);
+    expect(isDemoMode({ FUNNY_REVIEW_DEMO_MODE: "on", VERCEL_ENV: "production", ...UPSTASH })).toBe(true);
+    expect(isDemoMode({ FUNNY_REVIEW_DEMO_MODE: "yes" })).toBe(true);
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn.mock.calls[0]![0]).toMatch(/FUNNY_REVIEW_DEMO_MODE="yes".*demo mode is on/);
+    warn.mockRestore();
   });
 });

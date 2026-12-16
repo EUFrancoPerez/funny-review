@@ -138,12 +138,13 @@ describe("POST /api/replays: demo mode", () => {
     expect(calls()).toEqual(NO_CALLS);
   });
 
-  it("FUNNY_REVIEW_DEMO_MODE=0 turns it off on a deployed site without Upstash", async () => {
+  it("FUNNY_REVIEW_DEMO_MODE=0 can't turn it off on a deployed site without Upstash", async () => {
     const { deps, calls } = setup();
-    const res = await handleCreateReplay(post(NEW_PR), deps, { env: { ...DEPLOYED, FUNNY_REVIEW_DEMO_MODE: "0" } });
-    expect(res.status).toBe(200);
-    expect(CreateReplayResponseSchema.parse(await res.json()).cached).toBe(false);
-    expect(calls()).toEqual({ github: 2, planner: 1, claude: 1 });
+    for (const value of ["0", "false"]) {
+      const env = { ...DEPLOYED, FUNNY_REVIEW_DEMO_MODE: value };
+      await expectError(await handleCreateReplay(post(NEW_PR), deps, { env }), 503, "demo_mode");
+    }
+    expect(calls()).toEqual(NO_CALLS);
   });
 
   it("locally (no VERCEL_ENV, no Upstash) new replays go through the normal path", async () => {

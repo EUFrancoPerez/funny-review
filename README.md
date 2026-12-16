@@ -8,17 +8,20 @@ Built for the Taller Chiron Challenge (Dec 2026). Spec: [docs/SPEC.md](docs/SPEC
 
 ## Run locally
 
-Needs Node 22.9 or newer and npm.
+Needs Node 22.x (22.9 or newer) and npm.
 
 ```bash
 npm install
-cp .env.example .env.local   # optional, see below
-npm run dev                  # http://localhost:3000
+cp .env.example .env.local    # then set ANTHROPIC_API_KEY (and GITHUB_TOKEN, or log in with `gh`)
+npm run dev                   # http://localhost:3000
+npm run preload -- https://github.com/owner/repo/pull/123   # optional: save a replay as an example
 ```
+
+Without any keys the three example replays still play. For live replays:
 
 - `GITHUB_TOKEN`: a token that can read public repos. If it's empty and you aren't in production, the server uses `gh auth token` from the GitHub CLI. Without either, GitHub allows 60 unauthenticated requests an hour. The token stays on the server.
 - `ANTHROPIC_API_KEY`: needed from WO2 on (the chapter planner). Server-side only.
-- `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (or Vercel's `KV_REST_API_URL` + `KV_REST_API_TOKEN`): optional. The replay cache, the daily counter and the planning lock (one Claude call per head SHA across server instances) use Upstash Redis when set, memory per instance otherwise.
+- `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (or Vercel's `KV_REST_API_URL` + `KV_REST_API_TOKEN`): optional. The replay cache, the daily counter and the planning lock (one Claude call per head SHA across server instances) use Upstash Redis when set, memory per instance otherwise (fine locally; a deployed site without Upstash runs in demo mode instead, see [Environment](#environment)).
 - `REPLAYS_PER_DAY`: new Claude-planned replays per UTC day (default 20). Cached replays don't count.
 
 Checks (all four must pass before a Work Order is handed off):
@@ -61,20 +64,18 @@ Three replays ship with the app as static JSON in `data/preloaded/`. They open i
 | [EUFrancoPerez/funny-review#2](https://github.com/EUFrancoPerez/funny-review/pull/2) | `/r/EUFrancoPerez/funny-review/2` | Dogfooding: the PR that built Funny Review's own chapter planner (WO2). |
 | [vitejs/vite#22883](https://github.com/vitejs/vite/pull/22883) | `/r/vitejs/vite/22883` | A real open-source PR: "feat(bundled-dev): client-side HMR". |
 
-They were made with `npm run preload` (below), through the same ingestion and planner path as any live replay, and contain only public PR data.
-
-## Local run, start to finish
-
-```bash
-npm install
-cp .env.example .env.local    # then set ANTHROPIC_API_KEY (and GITHUB_TOKEN, or log in with `gh`)
-npm run dev                   # http://localhost:3000
-npm run preload -- https://github.com/owner/repo/pull/123   # optional: save a replay as an example
-```
+They were generated through the same ingestion + planner path as any live replay (`POST /api/replays` on a local server, before `npm run preload` existed), and contain only public PR data. Running `npm run preload` on one of them regenerates its file.
 
 ### Preload a replay
 
-`npm run preload -- <pr-url>` replays one PR on your machine with your keys (one Claude call), checks the result against the replay schema and writes `data/preloaded/<owner>-<repo>-<n>.json` (lowercase). A missing or invalid URL, a PR over the size cap or any GitHub or planner error exits non-zero with a message and writes no file. To show a new file in the app, import it in `lib/replay/preloaded.ts` and add it to `EXAMPLES` in `lib/replay/examples.ts`; the tests check that the two agree and that every file in `data/preloaded/` passes the schema.
+`npm run preload -- <pr-url>` replays one PR on your machine with your keys (one Claude call), checks the result against the replay schema and writes `data/preloaded/<owner>-<repo>-<n>.json` (lowercase). A missing or invalid URL, a PR over the size cap or any GitHub or planner error exits non-zero with a message and writes no file. It overwrites an existing file only when that file holds a replay of the same PR.
+
+To show a new file in the app:
+
+1. import it in `PRELOADED_FILES` in `lib/replay/preloaded.ts`;
+2. add the PR to `EXAMPLES` in `lib/replay/examples.ts` (its title must match the replay's).
+
+The tests check every file in `data/preloaded/` against the schema and fail until both steps are done.
 
 The script runs `scripts/preload.ts` with `tsx --conditions=react-server`, because the pipeline imports `server-only`.
 
@@ -86,15 +87,16 @@ The script runs `scripts/preload.ts` with `tsx --conditions=react-server`, becau
 | `GITHUB_TOKEN` | **Required** for live replays | Reads public PRs. With `npm run dev` or `npm run preload` it can stay empty if you are logged in with `gh`; production builds (a deployed site included) have no such fallback. The examples don't need it. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional | Upstash Redis for the shared replay cache, the 20-a-day counter and the planning lock. Vercel's `KV_REST_API_URL` / `KV_REST_API_TOKEN` work too. **Without Upstash, a deployed site runs in demo mode.** |
 | `REPLAYS_PER_DAY` | Optional | New Claude-planned replays per UTC day (default 20). Cached replays and the examples don't count. |
-| `FUNNY_REVIEW_DEMO_MODE` | Optional | `1` forces demo mode, `0` turns it off. Empty: decided from the deployment, as below. |
+| `FUNNY_REVIEW_DEMO_MODE` | Optional | `1` forces demo mode on any host. Empty or `0`: decided from the deployment, as below; nothing turns it off on a deployed site without Upstash. Any other value counts as `1`. |
+| `SITE_URL` | Optional | The public address for share links (`og:image`), read at build time. Empty: Vercel's production domain, else `http://localhost:3000`. Set it on any host other than Vercel. |
 
-**Demo mode.** On a Vercel production or preview deployment (`VERCEL_ENV`) without Upstash, the in-memory counter would run per server instance and cap nothing, so the site plans no new replays: the three examples play, and any other PR gets a friendly "Demo mode: examples only" card with links to them, without a GitHub or Claude call. With Upstash set, new replays work under the shared daily cap. Locally (no `VERCEL_ENV`) the in-memory counter is used and new replays just work.
+**Demo mode.** On a Vercel production or preview deployment (`VERCEL_ENV`) without Upstash, the in-memory counter would run per server instance and cap nothing, so the site plans no new replays: the three examples play, and any other PR gets a friendly "Demo mode: examples only" card with links to them, without a GitHub or Claude call. With Upstash set, new replays work under the shared daily cap. Locally (no `VERCEL_ENV`) the in-memory counter is used and new replays just work. Only Vercel is detected: on another host without Upstash, set `FUNNY_REVIEW_DEMO_MODE=1`.
 
 ## Deploy on Vercel
 
 1. Import the repo in Vercel. It's a stock Next.js 15 app; `engines.node` is `22.x`.
 2. Set `ANTHROPIC_API_KEY` and `GITHUB_TOKEN`, and add an Upstash Redis database for live replays. Leave Upstash out to run the public site in demo mode.
-3. Deploy. `POST /api/replays` asks for `maxDuration = 300` seconds, enough for one planner call on a PR near the size cap (Vercel Hobby allows 300 s with Fluid compute). The share image is `app/opengraph-image.tsx`, and `metadataBase` comes from `VERCEL_PROJECT_PRODUCTION_URL`.
+3. Deploy. `POST /api/replays` asks for `maxDuration = 300` seconds, enough for one planner call on a PR near the size cap (Vercel Hobby allows 300 s with Fluid compute). The share image is `app/opengraph-image.tsx`, and `metadataBase` comes from `SITE_URL`, else `VERCEL_PROJECT_PRODUCTION_URL`.
 
 ## Built with Chiron
 

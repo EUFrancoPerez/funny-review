@@ -8,14 +8,15 @@ import { EXAMPLES, preloadedFileName, preloadedKey, type Example } from "./examp
 import { ReplaySchema, type Replay } from "./schema";
 
 /*
- * Preloaded example replays: real replays made once with `npm run preload` (the normal ingestion +
- * planner path) and committed as static JSON. They play with no GitHub or Anthropic call, don't
+ * Preloaded example replays: real replays made once through the normal ingestion + planner path
+ * (POST /api/replays on a local server; `npm run preload` now does the same) and committed as
+ * static JSON. They play with no GitHub or Anthropic call, don't
  * count toward the daily cap, and work on a server without any keys.
  *
  * Static imports, so the JSON is bundled with the server code (no fs reads at runtime, nothing for
  * Vercel's file tracing to miss). Server-only: the three files weigh ~450 KB.
  *
- * Adding one: `npm run preload -- <pr-url>`, import the file here, add it to EXAMPLES.
+ * Adding one: `npm run preload -- <pr-url>`, import the file in PRELOADED_FILES, add it to EXAMPLES.
  */
 
 /** Every committed preloaded file, by file name. preloaded.test.ts checks this against the folder. */

@@ -14,7 +14,15 @@ import { EXIT, runPreload, type PreloadDeps } from "./preload";
 
 const OUT = path.join("tmp", "preloaded");
 
-function setup(options: { lines?: number; files?: number; reply?: Parameters<typeof fakeAnthropic>[0] } = {}) {
+function setup(
+  options: {
+    lines?: number;
+    files?: number;
+    reply?: Parameters<typeof fakeAnthropic>[0];
+    /** What GitHub says the PR is (owner, repo), whatever the URL said. */
+    pr?: { owner?: string; repo?: string };
+  } = {},
+) {
   const claude = fakeAnthropic(options.reply);
   const ingestion = (ref: PrRef) =>
     makeIngestion(
@@ -24,7 +32,7 @@ function setup(options: { lines?: number; files?: number; reply?: Parameters<typ
         { path: "src/c.test.ts", hunks: [5] },
         ...Array.from({ length: options.files ?? 0 }, (_, i) => ({ path: `src/extra/${i}.ts`, hunks: [1] })),
       ],
-      ref,
+      { ...ref, ...options.pr },
     );
   const head = vi.fn(async (ref: PrRef) => ingestion(ref).pr);
   const ingest = vi.fn(async (ref: PrRef) => ingestion(ref));
@@ -42,6 +50,7 @@ function setup(options: { lines?: number; files?: number; reply?: Parameters<typ
     outDir: OUT,
     env: {},
     writeFile: vi.fn(async (file: string, data: string) => void written.set(file, data)),
+    readFile: vi.fn(async (file: string) => written.get(file)),
     mkdir: vi.fn(async () => {}),
     log: (line) => out.push(line),
     error: (line) => err.push(line),
@@ -122,6 +131,19 @@ describe("runPreload: failures", () => {
     }
   });
 
+  it("exits non-zero when the output folder can't be read", async () => {
+    const { deps, err } = setup();
+    const code = await runPreload(["https://github.com/acme/shop/pull/8"], {
+      ...deps,
+      readFile: async () => {
+        throw new Error("EACCES: permission denied");
+      },
+    });
+    expect(code).toBe(EXIT.failed);
+    expect(err.join("\n")).toMatch(/couldn't check .*EACCES/);
+    expect(deps.writeFile).not.toHaveBeenCalled();
+  });
+
   it("exits non-zero when the file can't be written", async () => {
     const { deps, err } = setup();
     const code = await runPreload(["https://github.com/acme/shop/pull/8"], {
@@ -153,5 +175,59 @@ describe("runPreload: success", () => {
     expect(replay.chapters.length).toBeGreaterThanOrEqual(1);
     expect(written.get(file)!.endsWith("}\n")).toBe(true);
     expect(out.join("\n")).toMatch(/Wrote .*acme-shop-12\.json: \d+ chapters/);
+  });
+});
+
+describe("runPreload: the output file", () => {
+  const replayOf = (data: string | undefined) => (data === undefined ? undefined : ReplaySchema.parse(JSON.parse(data)));
+
+  it("re-preloading the same PR overwrites its file (owner and repo ignore case)", async () => {
+    const { deps, written } = setup();
+    expect(await runPreload(["https://github.com/acme/shop/pull/12"], deps)).toBe(EXIT.ok);
+    const file = path.join(OUT, "acme-shop-12.json");
+    written.set(file, written.get(file)!.replace(/"generatedAt": "[^"]+"/, '"generatedAt": "2020-01-01T00:00:00.000Z"'));
+
+    expect(await runPreload(["https://github.com/ACME/Shop/pull/12"], deps)).toBe(EXIT.ok);
+    expect(deps.writeFile).toHaveBeenCalledTimes(2);
+    expect(replayOf(written.get(file))?.generatedAt).not.toBe("2020-01-01T00:00:00.000Z");
+  });
+
+  it("won't overwrite another PR's replay that has the same <owner>-<repo>-<n> name", async () => {
+    const first = setup();
+    expect(await runPreload(["https://github.com/a-b/c/pull/1"], first.deps)).toBe(EXIT.ok);
+    const file = path.join(OUT, "a-b-c-1.json");
+    const before = first.written.get(file)!;
+
+    const second = setup();
+    const deps = { ...second.deps, readFile: first.deps.readFile, writeFile: first.deps.writeFile };
+    expect(await runPreload(["https://github.com/a/b-c/pull/1"], deps)).toBe(EXIT.failed);
+    expect(second.err.join("\n")).toMatch(/a-b-c-1\.json already holds the replay of a-b\/c#1\. Move or delete it first/);
+    expect(first.written.get(file)).toBe(before);
+    expect(first.deps.writeFile).toHaveBeenCalledTimes(1);
+  });
+
+  it("won't overwrite a file that isn't a replay", async () => {
+    for (const content of ["not json", "{}", '{"pr":{"owner":"acme"}}']) {
+      const { deps, written, err } = setup();
+      const file = path.join(OUT, "acme-shop-12.json");
+      written.set(file, content);
+      expect(await runPreload(["https://github.com/acme/shop/pull/12"], deps)).toBe(EXIT.failed);
+      expect(err.join("\n")).toMatch(/already holds something that isn't a replay/);
+      expect(written.get(file)).toBe(content);
+      expect(deps.writeFile).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each([
+    ["a path separator", { owner: "acme/../../etc" }],
+    ["a backslash", { repo: "..\\..\\shop" }],
+    ["a leading dot", { owner: ".acme" }],
+    ["a space", { repo: "my shop" }],
+  ])("refuses a name with %s from GitHub's answer and writes nothing", async (_, pr) => {
+    const { deps, written, err } = setup({ pr });
+    expect(await runPreload(["https://github.com/acme/shop/pull/12"], deps)).toBe(EXIT.failed);
+    expect(err.join("\n")).toMatch(/isn't a safe file name inside/);
+    expect(written.size).toBe(0);
+    expect(deps.mkdir).not.toHaveBeenCalled();
   });
 });

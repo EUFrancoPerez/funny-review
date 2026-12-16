@@ -11,13 +11,13 @@
  * which throws unless it resolves to its react-server build.
  */
 import { existsSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { parsePrUrl } from "@/lib/github/parsePrUrl";
 import { formatCount, pluralize } from "@/lib/player/format";
 import { ReplayError, createReplay, type CreateReplayDeps } from "@/lib/replay/createReplay";
-import { preloadedFileName } from "@/lib/replay/examples";
+import { preloadedFileName, preloadedKey } from "@/lib/replay/examples";
 import { ReplaySchema, type Replay } from "@/lib/replay/schema";
 import { SingleFlight, createMemoryStore } from "@/lib/replay/store";
 
@@ -38,6 +38,8 @@ export interface PreloadDeps {
   /** Folder to write into. Default: data/preloaded under the current directory. */
   outDir: string;
   writeFile: (file: string, data: string) => Promise<void>;
+  /** A file's text, or undefined when it doesn't exist. */
+  readFile: (file: string) => Promise<string | undefined>;
   mkdir: (dir: string) => Promise<void>;
   env: Readonly<Record<string, string | undefined>>;
   log: (line: string) => void;
@@ -49,11 +51,56 @@ function resolveDeps(overrides: Partial<PreloadDeps>): PreloadDeps {
     pipeline: overrides.pipeline ?? {},
     outDir: overrides.outDir ?? path.resolve(PRELOADED_DIR),
     writeFile: overrides.writeFile ?? ((file, data) => writeFile(file, data, "utf8")),
+    readFile: overrides.readFile ?? readIfExists,
     mkdir: overrides.mkdir ?? (async (dir) => void (await mkdir(dir, { recursive: true }))),
     env: overrides.env ?? process.env,
     log: overrides.log ?? ((line) => console.log(line)),
     error: overrides.error ?? ((line) => console.error(line)),
   };
+}
+
+async function readIfExists(file: string): Promise<string | undefined> {
+  try {
+    return await readFile(file, "utf8");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    throw err;
+  }
+}
+
+/** What preloadedFileName may produce: lowercase GitHub owner/repo characters, a number, `.json`. */
+const SAFE_FILE_NAME = /^[a-z0-9][a-z0-9._-]*\.json$/;
+
+/** The part of an existing file's `pr` that says which PR it replays. */
+const ExistingPrSchema = z.object({ owner: z.string(), repo: z.string(), number: z.number() });
+type Pr = z.infer<typeof ExistingPrSchema>;
+
+/**
+ * Where the replay of `pr` goes, or why it can't go there. The name comes from GitHub's answer, so
+ * it is checked to be a plain file name inside `outDir`. `<owner>-<repo>-<n>` is ambiguous (owner
+ * `a-b` + repo `c` and owner `a` + repo `b-c` share `a-b-c-1.json`), so an existing file is only
+ * overwritten when it holds a replay of the same PR.
+ */
+async function outputFile(pr: Pr, deps: PreloadDeps): Promise<{ file: string } | { error: string }> {
+  const name = preloadedFileName(pr);
+  const dir = path.resolve(deps.outDir);
+  const file = path.join(deps.outDir, name);
+  if (!SAFE_FILE_NAME.test(name) || path.dirname(path.resolve(file)) !== dir) {
+    return { error: `"${name}" isn't a safe file name inside ${deps.outDir}.` };
+  }
+
+  const existing = await deps.readFile(file);
+  if (existing === undefined) return { file };
+  let other: Pr | undefined;
+  try {
+    const parsed = ExistingPrSchema.safeParse((JSON.parse(existing) as { pr?: unknown }).pr);
+    if (parsed.success) other = parsed.data;
+  } catch {
+    // Not JSON: refused below like any other file.
+  }
+  if (other && preloadedKey(other) === preloadedKey(pr)) return { file };
+  const what = other ? `the replay of ${other.owner}/${other.repo}#${other.number}` : "something that isn't a replay";
+  return { error: `${file} already holds ${what}. Move or delete it first.` };
 }
 
 /** Replays one PR and writes it. Resolves to the process exit code; never throws. */
@@ -103,7 +150,19 @@ export async function runPreload(args: readonly string[], overrides: Partial<Pre
     return EXIT.failed;
   }
 
-  const file = path.join(deps.outDir, preloadedFileName(replay.pr));
+  let file: string;
+  try {
+    const target = await outputFile(replay.pr, deps);
+    if ("error" in target) {
+      deps.error(`preload failed: ${target.error}`);
+      return EXIT.failed;
+    }
+    file = target.file;
+  } catch (err) {
+    deps.error(`preload failed: couldn't check ${deps.outDir}: ${err instanceof Error ? err.message : String(err)}`);
+    return EXIT.failed;
+  }
+
   try {
     await deps.mkdir(deps.outDir);
     await deps.writeFile(file, `${JSON.stringify(replay, null, 2)}\n`);

@@ -70,15 +70,31 @@ describe("plot twist outcomes", () => {
 });
 
 describe("formatDuration", () => {
+  /** Reads the expected value with plain spaces; `_` marks a no-break space. */
+  const reads = (ms: number, expected: string) => expect(formatDuration(ms)).toBe(expected.replaceAll("_", " "));
+
   it("reads like '4 min 12 s'", () => {
-    expect(formatDuration(252_000)).toBe("4 min 12 s");
-    expect(formatDuration(252_999)).toBe("4 min 12 s");
-    expect(formatDuration(240_000)).toBe("4 min");
-    expect(formatDuration(45_500)).toBe("45 s");
-    expect(formatDuration(0)).toBe("0 s");
-    expect(formatDuration(3_720_000)).toBe("1 h 2 min");
-    expect(formatDuration(7_200_000)).toBe("2 h");
-    expect(formatDuration(-5)).toBe("0 s");
-    expect(formatDuration(Number.NaN)).toBe("0 s");
+    reads(252_000, "4_min 12_s");
+    reads(252_999, "4_min 12_s");
+    reads(240_000, "4_min");
+    reads(45_500, "45_s");
+    reads(0, "0_s");
+    reads(3_720_000, "1_h 2_min");
+    reads(7_200_000, "2_h");
+    reads(-5, "0_s");
+    reads(Number.NaN, "0_s");
+  });
+
+  it("never lets a line break split a number from its unit, but may break between the parts", () => {
+    // A no-break space (U+00A0) joins "29" and "s"; on a narrow screen "29 s" used to wrap.
+    expect(formatDuration(29_000)).toBe("29 s");
+    expect(formatDuration(29_000)).not.toMatch(/\d /);
+    expect(formatDuration(3_725_000).split(" ")).toEqual(["1 h", "2 min"]);
+  });
+
+  it("joins with plain spaces on request (the desktop roll)", () => {
+    expect(formatDuration(252_000, { nbsp: false })).toBe("4 min 12 s");
+    expect(formatDuration(29_000, { nbsp: false })).toBe("29 s");
+    expect(formatDuration(29_000, { nbsp: true })).toBe("29 s");
   });
 });

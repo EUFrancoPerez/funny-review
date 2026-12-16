@@ -197,6 +197,25 @@ describe("Play mode: keyboard", () => {
     expect(isPlaying()).toBe(true);
   });
 
+  it("after a mouse click on Undo, Space plays rather than approving (Undo hands its focus to Approve)", () => {
+    installFakeSpeech();
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(screen.getByRole("button", { name: "✅ Approve" }));
+    const undo = screen.getByRole("button", { name: "Undo" });
+    fireEvent.pointerDown(undo);
+    fireEvent.click(undo);
+    const approve = screen.getByRole("button", { name: "✅ Approve" });
+    expect(document.activeElement).toBe(approve);
+
+    expect(press(" ", approve)).toBe(false); // ours, not a click on Approve
+    expect(isPlaying()).toBe(true);
+    expect(approve.getAttribute("aria-pressed")).toBe("false");
+
+    // A keyboard user who tabbed there still gets Space on the button.
+    press("Tab", approve);
+    expect(press(" ", approve)).toBe(true);
+  });
+
   it("←/→ and Prev/Next during Play cancel the current utterance and carry on from the new chapter", () => {
     const speech = installFakeSpeech();
     render(<ReplayView replay={replay} />);
@@ -475,6 +494,81 @@ describe("Play mode: captions below lg", () => {
     fireEvent.click(playButton());
     expect(screen.getByTestId("player-bar").contains(captions())).toBe(false);
     expect(captions()!.parentElement!.className).toContain("lg:absolute");
+  });
+
+  it("below lg the bar has its own ▶/⏸, so a reader scrolled past the header can still pause", () => {
+    const speech = installFakeSpeech();
+    screenWidth(false);
+    render(<ReplayView replay={replay} />);
+    const bar = screen.getByTestId("player-bar");
+    const toggle = within(bar).getByRole("button", { name: "Play the replay" });
+    // A 40 px round tap target, icon only.
+    expect(toggle.className.split(" ")).toContain("size-10");
+
+    fireEvent.click(toggle);
+    expect(isPlaying()).toBe(true); // the header's button says Pause too: one Play state
+    expect(spokenTexts(speech)).toEqual([sentences(1)[0]]);
+    expect(within(bar).getByRole("button", { name: "Pause the replay" })).toBe(toggle);
+
+    fireEvent.click(toggle);
+    expect(isPlaying()).toBe(false);
+    expect(captions()).toBeNull();
+    expect(toggle.getAttribute("aria-label")).toBe("Play the replay");
+  });
+
+  it("below lg Play scrolls a chapter title sitting just above the bar clear of the captions", () => {
+    installFakeSpeech();
+    screenWidth(false);
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(41);
+    const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    try {
+      render(<ReplayView replay={replay} />);
+      // The first view at 320x640: the title at y 420-500, the bar's top at 535.
+      const title = vi.spyOn(screen.getByRole("heading", { level: 2 }), "getBoundingClientRect");
+      title.mockReturnValue(new DOMRect(64, 420, 232, 80));
+      vi.spyOn(screen.getByTestId("player-bar"), "getBoundingClientRect").mockReturnValue(new DOMRect(0, 535, 320, 105));
+
+      fireEvent.click(playButton());
+      // Clear of the tallest phone caption (120 px over the bar, not just this 41 px one), 8 px gap.
+      expect(scrollBy).toHaveBeenCalledTimes(1);
+      expect(scrollBy).toHaveBeenCalledWith({ top: 500 + 8 - (535 - 120), behavior: "smooth" });
+
+      // A title that is already clear (or scrolled off the top) stays put.
+      fireEvent.click(pauseButton());
+      title.mockReturnValue(new DOMRect(64, 300, 232, 80));
+      fireEvent.click(playButton());
+      fireEvent.click(pauseButton());
+      title.mockReturnValue(new DOMRect(64, -40, 232, 80));
+      fireEvent.click(playButton());
+      expect(scrollBy).toHaveBeenCalledTimes(1);
+    } finally {
+      height.mockRestore();
+      scrollBy.mockRestore();
+    }
+  });
+
+  it("from lg up Play never scrolls the page for the captions", () => {
+    installFakeSpeech();
+    screenWidth(true);
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(41);
+    const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    try {
+      render(<ReplayView replay={replay} />);
+      vi.spyOn(screen.getByRole("heading", { level: 2 }), "getBoundingClientRect").mockReturnValue(new DOMRect(64, 420, 232, 80));
+      vi.spyOn(screen.getByTestId("player-bar"), "getBoundingClientRect").mockReturnValue(new DOMRect(0, 535, 320, 105));
+      fireEvent.click(playButton());
+      expect(scrollBy).not.toHaveBeenCalled();
+    } finally {
+      height.mockRestore();
+      scrollBy.mockRestore();
+    }
+  });
+
+  it("from lg up the bar has no ▶/⏸ of its own (the header's stays in view)", () => {
+    installFakeSpeech();
+    screenWidth(true);
+    render(<ReplayView replay={replay} />);
+    expect(screen.queryByTestId("bar-play-toggle")).toBeNull();
   });
 });
 

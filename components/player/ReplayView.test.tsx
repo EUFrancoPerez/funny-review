@@ -518,6 +518,8 @@ describe("ReplayView: verdicts", () => {
 
     expect(screen.getByTestId("chapter-verdict").textContent).toContain("❌");
     expect(screen.getByTestId("reject-reason").textContent).toBe("Retries charge the card twice");
+    // Below lg a long URL in the note wraps inside the banner.
+    expect(screen.getByTestId("reject-reason").className).toContain("max-lg:[overflow-wrap:anywhere]");
     // Focus goes back to the Reject button, not <body>.
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "✕ Rejected" }));
     const railItem = screen.getAllByTestId("rail-chapter")[3]!;
@@ -543,6 +545,21 @@ describe("ReplayView: verdicts", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(screen.queryByTestId("chapter-verdict")).toBeNull();
+  });
+
+  it("Undo hands focus to Approve, since the Undo button itself goes away", () => {
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(screen.getByRole("button", { name: "❌ Reject" }));
+    fireEvent.change(screen.getByLabelText(/why reject this chapter/i), { target: { value: "Missing index" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reject chapter" }));
+
+    const undo = screen.getByRole("button", { name: "Undo" });
+    undo.focus();
+    fireEvent.click(undo);
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(screen.queryByTestId("chapter-verdict")).toBeNull();
+    // Not <body>: keyboard and screen reader users stay in the verdict controls.
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "✅ Approve" }));
   });
 
   it("Cancel closes the reason field without a verdict", () => {

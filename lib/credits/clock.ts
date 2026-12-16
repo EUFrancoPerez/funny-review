@@ -52,13 +52,19 @@ export function useReplayClock(replayId: string): void {
   }, [replayId]);
 }
 
-/** `252_000` → `"4 min 12 s"`, `45_000` → `"45 s"`, `3_720_000` → `"1 h 2 min"`. Whole seconds, rounded down. */
-export function formatDuration(ms: number): string {
+/**
+ * `252_000` → `"4 min 12 s"`, `45_000` → `"45 s"`, `3_720_000` → `"1 h 2 min"`. Whole seconds,
+ * rounded down. Each number and its unit are joined by a no-break space (U+00A0), so a narrow line
+ * never strands the unit ("29" / "s"); the parts are separated by plain spaces, so a line can still
+ * break between "4 min" and "12 s". `nbsp: false` joins them with plain spaces instead.
+ */
+export function formatDuration(ms: number, { nbsp = true }: { nbsp?: boolean } = {}): string {
+  const unit = (n: number, u: string) => `${n}${nbsp ? "\u00a0" : " "}${u}`;
   const total = Math.max(0, Math.floor((Number.isFinite(ms) ? ms : 0) / 1000));
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
-  if (h > 0) return m > 0 ? `${h} h ${m} min` : `${h} h`;
-  if (m > 0) return s > 0 ? `${m} min ${s} s` : `${m} min`;
-  return `${s} s`;
+  if (h > 0) return m > 0 ? `${unit(h, "h")} ${unit(m, "min")}` : unit(h, "h");
+  if (m > 0) return s > 0 ? `${unit(m, "min")} ${unit(s, "s")}` : unit(m, "min");
+  return unit(s, "s");
 }

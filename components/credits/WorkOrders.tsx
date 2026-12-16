@@ -69,11 +69,12 @@ export function WorkOrders({ replay, verdicts }: { replay: Replay; verdicts: Ver
             <span aria-hidden>🏹</span>
             {many ? `Copy all ${workOrders.length} Work Orders` : "Copy Chiron Work Order"}
           </CopyButton>
+          {/* Below lg a long URL or path may break anywhere, so the preview never scrolls sideways. */}
           <pre
             data-testid="work-order-preview"
             tabIndex={0}
             aria-label={`Work Order for chapter ${workOrders[0]!.order}`}
-            className="mt-3 max-h-48 overflow-auto rounded-xl border border-line bg-ink/80 px-3 py-2.5 font-mono text-xs leading-relaxed whitespace-pre-wrap text-chalk/80 focus-visible:ring-2 focus-visible:ring-info/60 focus-visible:outline-none"
+            className="mt-3 max-h-48 overflow-auto rounded-xl border border-line bg-ink/80 px-3 py-2.5 font-mono text-xs leading-relaxed whitespace-pre-wrap text-chalk/80 max-lg:[overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-info/60 focus-visible:outline-none"
           >
             {workOrders[0]!.text}
           </pre>

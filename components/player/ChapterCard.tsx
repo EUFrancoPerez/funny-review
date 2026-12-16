@@ -66,7 +66,8 @@ function VerdictBanner({ verdict }: { verdict: Verdict | undefined }) {
       <span aria-hidden>❌</span>
       <p className="min-w-0">
         <span className="font-bold text-replay">Rejected: </span>
-        <span data-testid="reject-reason" className="text-chalk">
+        {/* Below lg a long URL in the note wraps instead of running out of the box (lg and up as before). */}
+        <span data-testid="reject-reason" className="text-chalk max-lg:[overflow-wrap:anywhere]">
           {verdict.reason}
         </span>
       </p>

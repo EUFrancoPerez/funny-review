@@ -9,7 +9,8 @@ export const REASON_MAX_LENGTH = 200;
  * Approve / Reject for one chapter. Rejecting opens a one-line reason field; the confirm button
  * stays disabled until the trimmed reason is non-empty. Mount it with `key={chapter.id}` so a
  * half-typed reason doesn't follow the reader to the next chapter. Closing the field puts focus
- * back on the Reject button, so keyboard users don't land on <body>. `onEditingChange` reports
+ * back on the Reject button, and Undo (which unmounts itself) hands focus to Approve, so keyboard
+ * and screen reader users don't land on <body>. `onEditingChange` reports
  * when the field opens and closes (or unmounts while open), so Play can pause meanwhile; pass a
  * stable function. Below sm the player gives it a row of its own, so the controls stretch to fill it.
  */
@@ -29,6 +30,7 @@ export function VerdictBar({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const canConfirm = draft.trim().length > 0;
+  const approveRef = useRef<HTMLButtonElement>(null);
   const rejectRef = useRef<HTMLButtonElement>(null);
   const refocusReject = useRef(false);
 
@@ -52,6 +54,12 @@ export function VerdictBar({
   const startReject = () => {
     setDraft(verdict?.status === "rejected" ? (verdict.reason ?? "") : "");
     setEditing(true);
+  };
+
+  // Undo disappears once the verdict is cleared: move focus first, to the first verdict control.
+  const undo = () => {
+    approveRef.current?.focus({ preventScroll: true });
+    onClear();
   };
 
   const confirm = (e: FormEvent) => {
@@ -105,6 +113,7 @@ export function VerdictBar({
   return (
     <div className="flex items-center gap-2 max-sm:w-full" role="group" aria-label="Verdict">
       <button
+        ref={approveRef}
         type="button"
         onClick={onApprove}
         aria-pressed={approved}
@@ -131,7 +140,7 @@ export function VerdictBar({
         {rejected ? "✕ Rejected" : "❌ Reject"}
       </button>
       {verdict ? (
-        <button type="button" onClick={onClear} className="h-10 rounded-xl px-3 text-sm text-dim hover:text-chalk max-sm:shrink-0">
+        <button type="button" onClick={undo} className="h-10 rounded-xl px-3 text-sm text-dim hover:text-chalk max-sm:shrink-0">
           Undo
         </button>
       ) : null}

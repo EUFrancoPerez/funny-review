@@ -83,6 +83,8 @@ describe("Credits: the roll", () => {
     expect(rejected).toHaveLength(1);
     expect(rejected[0]!.textContent).toContain("Retry charges when Stripe times out");
     expect(within(rejected[0]!).getByTestId("rejected-reason").textContent).toBe("“retries charge the card twice”");
+    // Below lg a long URL in the note wraps instead of running off the card at 320.
+    expect(within(rejected[0]!).getByTestId("rejected-reason").className).toContain("max-lg:[overflow-wrap:anywhere]");
   });
 
   it("counts chapters without a verdict as not reviewed", async () => {
@@ -117,6 +119,34 @@ describe("Credits: the roll", () => {
     // One line right under the title, so it's on screen without scrolling.
     expect(screen.getByTestId("credits-byline").textContent).toBe("Directed by @brew-agent[bot] · 4 min 12 s in the replay");
     expect(screen.getByTestId("credits-pr-title").nextElementSibling).toBe(screen.getByTestId("credits-byline"));
+  });
+
+  it("below lg glues each number to its unit, so a wrapping byline can't strand the 's'", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    sessionStorage.setItem(replayClockKey(replay.id), String(Date.now() - 252_000));
+    await renderCredits();
+    expect(screen.getByTestId("credits-time").textContent).toBe("4 min 12 s");
+  });
+
+  it("below lg lets a long path give way folder first, then truncate its file name, never the counts", async () => {
+    await renderCredits();
+    const row = screen.getAllByTestId("starring-file")[0]!;
+    const dir = within(row).getByTestId("starring-dir");
+    const name = within(row).getByTestId("starring-name");
+    expect(dir.textContent).toBe("lib/payments/");
+    // Only the folder shrinks, and never below its first letter and "…" (no clipped lone letter).
+    expect(dir.className).toContain("max-lg:min-w-[2.5ch]");
+    // The name keeps its width (no stray ellipsis on a name that fits) until it alone overflows
+    // what the folder leaves: then it truncates instead of running into the counts.
+    expect(name.className.split(" ")).toEqual(expect.arrayContaining(["shrink-0", "max-lg:truncate", "max-lg:max-w-[calc(100%-2.5ch)]"]));
+    // Below sm the dotted leader gives way first, so a name within 12 px of fitting shows whole.
+    const leader = name.parentElement!.nextElementSibling!;
+    expect(leader.className.split(" ")).toEqual(expect.arrayContaining(["max-lg:min-w-3", "max-sm:min-w-0"]));
   });
 
   it("says what happened to each plot twist, and warns when one slipped through", async () => {

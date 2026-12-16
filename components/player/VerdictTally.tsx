@@ -37,7 +37,7 @@ export function VerdictTally({
                 type="button"
                 onClick={() => onSelect(i)}
                 aria-label={`Chapter ${c.order}: ${v ?? "no verdict yet"}`}
-                className={`grid size-9 place-items-center rounded-lg border font-mono text-xs font-bold transition ${
+                className={`grid size-9 place-items-center rounded-lg border font-mono text-xs font-bold transition max-lg:size-10 ${
                   v === "approved"
                     ? "border-ok/60 bg-ok/20 text-ok"
                     : v === "rejected"
@@ -60,7 +60,7 @@ export function VerdictTally({
             type="button"
             onClick={onFinish}
             aria-label="Finish and roll the credits"
-            className="shrink-0 rounded-md text-xs font-bold text-replay underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-replay focus-visible:outline-none"
+            className="shrink-0 rounded-md text-xs font-bold text-replay underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-replay focus-visible:outline-none max-lg:-my-3 max-lg:py-3"
           >
             Finish 🎬
           </button>

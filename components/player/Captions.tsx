@@ -11,8 +11,11 @@ import type { Tone } from "@/lib/player/tone";
  * - The box itself isn't a live region (the narrator already speaks it). When there's no voice
  *   (`announce`: muted, or no speechSynthesis), the sentence being read is mirrored into a hidden
  *   polite live region instead, so screen reader users still follow along.
- * - Below lg it sticks just above the player's bottom bar (two rows tall below sm). Phones show
- *   only the sentence being read, so the box stays short enough to leave the card readable.
+ * - From lg up it sits over the card's end, just above the bottom bar. Below lg (`overBar`) the
+ *   player renders it inside its sticky bottom bar, anchored to the bar's top edge, so it rides
+ *   along with the bar however far the page is scrolled (a sticky box couldn't rise above its own
+ *   container, under the header and the rail). Phones show only the sentence being read, so the
+ *   box stays short enough to leave the card readable.
  * - The box lets clicks and the wheel through to the card under it, and reports its height
  *   (`onHeight`, 0 when hidden) so the card can pad its end clear of it.
  */
@@ -21,11 +24,14 @@ export function Captions({
   tone,
   announce = false,
   onHeight,
+  overBar = false,
 }: {
   caption: Caption | null;
   tone: Tone;
   announce?: boolean;
   onHeight?: (px: number) => void;
+  /** Rendered inside the bottom bar (below lg): float just above it. */
+  overBar?: boolean;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const shown = caption !== null;
@@ -56,7 +62,9 @@ export function Captions({
       {caption ? (
         <div
           ref={boxRef}
-          className="pointer-events-none sticky bottom-20 z-20 flex justify-center px-4 pb-4 max-sm:bottom-30 lg:absolute lg:inset-x-0 lg:bottom-0 lg:px-8 lg:pb-5"
+          className={`pointer-events-none z-20 flex justify-center px-4 pb-4 ${
+            overBar ? "absolute inset-x-0 bottom-full" : "sticky bottom-20 max-sm:bottom-30 lg:absolute lg:inset-x-0 lg:bottom-0 lg:px-8 lg:pb-5"
+          }`}
         >
           <div
             key={`${caption.chapterId}:${tone}`}

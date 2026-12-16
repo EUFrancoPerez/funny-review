@@ -78,7 +78,7 @@ export function VerdictBar({
           }}
           placeholder="One line: what's wrong?"
           autoComplete="off"
-          className="h-10 min-w-0 flex-1 rounded-xl border border-replay/50 bg-ink px-4 text-sm text-chalk placeholder:text-dim/70 focus:border-replay focus:ring-2 focus:ring-replay/30 focus:outline-none"
+          className="h-10 min-w-0 flex-1 rounded-xl border border-replay/50 bg-ink px-4 text-sm text-chalk placeholder:text-dim/70 focus:border-replay focus:ring-2 focus:ring-replay/30 focus:outline-none max-sm:text-base"
         />
         <button
           type="submit"

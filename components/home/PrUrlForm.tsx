@@ -59,7 +59,7 @@ export function PrUrlForm() {
           placeholder="https://github.com/owner/repo/pull/123"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "pr-url-error" : undefined}
-          className="h-12 min-w-0 flex-1 bg-transparent font-mono text-[15px] text-chalk placeholder:text-dim/60 focus:outline-none"
+          className="h-12 min-w-0 flex-1 bg-transparent font-mono text-[15px] text-chalk placeholder:text-dim/60 focus:outline-none max-sm:text-base"
         />
         <button
           type="submit"

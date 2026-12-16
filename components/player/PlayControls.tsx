@@ -2,7 +2,8 @@
 
 import type { Playback } from "@/lib/player/playback";
 
-const ROUND = "grid h-9 shrink-0 place-items-center rounded-full border text-sm font-bold transition";
+/** Below lg the header controls are the main touch targets: 40 px tall. */
+const ROUND = "grid h-9 shrink-0 place-items-center rounded-full border text-sm font-bold transition max-lg:h-10";
 
 /** Little equalizer shown on the Pause button while the narrator talks. */
 function Eq() {
@@ -35,7 +36,7 @@ export function PlayControls({ playback }: { playback: Playback }) {
         onClick={playback.toggle}
         aria-keyshortcuts="Space"
         title={playing ? "Pause (Space)" : "Play the replay with narration (Space)"}
-        className={`inline-flex h-9 min-w-[6.5rem] shrink-0 items-center max-sm:min-w-[5.5rem] justify-center gap-2 rounded-full px-4 text-sm font-black tracking-wide transition focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none ${
+        className={`inline-flex h-9 min-w-[6.5rem] shrink-0 items-center max-lg:h-10 max-sm:min-w-[5.5rem] justify-center gap-2 rounded-full px-4 text-sm font-black tracking-wide transition focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none ${
           playing
             ? "bg-chalk text-ink hover:bg-white"
             : "bg-replay text-white shadow-[0_0_22px_rgb(255_77_109/0.45)] hover:brightness-110"
@@ -64,7 +65,7 @@ export function PlayControls({ playback }: { playback: Playback }) {
         aria-label={noSpeech ? "Narration voice unavailable" : "Mute narration"}
         title={noSpeech ? "This browser can't speak. Play still runs with captions." : muted ? "Unmute narration" : "Mute narration"}
         data-testid="mute-button"
-        className={`${ROUND} w-9 ${
+        className={`${ROUND} w-9 max-lg:w-10 ${
           noSpeech
             ? "cursor-not-allowed border-line text-dim/60"
             : muted

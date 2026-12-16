@@ -299,10 +299,37 @@ describe("ReplayView: small screens", () => {
     expect(map.getAttribute("data-inline")).toBe("true");
     expect(map.compareDocumentPosition(screen.getByTestId("diff-viewer")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-    // It stays there, one map, from chapter to chapter.
+    // It stays there, one map, from chapter to chapter: the same element, so the map's lights
+    // and pan glide to the next chapter instead of remounting blank and fading in again.
+    const intro = screen.getByTestId("chapter-why");
     fireEvent.click(nextButton());
+    expect(currentChapterId()).toBe("c2");
     expect(screen.getAllByTestId("map-slot")).toHaveLength(1);
-    expect(card().contains(screen.getByTestId("map-slot"))).toBe(true);
+    expect(screen.getByTestId("map-slot")).toBe(map);
+    expect(card().contains(map)).toBe(true);
+    // The chapter's own parts are new (they rise in fresh).
+    expect(screen.getByTestId("chapter-why")).not.toBe(intro);
+  });
+
+  it("runs the inline map top → bottom, even in a wide band above sm", () => {
+    screenWidth(false);
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ width: 704, height: 440, top: 0, left: 0, right: 704, bottom: 440, x: 0, y: 0 } as DOMRect);
+    try {
+      render(<ReplayView replay={replay} />);
+      expect(screen.getByTestId("code-map-canvas").getAttribute("data-flow")).toBe("down");
+    } finally {
+      rect.mockRestore();
+    }
   });
 
   it("keeps the map in the right-hand column from lg up, and without matchMedia", () => {

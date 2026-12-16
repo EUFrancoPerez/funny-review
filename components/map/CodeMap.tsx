@@ -38,8 +38,19 @@ function Legend() {
  * the map is too big to read whole. The drawing (CodeMapFlow) only renders in the browser, after
  * the panel is measured, so SSR and hydration match; screen readers get the sr-only summary, and
  * the drawing is `inert` so its xyflow attribution link can't take keyboard focus either.
+ * `flow` pins the direction instead of picking it from the panel's shape.
  */
-export function CodeMap({ replay, chapters, currentIndex }: { replay: Replay; chapters: Chapter[]; currentIndex: number }) {
+export function CodeMap({
+  replay,
+  chapters,
+  currentIndex,
+  flow: pinnedFlow,
+}: {
+  replay: Replay;
+  chapters: Chapter[];
+  currentIndex: number;
+  flow?: MapFlow;
+}) {
   const wrap = useRef<HTMLDivElement>(null);
   const [flow, setFlow] = useState<MapFlow | null>(null);
   const [fitted, setFitted] = useState(false);
@@ -50,13 +61,13 @@ export function CodeMap({ replay, chapters, currentIndex }: { replay: Replay; ch
     if (!el || typeof ResizeObserver === "undefined") return;
     const measure = () => {
       const { width, height } = el.getBoundingClientRect();
-      setFlow(flowFor(width, height));
+      setFlow(pinnedFlow ?? flowFor(width, height));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [pinnedFlow]);
 
   const lighting = useMemo(() => chapterLighting(chapters, currentIndex), [chapters, currentIndex]);
   const onFit = useCallback(() => setFitted(true), []);
@@ -92,6 +103,7 @@ export function CodeMap({ replay, chapters, currentIndex }: { replay: Replay; ch
         aria-hidden
         inert
         data-testid="code-map-canvas"
+        data-flow={flow ?? undefined}
         className={`relative min-h-0 flex-1 transition-opacity duration-500 ${fitted ? "opacity-100" : "opacity-0"}`}
       >
         {flow ? (

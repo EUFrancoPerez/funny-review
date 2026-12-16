@@ -43,7 +43,7 @@ export function DemoModeExamples() {
           href={`${SOURCE_REPO_URL}#run-locally`}
           target="_blank"
           rel="noreferrer"
-          className="font-semibold text-chalk underline decoration-replay decoration-2 underline-offset-4 transition hover:text-replay"
+          className="font-semibold text-chalk underline decoration-replay decoration-2 underline-offset-4 transition hover:text-replay max-lg:py-3"
         >
           Run it locally
         </a>

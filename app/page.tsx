@@ -46,7 +46,7 @@ export default function Home() {
             No PR handy?{" "}
             <Link
               href={EXAMPLE_REPLAY_PATH}
-              className="font-semibold text-chalk underline decoration-replay decoration-2 underline-offset-4 transition hover:text-replay"
+              className="font-semibold text-chalk underline decoration-replay decoration-2 underline-offset-4 transition hover:text-replay max-lg:py-3"
             >
               See an example
             </Link>

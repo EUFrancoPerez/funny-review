@@ -24,7 +24,7 @@ export function LoadingScreen({ label }: { label: string }) {
   }, []);
 
   return (
-    <main className="relative grid min-h-dvh place-items-center overflow-hidden px-6">
+    <main className="relative grid min-h-dvh grid-cols-1 place-items-center overflow-hidden px-6">
       <div
         aria-hidden
         className="pointer-events-none absolute top-1/2 left-1/2 size-[42rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-replay/10 blur-3xl"
@@ -44,7 +44,7 @@ export function LoadingScreen({ label }: { label: string }) {
             reader would read a new line every two seconds for as long as the planner runs. */}
         <div role="status" className="flex flex-col items-center">
           <p className="mt-8 text-xs font-bold tracking-[0.3em] text-dim uppercase">Planning your replay</p>
-          <p className="mt-2 font-mono text-sm text-chalk/70">{label}</p>
+          <p className="mt-2 font-mono text-sm wrap-anywhere text-chalk/70">{label}</p>
         </div>
         <p
           key={line}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment, type ReactNode } from "react";
 import type { Chapter, Replay } from "@/lib/replay/schema";
 import { chapterIcon, plotTwistLabel } from "@/lib/player/format";
 import type { Verdict } from "@/lib/player/verdicts";
@@ -32,9 +33,12 @@ function PlotTwist({ replay, chapter, onJump }: { replay: Replay; chapter: Chapt
         <button
           type="button"
           onClick={() => onJump(hunk.id)}
-          className="mt-3 inline-flex items-center gap-2 rounded-full bg-replay px-4 py-1.5 text-sm font-bold text-white transition hover:brightness-110 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+          className="mt-3 inline-flex items-center gap-2 rounded-full bg-replay px-4 py-1.5 text-sm font-bold text-white transition hover:brightness-110 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none max-lg:min-h-10 max-lg:max-w-full"
         >
-          Show me the hunk <span className="font-mono text-xs font-normal opacity-80">{hunk.file}</span>
+          {/* Below lg the file path gives way (truncates) before the label wraps. lg and up keeps
+              the original layout. */}
+          <span className="max-lg:shrink-0 max-lg:whitespace-nowrap">Show me the hunk</span>{" "}
+          <span className="font-mono text-xs font-normal opacity-80 max-lg:min-w-0 max-lg:truncate">{hunk.file}</span>
           <span aria-hidden>↓</span>
         </button>
       ) : null}
@@ -77,6 +81,7 @@ export function ChapterCard({
   verdict,
   flashHunkId,
   onJumpToHunk,
+  beforeDiff,
 }: {
   replay: Replay;
   chapter: Chapter;
@@ -84,6 +89,8 @@ export function ChapterCard({
   verdict: Verdict | undefined;
   flashHunkId: string | null;
   onJumpToHunk: (hunkId: string) => void;
+  /** Shown between the chapter's intro and its diff (the code map, below lg). It stays mounted from chapter to chapter. */
+  beforeDiff?: ReactNode;
 }) {
   const icon = chapterIcon(chapter);
   const { tone } = useTone();
@@ -93,52 +100,59 @@ export function ChapterCard({
       data-testid="chapter-card"
       data-chapter-id={chapter.id}
       aria-labelledby={`chapter-title-${chapter.id}`}
-      className="mx-auto max-w-5xl space-y-5 px-8 pt-7 pb-10 motion-safe:animate-rise"
+      className="mx-auto max-w-5xl space-y-5 px-4 pt-5 pb-10 sm:px-8 sm:pt-7"
     >
-      <header className="space-y-3">
-        <div className="flex items-center gap-3 text-xs font-bold tracking-widest text-dim uppercase">
-          <span className="text-replay">
-            Chapter {chapter.order} of {total}
-          </span>
-          <span aria-hidden>·</span>
-          <span className="inline-flex items-center gap-1.5">
-            <IntentIcon chapter={chapter} /> {icon.label}
-          </span>
-          <span className="flex-1" />
-          <RiskBadge level={chapter.risk.level} size="md" />
-        </div>
-        <div className="flex items-start gap-4">
-          <span
-            aria-hidden
-            className={`grid size-14 shrink-0 place-items-center rounded-2xl border text-3xl ${
-              chapter.unsorted ? "border-dashed border-warn/50 bg-warn/5" : "border-line bg-raised"
-            }`}
-          >
-            {icon.emoji}
-          </span>
-          <div className="min-w-0">
-            <h2 id={`chapter-title-${chapter.id}`} className="text-3xl leading-tight font-black tracking-tight text-balance">
-              {titles.main}
-            </h2>
-            <p data-testid="chapter-alt-title" className="mt-1 text-lg font-semibold text-replay/90 italic">
-              {tone === "funny" ? titles.alt : `“${titles.alt}”`}
-            </p>
+      {/* The intro and the diff are keyed by chapter, so each chapter rises in fresh, while
+          `beforeDiff` keeps its place (the map's lights and pan glide instead of starting over). */}
+      <div key={`intro-${chapter.id}`} className="space-y-5 motion-safe:animate-rise">
+        <header className="space-y-3">
+          <div className="flex items-center gap-3 text-xs font-bold tracking-widest text-dim uppercase max-sm:flex-wrap max-sm:gap-y-2">
+            <span className="text-replay max-sm:whitespace-nowrap">
+              Chapter {chapter.order} of {total}
+            </span>
+            <span aria-hidden>·</span>
+            <span className="inline-flex items-center gap-1.5">
+              <IntentIcon chapter={chapter} /> {icon.label}
+            </span>
+            <span className="flex-1" />
+            <RiskBadge level={chapter.risk.level} size="md" />
           </div>
-        </div>
-        {chapter.unsorted ? (
-          <p className="rounded-lg border border-dashed border-warn/40 bg-warn/5 px-3 py-2 text-sm text-warn">
-            The planner didn&apos;t place these hunks, so they&apos;re collected here. Nothing gets skipped.
+          <div className="flex items-start gap-4 max-sm:gap-3">
+            <span
+              aria-hidden
+              className={`grid size-14 shrink-0 place-items-center rounded-2xl border text-3xl max-sm:size-11 max-sm:text-2xl ${
+                chapter.unsorted ? "border-dashed border-warn/50 bg-warn/5" : "border-line bg-raised"
+              }`}
+            >
+              {icon.emoji}
+            </span>
+            <div className="min-w-0">
+              <h2 id={`chapter-title-${chapter.id}`} className="text-3xl leading-tight font-black tracking-tight text-balance max-sm:text-2xl">
+                {titles.main}
+              </h2>
+              <p data-testid="chapter-alt-title" className="mt-1 text-lg font-semibold text-replay/90 italic">
+                {tone === "funny" ? titles.alt : `“${titles.alt}”`}
+              </p>
+            </div>
+          </div>
+          {chapter.unsorted ? (
+            <p className="rounded-lg border border-dashed border-warn/40 bg-warn/5 px-3 py-2 text-sm text-warn">
+              The planner didn&apos;t place these hunks, so they&apos;re collected here. Nothing gets skipped.
+            </p>
+          ) : null}
+          <p data-testid="chapter-why" className="max-w-3xl text-base leading-relaxed text-chalk/85">
+            <span className="mr-2 text-xs font-black tracking-widest text-dim uppercase">Why</span>
+            {chapter.why}
           </p>
-        ) : null}
-        <p data-testid="chapter-why" className="max-w-3xl text-base leading-relaxed text-chalk/85">
-          <span className="mr-2 text-xs font-black tracking-widest text-dim uppercase">Why</span>
-          {chapter.why}
-        </p>
-      </header>
+        </header>
 
-      <PlotTwist replay={replay} chapter={chapter} onJump={onJumpToHunk} />
-      <VerdictBanner verdict={verdict} />
-      <DiffViewer replay={replay} chapter={chapter} flashHunkId={flashHunkId} />
+        <PlotTwist replay={replay} chapter={chapter} onJump={onJumpToHunk} />
+        <VerdictBanner verdict={verdict} />
+      </div>
+      <Fragment key="before-diff">{beforeDiff}</Fragment>
+      <div key={`diff-${chapter.id}`} className="motion-safe:animate-rise">
+        <DiffViewer replay={replay} chapter={chapter} flashHunkId={flashHunkId} />
+      </div>
     </article>
   );
 }

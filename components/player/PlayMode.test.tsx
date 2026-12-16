@@ -435,13 +435,46 @@ describe("Play mode: captions over the card", () => {
       expect(captions()!.closest(".pointer-events-none")).not.toBeNull();
       expect(captions()!.closest(".pointer-events-auto")).toBeNull();
       expect(scroller.style.getPropertyValue("--caption-space")).toBe("184px");
-      expect(scroller.className).toContain("lg:pb-(--caption-space)");
+      // At every width: below lg the captions hang over the card's end from the bar.
+      expect(scroller.className.split(" ")).toContain("pb-(--caption-space)");
 
       fireEvent.click(pauseButton());
       expect(scroller.style.getPropertyValue("--caption-space")).toBe("");
     } finally {
       height.mockRestore();
     }
+  });
+});
+
+describe("Play mode: captions below lg", () => {
+  /** matchMedia that answers the lg query (min-width: 64rem) with `wide`. */
+  function screenWidth(wide: boolean) {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("min-width") ? wide : false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+  }
+
+  it("ride on top of the sticky bar below lg, so the page's scroll position can't push them under it", () => {
+    installFakeSpeech();
+    screenWidth(false);
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(playButton());
+    const bar = screen.getByTestId("player-bar");
+    expect(bar.contains(captions())).toBe(true);
+    expect(captions()!.parentElement!.className).toContain("bottom-full");
+    expect(captions()!.closest(".pointer-events-none")).not.toBeNull();
+  });
+
+  it("float over the card's end from lg up, outside the bar", () => {
+    installFakeSpeech();
+    screenWidth(true);
+    render(<ReplayView replay={replay} />);
+    fireEvent.click(playButton());
+    expect(screen.getByTestId("player-bar").contains(captions())).toBe(false);
+    expect(captions()!.parentElement!.className).toContain("lg:absolute");
   });
 });
 

@@ -129,6 +129,19 @@ describe("/r/[owner]/[repo]/[number] page", () => {
     expect((await meta("acme", "shop", "12", {})).title).toBe("acme/shop#12 · Funny Review");
   });
 
+  it("asks search engines not to index an address that isn't a PR, and only that", async () => {
+    const meta = (owner: string, repo: string, number: string, query: Record<string, string> = {}) =>
+      generateMetadata({ params: Promise.resolve({ owner, repo, number }), searchParams: Promise.resolve(query) });
+
+    const bad = await meta("a", "b", "notanumber");
+    expect(bad.robots).toEqual({ index: false });
+    expect(bad.title).toBe("a/b#notanumber · Funny Review");
+    expect((await meta("x%2Fy%2Fpull%2F5", "files", "1")).robots).toEqual({ index: false });
+    expect((await meta("acme", "shop", "12")).robots).toBeUndefined();
+    expect((await meta("EUFrancoPerez", "funny-review-demo", "1")).robots).toBeUndefined();
+    expect((await meta("a", "b", "notanumber", { fixture: "demo" })).robots).toBeUndefined();
+  });
+
   it("plays a well-formed address", async () => {
     vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
     const ref = freshRef();

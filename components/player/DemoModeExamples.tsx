@@ -26,7 +26,7 @@ export function DemoModeExamples() {
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold text-chalk">{example.title}</span>
                 <span className="mt-0.5 flex items-center gap-2 text-xs text-dim">
-                  <span className="font-semibold text-replay/90">{example.kicker}</span>
+                  <span className="shrink-0 font-semibold whitespace-nowrap text-replay/90">{example.kicker}</span>
                   <span aria-hidden>·</span>
                   <span className="truncate font-mono">
                     {example.owner}/{example.repo}#{example.number}
@@ -43,7 +43,7 @@ export function DemoModeExamples() {
           href={`${SOURCE_REPO_URL}#run-locally`}
           target="_blank"
           rel="noreferrer"
-          className="font-semibold text-chalk underline decoration-replay decoration-2 underline-offset-4 transition hover:text-replay"
+          className="font-semibold text-chalk underline decoration-replay decoration-2 underline-offset-4 transition hover:text-replay max-lg:py-3"
         >
           Run it locally
         </a>

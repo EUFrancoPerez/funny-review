@@ -152,8 +152,8 @@ A non-obvious pitfall or trap, learned the hard way.
 ## Keeping the rail's current chapter in view must not scroll the page
 
 **What:** `ChapterRail` keeps the active chapter visible by comparing the active button's and the list's `getBoundingClientRect()` and calling `list.scrollTo` on the rail's own `<ol>`, never `scrollIntoView`.
-**Why:** Below lg the layout is one column (rail above the card) and the page scrolls, so `scrollIntoView({ block: "nearest" })` on every chapter change would yank the reader up from the card to the rail. Measuring the list does nothing there, because the list isn't height-bound and the item is always "inside" it.
-**Where:** `components/player/ChapterRail.tsx`, test "the rail follows the current chapter" in `components/player/ReplayView.test.tsx` (pins rects and a `scrollTop` getter, since jsdom has no layout).
+**Why:** Below lg the layout is one column (rail above the card) and the page scrolls, so `scrollIntoView({ block: "nearest" })` on every chapter change would yank the reader up from the card to the rail. Below lg the list is a sideways strip, so the same check runs on `left`/`right` and scrolls the strip horizontally (only the axis that is off gets a `top`/`left` in the `scrollTo` call). Measuring the list vertically does nothing there, because the list isn't height-bound and the item is always "inside" it.
+**Where:** `components/player/ChapterRail.tsx`, tests under "the rail follows the current chapter" in `components/player/ReplayView.test.tsx` (pin rects and a `scrollTop`/`scrollLeft` getter, since jsdom has no layout).
 **Learned:** At 1600x900 the 7-chapter demo rail overflows from chapter 6 on; ch7 used to show only a red sliver after Next or Play.
 
 ## The code map's first lazy load can take over a second in the full test run
@@ -162,3 +162,10 @@ A non-obvious pitfall or trap, learned the hard way.
 **Why:** The first test pays for importing xyflow through `React.lazy`; with all 46 test files running in parallel it took ~1.1 s, past Testing Library's 1 s default, and failed intermittently while passing alone.
 **Where:** `components/map/CodeMap.test.tsx` (`drawn()`).
 **Learned:** A test that passes alone but fails in `npm test` at ~1,000-1,150 ms is this timeout, not a rendering bug.
+
+## An auto grid column grows to the widest one-line text inside it
+
+**What:** `ErrorCard` and `LoadingScreen` centre their card with `grid place-items-center` plus `grid-cols-1`. Without `grid-cols-1` the implicit `auto` column grows to the card's min-content width, and the demo-mode examples' `truncate` titles (`white-space: nowrap`) made that 512 px (`max-w-lg`), so at 390 px the card was clipped on the right and `overflow-hidden` hid it. `grid-cols-1` is `minmax(0, 1fr)`, so `w-full max-w-lg` resolves against the screen and the titles truncate inside the card.
+**Why:** A `min-w-0` flex child stops the title from widening its flex row, but not from raising the row's min-content, and grid tracks size to min-content contributions.
+**Where:** `components/player/ErrorCard.tsx`, `components/player/LoadingScreen.tsx`, `components/player/DemoModeExamples.tsx`, and the Credits' Starring / Plot twists grid and verdict tiles (`components/credits/Credits.tsx`: with no template below md, the longest nowrap Starring row made the column 421 px, so the roll scrolled sideways at 320 and 390).
+**Learned:** Check any centred card at 320 and 390 px with the longest content it can hold. `py-20` on the error page keeps a card taller than the screen clear of the absolute logo; it doesn't move the card on desktop.

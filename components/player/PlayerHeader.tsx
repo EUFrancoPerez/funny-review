@@ -4,15 +4,19 @@ import { linesToChaptersLabel, pluralize, reviewTimeLabel } from "@/lib/player/f
 import { Logo } from "@/components/Logo";
 import { LineDelta } from "./badges";
 
-/** `children`: player-wide controls (tone, Play mode), shown before the chapter summary. */
+/**
+ * `children`: player-wide controls (tone, Play mode), shown before the chapter summary. Below lg
+ * the logo and the "lines → chapters" pill share the top row, the PR title gets the full width
+ * under them, and the controls take the last row. Below sm the review time moves under the title.
+ */
 export function PlayerHeader({ replay, children }: { replay: Replay; children?: ReactNode }) {
   const { pr } = replay;
   return (
-    <header className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line bg-ink/90 px-6 py-3 backdrop-blur lg:flex-nowrap">
+    <header className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line bg-ink/90 px-6 py-3 backdrop-blur max-sm:gap-x-3 max-sm:px-4 lg:flex-nowrap">
       <Logo className="shrink-0 text-sm" />
-      <div className="h-8 w-px shrink-0 bg-line" aria-hidden />
-      <div className="min-w-0 flex-1">
-        <h1 className="truncate text-lg leading-tight font-bold">
+      <div className="h-8 w-px shrink-0 bg-line max-lg:hidden" aria-hidden />
+      <div className="min-w-0 flex-1 max-lg:order-1 max-lg:basis-full">
+        <h1 className="truncate text-lg leading-tight font-bold max-sm:line-clamp-2 max-sm:whitespace-normal">
           <a
             href={pr.url}
             target="_blank"
@@ -35,16 +39,19 @@ export function PlayerHeader({ replay, children }: { replay: Replay; children?: 
           <span>{pluralize(pr.changedFiles, "file")}</span>
         </p>
       </div>
-      {children ? <div className="flex shrink-0 items-center gap-3 max-lg:order-last max-lg:w-full">{children}</div> : null}
-      <div className="flex shrink-0 flex-col items-end gap-1">
+      {children ? <div className="flex shrink-0 items-center gap-3 max-lg:order-last max-lg:w-full max-sm:gap-2">{children}</div> : null}
+      <div className="flex shrink-0 flex-col items-end gap-1 max-lg:ml-auto max-sm:contents">
         {/* The headline moment: a wall of changed code becomes a handful of chapters. */}
         <span
           data-testid="lines-to-chapters"
-          className="rounded-full border border-replay/40 bg-replay/10 px-4 py-1 text-base font-black whitespace-nowrap text-replay tabular-nums"
+          className="rounded-full border border-replay/40 bg-replay/10 px-4 py-1 text-base font-black whitespace-nowrap text-replay tabular-nums max-sm:ml-auto max-sm:px-3 max-sm:text-sm"
         >
           {linesToChaptersLabel(replay)}
         </span>
-        <span data-testid="review-time" className="text-xs font-semibold whitespace-nowrap text-dim">
+        <span
+          data-testid="review-time"
+          className="text-xs font-semibold whitespace-nowrap text-dim max-sm:order-1 max-sm:-mt-1.5 max-sm:basis-full max-sm:whitespace-normal"
+        >
           {reviewTimeLabel(replay)}
         </span>
       </div>

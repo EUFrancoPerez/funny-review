@@ -15,3 +15,10 @@ Setup and configuration — env vars, flags, how to run the project.
 **Why:** 300 s covers one planner call for a PR near the size cap (Vercel Hobby allows it with Fluid compute). Social previews need an absolute og:image URL, and the production domain is the stable one, for preview deployments too.
 **Where:** `package.json`, `app/api/replays/route.ts`, `app/layout.tsx`, `lib/site.ts` (+ test), `app/opengraph-image.tsx`, `.env.example`, README "Environment" and "Deploy on Vercel".
 **Learned:** To look at demo mode locally: `npm run build`, then `VERCEL_ENV=preview npx next start -p <port>` with no Upstash variables, and paste any non-example PR. The examples, the home page and the OG image work the same in demo mode, so one server covers every screenshot.
+
+## Security headers and robots
+
+**What:** `next.config.ts` `headers()` sends `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'` and `Permissions-Policy: camera=(), microphone=(), geolocation=()` on `/:path*` (pages, API routes, `/robots.txt`). `app/robots.ts` allows every crawler, with no sitemap. A player address that isn't a PR (`/r/a/b/notanumber`) still answers 200 with the error card, and its `generateMetadata` adds `robots: { index: false }`.
+**Why:** The smoke test flagged missing headers and indexable error pages. The CSP is `frame-ancestors` only because a script/style policy would block the inline scripts Next.js streams; the Permissions-Policy leaves speech alone, since Play narrates with the Web Speech API (no permission governs speech synthesis).
+**Where:** `next.config.ts` (`SECURITY_HEADERS`), `app/robots.ts`, `app/r/[owner]/[repo]/[number]/page.tsx`, `app/headers.test.ts`, `components/player/Player.test.tsx`.
+**Learned:** Check with `curl -sI` against `next start`: `/:path*` also matches `/`. Client-side errors (404 from the API, demo mode) render after load, so they can't set metadata.

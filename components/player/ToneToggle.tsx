@@ -21,7 +21,7 @@ export function ToneToggle() {
             onClick={() => setTone(o.tone)}
             aria-pressed={on}
             title={`${o.label} tone`}
-            className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-bold transition ${
+            className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-bold transition max-lg:h-10 ${
               on ? o.active : "text-dim hover:text-chalk"
             }`}
           >

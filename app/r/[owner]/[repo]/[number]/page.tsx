@@ -18,11 +18,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const [{ owner, repo, number }, query] = await Promise.all([params, searchParams]);
   // The fixture plays its own PR whatever the address says, so title the tab after that PR.
-  const label =
-    query.fixture === "demo"
-      ? `${demo.pr.owner}/${demo.pr.repo}#${demo.pr.number}`
-      : `${decode(owner)}/${decode(repo)}#${decode(number)}`;
-  return { title: `${label} · Funny Review` };
+  if (query.fixture === "demo") return { title: `${demo.pr.owner}/${demo.pr.repo}#${demo.pr.number} · Funny Review` };
+  const title = `${decode(owner)}/${decode(repo)}#${decode(number)} · Funny Review`;
+  // An address that isn't a PR still answers 200 (with the error card), so keep it out of search.
+  if (!refFromSegments(owner, repo, number)) return { title, robots: { index: false } };
+  return { title };
 }
 
 export default async function PlayerPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {

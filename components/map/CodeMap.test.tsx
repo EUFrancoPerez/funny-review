@@ -125,6 +125,23 @@ describe("CodeMap", () => {
     expect(screen.getByTestId("map-plot-twist")).toBeTruthy();
   });
 
+  it("runs left → right in a wide panel unless the flow is pinned (the inline map below lg runs down)", () => {
+    // A 704 x 440 panel: the inline map at 768 px.
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ width: 704, height: 440, top: 0, left: 0, right: 704, bottom: 440, x: 0, y: 0 } as DOMRect);
+    try {
+      render(<CodeMap replay={replay} chapters={chapters} currentIndex={0} />);
+      expect(screen.getByTestId("code-map-canvas").getAttribute("data-flow")).toBe("right");
+      cleanup();
+
+      render(<CodeMap replay={replay} chapters={chapters} currentIndex={0} flow="down" />);
+      expect(screen.getByTestId("code-map-canvas").getAttribute("data-flow")).toBe("down");
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
   it("keeps the drawing out of the keyboard and screen readers: inert, aria-hidden, no attribution stop", async () => {
     render(<CodeMap replay={replay} chapters={chapters} currentIndex={0} />);
     await drawn();

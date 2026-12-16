@@ -1,6 +1,9 @@
+"use client";
+
 import type { Chapter, Replay } from "@/lib/replay/schema";
 import { chapterIcon } from "@/lib/player/format";
 import type { Verdict } from "@/lib/player/verdicts";
+import { chapterTitles, useTone } from "@/lib/player/tone";
 import { IntentIcon, RiskBadge } from "./badges";
 import { DiffViewer } from "./DiffViewer";
 
@@ -77,6 +80,8 @@ export function ChapterCard({
   onJumpToHunk: (hunkId: string) => void;
 }) {
   const icon = chapterIcon(chapter);
+  const { tone } = useTone();
+  const titles = chapterTitles(chapter, tone);
   return (
     <article
       data-testid="chapter-card"
@@ -107,9 +112,11 @@ export function ChapterCard({
           </span>
           <div className="min-w-0">
             <h2 id={`chapter-title-${chapter.id}`} className="text-3xl leading-tight font-black tracking-tight text-balance">
-              {chapter.title}
+              {titles.main}
             </h2>
-            <p className="mt-1 text-lg font-semibold text-replay/90 italic">“{chapter.funnyTitle}”</p>
+            <p data-testid="chapter-alt-title" className="mt-1 text-lg font-semibold text-replay/90 italic">
+              {tone === "funny" ? titles.alt : `“${titles.alt}”`}
+            </p>
           </div>
         </div>
         {chapter.unsorted ? (

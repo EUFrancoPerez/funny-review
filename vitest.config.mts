@@ -29,6 +29,9 @@ export default defineConfig({
       UPSTASH_REDIS_REST_TOKEN: "",
       KV_REST_API_URL: "",
       KV_REST_API_TOKEN: "",
+      // Review posting (WO5) is off unless a test turns it on.
+      REVIEW_POST_REPOS: "",
+      REVIEW_POSTS_PER_DAY: "",
     },
   },
 });

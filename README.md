@@ -53,6 +53,8 @@ npm run build
 1. **Read.** Paste a GitHub PR link. Funny Review reads every changed file from GitHub, splits the patches into hunks (`H1`…`Hn`) and sets lockfiles, snapshots and generated, minified or vendored files aside as filler.
 2. **Plan.** One Claude call (structured output) groups the hunks into 4 to 8 chapters in build order. Each chapter says why the step exists, what it touches and how risky it is, with a "plot twist" when something looks wrong. Code then checks the plan: every non-filler hunk lands in exactly one chapter, and the diff on screen is always GitHub's own text, never the model's.
 3. **Replay.** Step through the chapters (←/→), read only that chapter's hunks, and approve or reject whole chapters instead of lines. A rejection takes one sentence.
+   The code map lights up the modules each chapter touches (red for a plot twist), and **▶ Play** narrates the chapters with captions, in a Serious or Funny tone (Space plays and pauses).
+4. **Fix.** **Finish 🎬** rolls the Credits, where the verdicts become a GitHub review or Chiron Work Orders (see below).
 
 ## Try it
 
@@ -79,6 +81,24 @@ The tests check every file in `data/preloaded/` against the schema and fail unti
 
 The script runs `scripts/preload.ts` with `tsx --conditions=react-server`, because the pipeline imports `server-only`.
 
+## Credits, reviews and Chiron Work Orders (WO5)
+
+After the last chapter (**Finish 🎬**, or the small Finish link under "Your verdicts") the player rolls the **Credits**: verdict summary, "Starring" (the most-touched files), plot twists, the PR's author and the time spent. From there:
+
+- **Copy review markdown**: every chapter with ✅ / ❌ / ⏭, the rejection reasons and the files.
+- **Create Chiron Work Order**: one ready-to-paste message per rejected chapter for Chiron's Plan chat (copy-paste only, nothing is sent to Chiron).
+- **Post review to GitHub**: `REQUEST_CHANGES` if any chapter was rejected, otherwise `COMMENT` (never `APPROVE`), posted server-side as `GITHUB_TOKEN` through `/api/reviews`. The token never reaches the browser.
+
+Posting is off unless you turn it on:
+
+- `REVIEW_POST_REPOS`: comma-separated `owner/repo` list (case-insensitive) where posting is allowed. Empty (the default) turns posting off everywhere, so the public site can't post as your token.
+- `REVIEW_POSTS_PER_DAY`: reviews this server may post per UTC day (default 10, `0` turns posting off). Counted in Upstash Redis when configured, in memory per server instance otherwise, so set up Redis before turning posting on in a serverless deploy.
+
+On an allowlisted repo the server also checks that the token can push there, that the PR's head is still the replayed SHA, and whether the token's account wrote the PR (then a rejection posts as a comment, since GitHub doesn't let you request changes on your own PR). It builds the review body itself from the replay it has; the browser only sends verdict statuses and one-line reasons. Text in the posted review can't mention anyone, reference other issues or carry links, and GitHub reads are reused for a minute so status checks can't use up the token's rate limit.
+
+- `lib/review/`: review markdown, Chiron Work Orders, verdict sanitizing, the posting gates (`post.ts`) and the `/api/reviews` contract (`api.ts`).
+- `components/credits/`: the Credits screen and its copy / post actions.
+
 ## Environment
 
 | Variable | | What it does |
@@ -89,6 +109,8 @@ The script runs `scripts/preload.ts` with `tsx --conditions=react-server`, becau
 | `REPLAYS_PER_DAY` | Optional | New Claude-planned replays per UTC day (default 20). Cached replays and the examples don't count. |
 | `FUNNY_REVIEW_DEMO_MODE` | Optional | `1` forces demo mode on any host. Empty or `0`: decided from the deployment, as below; nothing turns it off on a deployed site without Upstash. Any other value counts as `1`. |
 | `SITE_URL` | Optional | The public address for share links (`og:image`), read at build time. Empty: Vercel's production domain, else `http://localhost:3000`. Set it on any host other than Vercel. |
+| `REVIEW_POST_REPOS` | Optional | Comma-separated `owner/repo` list where "Post review to GitHub" may post as `GITHUB_TOKEN`. Empty: posting is off. See [Credits, reviews and Chiron Work Orders](#credits-reviews-and-chiron-work-orders-wo5). |
+| `REVIEW_POSTS_PER_DAY` | Optional | GitHub reviews the server may post per UTC day (default 10, `0` turns posting off). |
 
 **Demo mode.** On a Vercel production or preview deployment (`VERCEL_ENV`) without Upstash, the in-memory counter would run per server instance and cap nothing, so the site plans no new replays: the three examples play, and any other PR gets a friendly "Demo mode: examples only" card with links to them, without a GitHub or Claude call. With Upstash set, new replays work under the shared daily cap. Locally (no `VERCEL_ENV`) the in-memory counter is used and new replays just work. Only Vercel is detected: on another host without Upstash, set `FUNNY_REVIEW_DEMO_MODE=1`.
 

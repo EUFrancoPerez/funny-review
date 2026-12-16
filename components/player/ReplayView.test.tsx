@@ -164,11 +164,10 @@ describe("ReplayView: navigation", () => {
 
     for (let i = 0; i < 4; i++) fireEvent.click(nextButton());
     expect(currentChapterId()).toBe("c6");
-    expect(isAriaDisabled(nextButton())).toBe(true);
-    // aria-disabled rather than disabled, so a focused Next keeps focus at the last chapter.
-    expect(nextButton().hasAttribute("disabled")).toBe(false);
+    // At the last chapter Next becomes Finish (the same, never-disabled button, so focus stays).
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Finish" }).hasAttribute("disabled")).toBe(false);
     pressKey("ArrowRight");
-    fireEvent.click(nextButton());
     expect(currentChapterId()).toBe("c6");
 
     pressKey("ArrowLeft");

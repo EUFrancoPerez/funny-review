@@ -2,6 +2,13 @@
 
 Setup and configuration — env vars, flags, how to run the project.
 
+## Review posting env: REVIEW_POST_REPOS and REVIEW_POSTS_PER_DAY
+
+**What:** `REVIEW_POST_REPOS` is a comma- (or space-) separated list of `owner/repo`, matched case-insensitively; entries that aren't `owner/repo` are skipped. Empty (the default) turns "Post review to GitHub" off everywhere. `REVIEW_POSTS_PER_DAY` is a whole number of reviews per UTC day across all repos (default 10, `0` turns posting off).
+**Why:** The public site must not let anonymous visitors post as the server's token; posting is opt-in per repo, and the daily cap bounds what one allowlisted repo can receive.
+**Where:** `lib/review/gate.ts` (`reviewPostRepos`, `isRepoAllowed`, `reviewPostsPerDay`), `.env.example`, README.
+**Learned:** Both are read per request. Locally `GITHUB_TOKEN` can be empty and the server uses `gh auth token`, so an allowlisted repo posts as your own GitHub account.
+
 ## Deploy configuration (Vercel)
 
 **What:** `package.json` `engines.node` is `22.x`; there is no `vercel.json` (Next is auto-detected and the route sets its own config). `app/api/replays/route.ts` keeps `maxDuration = 300`. `app/layout.tsx` sets `metadataBase` from `siteUrl()` (`lib/site.ts`): `SITE_URL` (any host; a bare host means https), else `https://` + `VERCEL_PROJECT_PRODUCTION_URL`, else `http://localhost:3000`. It's read at build time (the layout is static). Live replays need `ANTHROPIC_API_KEY` and `GITHUB_TOKEN`; Upstash (`UPSTASH_REDIS_REST_URL`/`_TOKEN` or `KV_REST_API_URL`/`_TOKEN`) is optional, and without it a deployed site is in demo mode. `FUNNY_REVIEW_DEMO_MODE=1` forces demo mode on; nothing forces it off.

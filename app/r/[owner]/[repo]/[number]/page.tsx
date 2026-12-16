@@ -3,6 +3,7 @@ import demo from "@/fixtures/replay-demo.json";
 import { ErrorCard } from "@/components/player/ErrorCard";
 import { Player } from "@/components/player/Player";
 import { decodeSegment as decode, refFromSegments } from "@/lib/player/paths";
+import { findPreloaded } from "@/lib/replay/preloaded";
 import { ReplaySchema } from "@/lib/replay/schema";
 
 type Params = Promise<{ owner: string; repo: string; number: string }>;
@@ -42,6 +43,13 @@ export default async function PlayerPage({ params, searchParams }: { params: Par
         message="This address doesn't point at a pull request. Paste the PR link on the home page instead."
       />
     );
+  }
+
+  // A preloaded example plays right away: no /api/replays request, no GitHub or Claude call.
+  const preloaded = findPreloaded(ref);
+  if (preloaded) {
+    const { owner, repo, number } = preloaded.pr;
+    return <Player prRef={{ owner, repo, number }} initialReplay={preloaded} />;
   }
 
   return <Player prRef={ref} />;

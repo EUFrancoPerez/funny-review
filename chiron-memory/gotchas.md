@@ -78,3 +78,17 @@ A non-obvious pitfall or trap, learned the hard way.
 **Why:** `next build` type-checks route modules and rejects any other export. Next's types make `NODE_ENV` required on `ProcessEnv`, so a test can't pass a plain `{ REPLAYS_PER_DAY: "5" }`.
 **Where:** `app/api/replays/route.ts`, `lib/replay/handler.ts`, `lib/replay/store.ts`.
 **Learned:** Test the API through `handleCreateReplay` with a fake `head` and `ingest` (inject both, or the default reads real GitHub), a no-op `sleep`, the counted fake Anthropic client in `test/fakes.ts` and a memory store. Import the route module itself only for its config and for requests that fail before any I/O.
+
+## GitHub's repo permissions describe the user, not the token
+
+**What:** `GET /repos/{owner}/{repo}` → `permissions.push` reports what the token's account may do on the repo. A classic PAT without the `public_repo`/`repo` scope, or a fine-grained token without "Pull requests: write", still reports `push: true`, and only `createReview` fails (403). The review route maps that to the friendly `github_failed` error and gives the day's slot back.
+**Why:** The write check is a cheap pre-flight for the button, not a guarantee. Treating `push: true` as proof would promise a post that then fails on stage.
+**Where:** `lib/review/post.ts` (`canWrite`, the `createReview` catch), README "Credits, reviews and Chiron Work Orders".
+**Learned:** Give the deploy's token review-writing scope on the allowlisted repos. A repo the token can't see (404/403 on `GET /repos`) counts as read-only, not as an outage.
+
+## Copy buttons: keep the live region outside the button, and fall back to a focused textarea
+
+**What:** `CopyButton` puts its `role="status"` line next to the button, not inside it, so the button's accessible name is just "Copied ✓". `copyText` tries `navigator.clipboard.writeText` and falls back to a hidden textarea that it focuses and selects before `document.execCommand("copy")`, then restores focus.
+**Why:** A status span inside the button joins its name ("Copied ✓Copied to the clipboard") and breaks `getByRole` queries. `navigator.clipboard` is missing on insecure origins and older browsers, and `execCommand` copies the focused selection only.
+**Where:** `components/credits/CopyButton.tsx`, `components/credits/copyText.ts`, `components/credits/Credits.test.tsx`.
+**Learned:** jsdom has no `navigator.clipboard` and no `document.execCommand`; tests define both with `Object.defineProperty(..., { configurable: true })` and delete them afterwards. On Windows `navigator.clipboard.readText()` returns the copied LF text with CRLF line endings.

@@ -13,7 +13,7 @@ import {
 import { buildPlannerPrompt, promptBytes } from "@/lib/planner/prompt";
 import { planningScope } from "@/lib/planner/scope";
 import { buildReplay, hasPlannedChapters } from "@/lib/planner/validate";
-import { REPLAY_ERROR_STATUS, type CreateReplayResponse, type ReplayErrorCode } from "./api";
+import { DEMO_MODE_MESSAGE, REPLAY_ERROR_STATUS, type CreateReplayResponse, type ReplayErrorCode } from "./api";
 import { replayId, type Ingestion, type PrMeta } from "./schema";
 import { SingleFlight, dailyLimitFromEnv, getReplayStore, type ReplayStore } from "./store";
 
@@ -72,6 +72,7 @@ export const REPLAY_ERROR_MESSAGES: Record<ReplayErrorCode, string> = {
   daily_limit: "Today's new replays are used up. Try again after midnight UTC; replays already made still load.",
   refused: PLANNER_ERROR_MESSAGES.refused,
   planner_failed: PLANNER_ERROR_MESSAGES.planner_failed,
+  demo_mode: DEMO_MODE_MESSAGE,
 };
 
 /** planner_failed, when another request held the planning lock and no replay came of it in time. */

@@ -12,7 +12,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "preload": "tsx --conditions=react-server scripts/preload.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",
@@ -35,6 +36,7 @@
     "eslint-config-next": "~15.5.31",
     "jsdom": "~26.1.0",
     "tailwindcss": "~4.1.18",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vite": "^6.4.6",
     "vitest": "^3.2.7"

@@ -20,9 +20,30 @@ export function minutesLabel(estMinutes: number): string {
   return `~${Math.max(1, Math.round(estMinutes))} min`;
 }
 
-/** Header summary: `6 chapters · ~4 min`. */
-export function chaptersLabel(replay: Pick<Replay, "chapters" | "stats">): string {
-  return `${pluralize(replay.chapters.length, "chapter")} · ${minutesLabel(replay.stats.estMinutes)}`;
+/** The header's headline: `2,144 code lines → 7 chapters` (filler lines aren't counted). */
+export function linesToChaptersLabel(replay: Pick<Replay, "chapters" | "stats">): string {
+  const lines = replay.stats.totalLines;
+  return `${formatCount(lines)} code ${lines === 1 ? "line" : "lines"} → ${pluralize(replay.chapters.length, "chapter")}`;
+}
+
+/**
+ * Under the headline: `~6 min review · 419 filler lines skipped`. The minutes are the estimated
+ * time to review the replay (Play alone is shorter). No filler part when nothing was skipped.
+ */
+export function reviewTimeLabel(replay: Pick<Replay, "stats" | "filler">): string {
+  const time = `${minutesLabel(replay.stats.estMinutes)} review`;
+  return replay.filler.lines > 0 ? `${time} · ${pluralize(replay.filler.lines, "filler line")} skipped` : time;
+}
+
+/**
+ * `Plot twist 2 of 3`, counted in build order (just `Plot twist` when the replay has only one), or
+ * null when the chapter has no plot twist.
+ */
+export function plotTwistLabel(chapters: readonly Pick<Chapter, "id" | "order" | "risk">[], chapterId: string): string | null {
+  const twisted = chapters.filter((c) => c.risk.plotTwist).sort((a, b) => a.order - b.order);
+  const at = twisted.findIndex((c) => c.id === chapterId);
+  if (at === -1) return null;
+  return twisted.length === 1 ? "Plot twist" : `Plot twist ${at + 1} of ${twisted.length}`;
 }
 
 /** Whole percent of changed lines a chapter covers. Rounds down, so it never claims 100% early. */

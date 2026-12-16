@@ -41,6 +41,11 @@ export const REPLAY_ERROR_CODES = [
   "refused",
   /** Planning failed: no parsed output, an API error, a timeout, or another request still planning this PR. */
   "planner_failed",
+  /**
+   * The server only plays the preloaded examples (a deployed site without Upstash, or
+   * FUNNY_REVIEW_DEMO_MODE=1). Answered before any GitHub or Claude call.
+   */
+  "demo_mode",
 ] as const;
 export const ReplayErrorCodeSchema = z.enum(REPLAY_ERROR_CODES);
 export type ReplayErrorCode = z.infer<typeof ReplayErrorCodeSchema>;
@@ -64,7 +69,12 @@ export const REPLAY_ERROR_STATUS: Record<ReplayErrorCode, number> = {
   daily_limit: 429,
   refused: 422,
   planner_failed: 502,
+  demo_mode: 503,
 };
+
+/** The `demo_mode` message. The player's error card lists the examples under it. */
+export const DEMO_MODE_MESSAGE =
+  "This demo server only plays the examples. Try one below, or run Funny Review locally to replay any PR.";
 
 /** The player's URL for a PR, e.g. `/r/vercel/next.js/123`. */
 export function playerPath(ref: { owner: string; repo: string; number: number }): string {

@@ -71,6 +71,16 @@ describe("createMemoryStore", () => {
     expect(await store.reserveDailySlot(DAY2, 20)).toBe(true);
   });
 
+  it("reports today's used slots without taking one", async () => {
+    const store = createMemoryStore();
+    expect(await store.dailySlotsUsed(DAY1)).toBe(0);
+    await store.reserveDailySlot(DAY1, 5);
+    await store.reserveDailySlot(DAY1, 5);
+    expect(await store.dailySlotsUsed(DAY1)).toBe(2);
+    expect(await store.dailySlotsUsed(DAY1)).toBe(2);
+    expect(await store.dailySlotsUsed(DAY2)).toBe(0);
+  });
+
   it("gives a released slot back", async () => {
     const store = createMemoryStore();
     expect(await store.reserveDailySlot(DAY1, 1)).toBe(true);
@@ -192,6 +202,12 @@ describe("createUpstashStore", () => {
 
     await store.releaseDailySlot(DAY1);
     expect(redis.data.get(counterKey(DAY1))).toBe("1");
+
+    // One GET reads the day's count; nothing is reserved.
+    const before = redis.commands.length;
+    expect(await store.dailySlotsUsed(DAY1)).toBe(1);
+    expect(redis.commands.slice(before)).toEqual([["GET", "fr:replays-per-day:2026-12-15"]]);
+    expect(await store.dailySlotsUsed(new Date("2027-01-01T00:00:00Z"))).toBe(0);
   });
 
   it("takes the planning lock with SET NX EX across instances, and releases it with DEL", async () => {

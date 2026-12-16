@@ -44,7 +44,7 @@ Chapters
 - \`intent\`: the kind of step (data, api, logic, ui, tests, config, docs, refactor, other).
 - \`modules\`: ids of the modules this chapter touches.
 - \`risk.level\`: none, low, medium or high: how likely this chapter is to hide a bug a reviewer should catch.
-- \`risk.plotTwist\`: only for a real, specific risk you can point at, like a double charge, a missing auth check, data loss or a race. \`text\` is one sentence a reviewer would act on. \`hunkId\` is the exact hunk that shows the problem, and it must be one of this chapter's hunks. At most ${MAX_PLOT_TWISTS} plot twists in the whole plan, and most chapters have none. Leave it out rather than invent drama.
+- \`risk.plotTwist\`: only for a real, specific risk you can point at, like a double charge, a missing auth check, data loss or a race. \`text\` is one punchy sentence, at most 15 words, consequence first, that a reviewer would act on ("Charges the card twice on a timeout: retries drop the idempotency key."). \`hunkId\` is the exact hunk that shows the problem, and it must be one of this chapter's hunks. At most ${MAX_PLOT_TWISTS} plot twists in the whole plan, and most chapters have none. Leave it out rather than invent drama.
 
 Modules (the map)
 - 6–10 modules in total (fewer if the PR touches fewer parts of the system): the parts this PR touches, like "Subscription model" or "Payments client". \`id\` is a short slug ("m-payments"), \`label\` is 1–3 words, \`kind\` is the module's intent.

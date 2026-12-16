@@ -13,7 +13,7 @@ import {
 import { buildPlannerPrompt, promptBytes } from "@/lib/planner/prompt";
 import { planningScope } from "@/lib/planner/scope";
 import { buildReplay, hasPlannedChapters } from "@/lib/planner/validate";
-import { REPLAY_ERROR_STATUS, type CreateReplayResponse, type ReplayErrorCode } from "./api";
+import { DEMO_MODE_MESSAGE, REPLAY_ERROR_STATUS, type CreateReplayResponse, type ReplayErrorCode } from "./api";
 import { replayId, type Ingestion, type PrMeta } from "./schema";
 import { SingleFlight, dailyLimitFromEnv, getReplayStore, type ReplayStore } from "./store";
 
@@ -72,6 +72,7 @@ export const REPLAY_ERROR_MESSAGES: Record<ReplayErrorCode, string> = {
   daily_limit: "Today's new replays are used up. Try again after midnight UTC; replays already made still load.",
   refused: PLANNER_ERROR_MESSAGES.refused,
   planner_failed: PLANNER_ERROR_MESSAGES.planner_failed,
+  demo_mode: DEMO_MODE_MESSAGE,
 };
 
 /** planner_failed, when another request held the planning lock and no replay came of it in time. */
@@ -198,7 +199,10 @@ async function save(store: ReplayStore, replay: CreateReplayResponse["replay"]):
   }
 }
 
-/** Cache, file cap, then the full read and planning. Runs once per replay id at a time (per instance). */
+/**
+ * Cache, today's slots, file cap, then the full read and planning. Runs once per replay id at a
+ * time (per instance).
+ */
 async function loadOrPlan(
   ref: PrRef,
   head: PrMeta,
@@ -208,6 +212,20 @@ async function loadOrPlan(
   const id = replayId(head);
   const cached = await readCache(deps.store, id);
   if (cached) return { replay: cached, cached: true };
+
+  // Today's planning slots are gone: say so before the full read (up to ~10 GitHub calls), so
+  // requests past the cap can't drain the token's hourly quota. One cheap read; the slot itself is
+  // still reserved atomically right before Claude. A PR that only changes filler would need no slot,
+  // but nothing is known about it yet, and it gets the same answer.
+  let used: number;
+  try {
+    used = await deps.store.dailySlotsUsed(deps.now());
+  } catch (err) {
+    // Fail closed, like the reservation itself.
+    log("daily counter failed", { id, error: errorMessage(err) });
+    throw new ReplayError("planner_failed", undefined, { cause: err });
+  }
+  if (used >= deps.dailyLimit) throw new ReplayError("daily_limit");
 
   checkFileCount(head);
   const ingestion = await fromGitHub(ref, () => deps.ingest(ref));
@@ -229,9 +247,10 @@ async function plan(ingestion: Ingestion, deps: CreateReplayDeps, deadline: numb
 
   const scope = planningScope(ingestion);
   if (scope.hunks.length === 0 && scope.diffless.length === 0) {
-    // Only filler changed (e.g. a lockfile refresh): nothing for Claude to plan, no slot used.
+    // Only filler changed (e.g. a lockfile refresh): nothing for Claude to plan, no slot used. Not
+    // cached either: it costs no slot, so caching it would let anyone fill the store (lockfile
+    // hunks and all, kept for 90 days) with public Dependabot PRs. Building it again is cheap.
     const replay = buildReplay(ingestion, EMPTY_PLAN, { model: NO_PLANNER_MODEL, now: deps.now() });
-    await save(store, replay);
     return { replay, cached: false };
   }
 
@@ -338,9 +357,9 @@ async function waitForOtherPlanner(
 /**
  * POST /api/replays, minus HTTP: PR URL → validated replay.
  *
- * parse URL → PR metadata (one GitHub call) → cache hit? → file cap → full read → size cap →
- * planning lock → daily cap → Claude → validator → cache. Throws ReplayError (code + friendly
- * message) on every failure.
+ * parse URL → PR metadata (one GitHub call) → cache hit? → today's slots left? → file cap → full
+ * read → size cap → planning lock → daily slot → Claude → validator → cache. Throws ReplayError
+ * (code + friendly message) on every failure.
  */
 export async function createReplay(
   url: string,

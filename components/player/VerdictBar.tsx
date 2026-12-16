@@ -76,7 +76,7 @@ export function VerdictBar({
           onKeyDown={(e) => {
             if (e.key === "Escape") closeForm();
           }}
-          placeholder="Why reject it? One line, e.g. retries charge the card twice"
+          placeholder="One line: what's wrong?"
           autoComplete="off"
           className="h-10 min-w-0 flex-1 rounded-xl border border-replay/50 bg-ink px-4 text-sm text-chalk placeholder:text-dim/70 focus:border-replay focus:ring-2 focus:ring-replay/30 focus:outline-none"
         />

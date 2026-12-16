@@ -1,7 +1,7 @@
 "use client";
 
 import type { Chapter, Replay } from "@/lib/replay/schema";
-import { chapterIcon } from "@/lib/player/format";
+import { chapterIcon, plotTwistLabel } from "@/lib/player/format";
 import type { Verdict } from "@/lib/player/verdicts";
 import { chapterTitles, useTone } from "@/lib/player/tone";
 import { IntentIcon, RiskBadge } from "./badges";
@@ -17,11 +17,17 @@ function PlotTwist({ replay, chapter, onJump }: { replay: Replay; chapter: Chapt
       data-testid="plot-twist"
       className="relative overflow-hidden rounded-2xl border border-replay/60 bg-gradient-to-br from-replay/25 via-replay/10 to-transparent p-5 shadow-[0_0_40px_rgb(255_77_109/0.15)]"
     >
-      <div aria-hidden className="pointer-events-none absolute -top-6 -right-4 text-8xl opacity-15 select-none">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-6 -right-4 text-8xl opacity-40 select-none motion-safe:animate-pop"
+      >
         💥
       </div>
-      <p className="text-xs font-black tracking-[0.25em] text-replay uppercase">Plot twist</p>
-      <p className="mt-1.5 max-w-3xl text-xl leading-snug font-bold text-balance text-white">{twist.text}</p>
+      <p data-testid="plot-twist-label" className="text-xs font-black tracking-[0.25em] text-replay uppercase">
+        {plotTwistLabel(replay.chapters, chapter.id) ?? "Plot twist"}
+      </p>
+      {/* relative: the text paints over the 💥 where they meet (a short twist fits one line at 1600). */}
+      <p className="relative mt-1.5 max-w-3xl text-xl leading-snug font-bold text-balance text-white">{twist.text}</p>
       {hunk ? (
         <button
           type="button"

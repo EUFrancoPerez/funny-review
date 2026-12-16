@@ -3,7 +3,7 @@
 exports[`chironWorkOrders > matches the snapshot for one rejected chapter 1`] = `
 "Create a Work Order:
 
-Title: Fix: Retry charges when Stripe times out
+Title: Fix: retries charge the card twice (ch 4: Retry charges when Stripe times out)
 
 Problem:
 A network timeout shouldn't cancel a renewal, so the charge is retried up to three times with backoff. The Stripe client gets a timeout and a typed timeout error.

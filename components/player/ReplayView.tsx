@@ -14,7 +14,7 @@ import { PlayControls } from "./PlayControls";
 import { ToneToggle } from "./ToneToggle";
 import { ChapterCard } from "./ChapterCard";
 import { ChapterRail } from "./ChapterRail";
-import { hunkElementId } from "./DiffViewer";
+import { hunkElementId, plotTwistLineId } from "./DiffViewer";
 import { MapSlot } from "./MapSlot";
 import { PlayerHeader } from "./PlayerHeader";
 import { VerdictBar } from "./VerdictBar";
@@ -104,10 +104,10 @@ function PlayerShell({ replay }: { replay: Replay }) {
     return () => window.clearTimeout(t);
   }, [flashHunkId]);
 
+  // "Show me the hunk": straight to the plot twist's own line when it names one, else the hunk.
   const jumpToHunk = useCallback((hunkId: string) => {
-    document
-      .getElementById(hunkElementId(hunkId))
-      ?.scrollIntoView?.({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
+    const target = document.getElementById(plotTwistLineId(hunkId)) ?? document.getElementById(hunkElementId(hunkId));
+    target?.scrollIntoView?.({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
     setFlashHunkId(hunkId);
   }, []);
 
@@ -163,6 +163,15 @@ function PlayerShell({ replay }: { replay: Replay }) {
               className="min-h-0 flex-1 overflow-y-auto lg:pb-(--caption-space)"
               style={captionSpace > 0 ? ({ "--caption-space": `${captionSpace}px` } as CSSProperties) : undefined}
             >
+              {/* A plot twist arrives with a red flash over the whole player (once per visit). */}
+              {chapter.risk.plotTwist ? (
+                <div
+                  key={`flash-${chapter.id}`}
+                  aria-hidden
+                  data-testid="plot-twist-flash"
+                  className="pointer-events-none fixed inset-0 z-30 motion-safe:animate-flash"
+                />
+              ) : null}
               <ChapterCard
                 key={chapter.id}
                 replay={replay}

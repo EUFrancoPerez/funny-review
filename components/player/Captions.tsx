@@ -6,7 +6,7 @@ import type { Tone } from "@/lib/player/tone";
 
 /**
  * Subtitles for Play mode, floating over the bottom of the chapter card: the chapter's narration
- * with the sentence being read lit up.
+ * with the sentence being read lit up, and the plot twist (when there is one) in red.
  *
  * - The box itself isn't a live region (the narrator already speaks it). When there's no voice
  *   (`announce`: muted, or no speechSynthesis), the sentence being read is mirrored into a hidden
@@ -66,20 +66,35 @@ export function Captions({
               Narrator · {tone}
             </p>
             <p className="mt-1.5 text-[17px] leading-relaxed font-semibold text-pretty">
-              {caption.sentences.map((sentence, i) => (
-                <Fragment key={i}>
-                  {i > 0 ? " " : null}
-                  <span
-                    data-testid="caption-sentence"
-                    aria-current={i === caption.current ? "true" : undefined}
-                    className={`transition-colors duration-300 ${
-                      i === caption.current ? "text-white" : i < caption.current ? "text-chalk/45" : "text-chalk/30"
-                    }`}
-                  >
-                    {sentence}
-                  </span>
-                </Fragment>
-              ))}
+              {caption.sentences.map((sentence, i) => {
+                // The plot twist ("Plot twist!" and its text) reads in red, the rest in white.
+                const twist = i >= caption.twistFrom;
+                const shade =
+                  i === caption.current
+                    ? twist
+                      ? "text-replay"
+                      : "text-white"
+                    : i < caption.current
+                      ? twist
+                        ? "text-replay/60"
+                        : "text-chalk/45"
+                      : twist
+                        ? "text-replay/45"
+                        : "text-chalk/30";
+                return (
+                  <Fragment key={i}>
+                    {i > 0 ? " " : null}
+                    <span
+                      data-testid="caption-sentence"
+                      data-plot-twist={twist || undefined}
+                      aria-current={i === caption.current ? "true" : undefined}
+                      className={`transition-colors duration-300 ${twist ? "font-black" : ""} ${shade}`}
+                    >
+                      {sentence}
+                    </span>
+                  </Fragment>
+                );
+              })}
             </p>
           </div>
         </div>

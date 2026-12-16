@@ -1,11 +1,11 @@
 import { parsePrUrl, type PrRef } from "@/lib/github/parsePrUrl";
 
 /**
- * The demo replay: any /r/ URL with `?fixture=demo` plays fixtures/replay-demo.json without the API.
- * The example link uses the fixture's own PR, so the address, tab title and header all agree
- * (a test pins it to `playerPath(demo.pr)`).
+ * Home's "See an example" link: the demo PR's preloaded replay (data/preloaded/), which plays with
+ * no API call. A test pins it to `playerPath(DEMO_EXAMPLE)`. (Any /r/ URL with `?fixture=demo` still
+ * plays the hand-written fixtures/replay-demo.json.)
  */
-export const EXAMPLE_REPLAY_PATH = "/r/brewly/brewly-web/482?fixture=demo";
+export const EXAMPLE_REPLAY_PATH = "/r/EUFrancoPerez/funny-review-demo/1";
 
 /** `decodeURIComponent`, or the raw segment when it isn't valid percent-encoding. */
 export function decodeSegment(segment: string): string {

@@ -10,6 +10,7 @@
  *   started after a moment or errors out falls back to the timer, and one that starts but never
  *   ends is flushed from the queue before the next is spoken, so Play always moves.
  */
+import type { Chapter, Narration } from "@/lib/replay/schema";
 
 /** Words per minute for the caption timer. */
 export const READING_WPM = 160;
@@ -74,6 +75,29 @@ export function splitSentences(text: string, max = MAX_UTTERANCE_CHARS): string[
     .map((s) => s.trim())
     .filter(Boolean)
     .flatMap((s) => chunk(s, max));
+}
+
+/** Said before a chapter's plot twist, as its own sentence. */
+export const PLOT_TWIST_CUE = "Plot twist!";
+
+export interface ChapterScript {
+  /** What Play reads, in order: the narration, then the cue and the plot twist (if any). */
+  sentences: string[];
+  /** Index of the first plot-twist sentence (the cue); `sentences.length` when there's no twist. */
+  twistFrom: number;
+}
+
+/**
+ * What Play reads for a chapter: its narration in the tone, then "Plot twist!" and the twist's
+ * text when the chapter has one, so the moment the map flashes red is also said out loud.
+ */
+export function chapterScript(chapter: Pick<Chapter, "narration" | "risk">, tone: keyof Narration): ChapterScript {
+  const sentences = splitSentences(chapter.narration[tone]);
+  const twist = chapter.risk.plotTwist;
+  if (!twist) return { sentences, twistFrom: sentences.length };
+  const told = splitSentences(twist.text);
+  if (told.length === 0) return { sentences, twistFrom: sentences.length };
+  return { sentences: [...sentences, PLOT_TWIST_CUE, ...told], twistFrom: sentences.length };
 }
 
 /**

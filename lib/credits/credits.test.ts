@@ -3,7 +3,7 @@ import demo from "@/fixtures/replay-demo.json";
 import { ReplaySchema, type FileChange } from "@/lib/replay/schema";
 import { sortedChapters } from "@/lib/review/verdicts";
 import { formatDuration } from "./clock";
-import { STARRING_COUNT, plotTwists, starringFiles } from "./credits";
+import { STARRING_COUNT, plotTwists, starringFiles, twistOutcome, twistWarning } from "./credits";
 
 const replay = ReplaySchema.parse(demo);
 
@@ -50,6 +50,22 @@ describe("plotTwists", () => {
     expect(twists).toHaveLength(1);
     expect(twists[0]!.chapter.id).toBe("c4");
     expect(twists[0]!.twist.text).toMatch(/charged twice/);
+  });
+});
+
+describe("plot twist outcomes", () => {
+  it("calls a rejected twist caught, an approved one approved anyway, and the rest not reviewed", () => {
+    expect(twistOutcome({ status: "rejected" })).toBe("caught");
+    expect(twistOutcome({ status: "approved" })).toBe("approvedAnyway");
+    expect(twistOutcome(undefined)).toBe("notReviewed");
+  });
+
+  it("warns about twists that slipped through, and stays quiet when all were caught", () => {
+    expect(twistWarning(["caught", "notReviewed", "notReviewed"])).toBe("2 plot twists not reviewed");
+    expect(twistWarning(["approvedAnyway", "caught"])).toBe("1 plot twist approved anyway");
+    expect(twistWarning(["notReviewed", "approvedAnyway"])).toBe("1 plot twist not reviewed · 1 plot twist approved anyway");
+    expect(twistWarning(["caught", "caught"])).toBeNull();
+    expect(twistWarning([])).toBeNull();
   });
 });
 

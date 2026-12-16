@@ -8,6 +8,7 @@ import {
   type ReplayErrorCode,
 } from "./api";
 import { REPLAY_ERROR_MESSAGES, ReplayError, createReplay, type CreateReplayDeps } from "./createReplay";
+import { frontDoor, type FrontDoorOptions } from "./frontDoor";
 
 /*
  * The HTTP layer of POST /api/replays, kept out of app/api/replays/route.ts so tests can inject
@@ -22,7 +23,11 @@ function errorResponse(code: ReplayErrorCode, message: string = REPLAY_ERROR_MES
   return Response.json(body, { status: REPLAY_ERROR_STATUS[code], headers: NO_STORE });
 }
 
-export async function handleCreateReplay(request: Request, deps: Partial<CreateReplayDeps> = {}): Promise<Response> {
+export async function handleCreateReplay(
+  request: Request,
+  deps: Partial<CreateReplayDeps> = {},
+  options: FrontDoorOptions = {},
+): Promise<Response> {
   let json: unknown;
   try {
     json = await request.json();
@@ -32,6 +37,11 @@ export async function handleCreateReplay(request: Request, deps: Partial<CreateR
 
   const parsed = CreateReplayRequestSchema.safeParse(json);
   if (!parsed.success) return errorResponse("invalid_url");
+
+  // Preloaded examples and demo mode are answered here, before any GitHub or Claude call.
+  const early = frontDoor(parsed.data.url, options);
+  if (early.kind === "replay") return Response.json(early.response, { status: 200, headers: NO_STORE });
+  if (early.kind === "error") return errorResponse(early.code);
 
   try {
     const result: CreateReplayResponse = await createReplay(parsed.data.url, deps);

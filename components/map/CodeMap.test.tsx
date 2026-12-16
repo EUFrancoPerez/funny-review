@@ -20,8 +20,11 @@ class QuietResizeObserver {
 }
 
 const nodes = () => screen.getAllByTestId("map-node");
-/** The drawing is loaded on demand (React.lazy): wait for it once per render. */
-const drawn = () => screen.findAllByTestId("map-node");
+/**
+ * The drawing is loaded on demand (React.lazy): wait for it once per render. The first import of
+ * xyflow can take over a second when the whole suite runs in parallel.
+ */
+const drawn = () => screen.findAllByTestId("map-node", undefined, { timeout: 5000 });
 const nodeEl = (id: string) => document.querySelector<HTMLElement>(`[data-testid="map-node"][data-module-id="${id}"]`)!;
 const litOf = (id: string) => nodeEl(id).getAttribute("data-lit");
 const edgeEls = () => Array.from(document.querySelectorAll<SVGGElement>(".react-flow__edge"));
@@ -67,17 +70,35 @@ describe("CodeMap", () => {
     expect(nodeEl("m-ui").className).toContain("fr-node--unlit");
   });
 
-  it("animates exactly the edges that touch the current chapter's modules, with a glow underlay", async () => {
+  it("animates exactly the edges from the current chapter's modules to built ones, with a glow underlay", async () => {
     render(<CodeMap replay={replay} chapters={chapters} currentIndex={1} />); // c2: pricing
     await drawn();
     const current = new Set(chapters[1]!.modules);
+    const built = new Set(chapters.slice(0, 2).flatMap((c) => c.modules));
+    let lit = 0;
     for (const e of replay.edges) {
-      const touches = current.has(e.from) || current.has(e.to);
+      // Never toward a module no chapter has built yet (the UI, renewal job...).
+      const touches = (current.has(e.from) && built.has(e.to)) || (current.has(e.to) && built.has(e.from));
+      if (touches) lit++;
       const el = edgeEl(e.from, e.to);
       expect(el.classList.contains("animated"), `${e.from}->${e.to}`).toBe(touches);
       expect(el.classList.contains("fr-edge--current")).toBe(touches);
       expect(el.querySelector(".fr-edge__glow") !== null, `${e.from}->${e.to} glow`).toBe(touches);
     }
+    expect(lit).toBe(1); // pricing → database
+    expect(edgeEl("m-ui", "m-pricing").classList.contains("animated")).toBe(false);
+  });
+
+  it("numbers the plot twist in its badge when the replay has several", async () => {
+    const twisted = chapters.map((c) =>
+      c.order === 5 ? { ...c, risk: { level: "high" as const, plotTwist: { text: "Webhooks replay.", hunkId: c.hunkIds[0]! } } } : c,
+    );
+    const { rerender } = render(<CodeMap replay={replay} chapters={twisted} currentIndex={3} />);
+    await drawn();
+    expect(screen.getByTestId("map-plot-twist").textContent).toContain("Plot twist 1 of 2");
+    expect(screen.getByTestId("map-summary").textContent).toBe("Chapter 4 lights up Renewal job, Payments. Plot twist 1 of 2.");
+    rerender(<CodeMap replay={replay} chapters={twisted} currentIndex={4} />);
+    expect(screen.getByTestId("map-plot-twist").textContent).toContain("Plot twist 2 of 2");
   });
 
   it("flashes a high-risk plot-twist chapter's modules red, with a Plot twist badge", async () => {

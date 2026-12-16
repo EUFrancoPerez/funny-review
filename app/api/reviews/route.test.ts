@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import demo from "@/fixtures/replay-demo.json";
 import { ReplaySchema, replayId, type Replay } from "@/lib/replay/schema";
+import { PRELOADED } from "@/lib/replay/preloaded";
 import { createMemoryStore } from "@/lib/replay/store";
 import {
   PostReviewResponseSchema,
@@ -62,7 +63,8 @@ function fakeOctokit(opts: FakeGitHub = {}) {
 function setup(github: FakeGitHub = {}, env: Record<string, string> = ALLOW) {
   const gh = fakeOctokit(github);
   const store = createMemoryStore();
-  const deps: Partial<ReviewDeps> = { octokit: gh.octokit, hasToken: true, store, env, now: () => NOW };
+  // The fixture ships with the site; treat it like any replay here (the snapshot rules have their own tests).
+  const deps: Partial<ReviewDeps> = { octokit: gh.octokit, hasToken: true, store, env, now: () => NOW, isShipped: () => false };
   return { gh, store, deps };
 }
 
@@ -125,7 +127,7 @@ describe("GET /api/reviews", () => {
   it("is off for a repo outside the allowlist, without any GitHub call", async () => {
     const { gh, deps } = setup({}, { REVIEW_POST_REPOS: "someone/else" });
     const res = await status(await handleReviewStatus(statusRequest(), deps));
-    expect(res).toEqual({ canPost: false, mode: "off", reason: "Posting is turned off on this server. Copy the review instead." });
+    expect(res).toEqual({ canPost: false, mode: "off", reason: REVIEW_COPY.off });
     for (const call of gh.all) expect(call).not.toHaveBeenCalled();
   });
 
@@ -545,5 +547,95 @@ describe("POST /api/reviews", () => {
     expect(JSON.stringify(payload({ c4: { status: "rejected", reason } })).length).toBeLessThan(MAX_BODY_BYTES);
     await expectError(await handlePostReview(postRequest(payload({ c4: { status: "rejected", reason } })), deps), 400, "invalid_request");
     for (const call of gh.all) expect(call).not.toHaveBeenCalled();
+  });
+});
+
+describe("a deployed site without Upstash", () => {
+  const DEPLOYED = { ...ALLOW, VERCEL_ENV: "production" };
+  const UPSTASH = { UPSTASH_REDIS_REST_URL: "https://example.upstash.io", UPSTASH_REDIS_REST_TOKEN: "t" };
+
+  it("keeps posting off, allowlist or not: the day's cap would be per instance and cap nothing", async () => {
+    for (const env of [DEPLOYED, { ...ALLOW, VERCEL_ENV: "preview" }]) {
+      const { gh, store, deps } = setup({}, env);
+      const used = vi.spyOn(store, "reviewPostsUsed");
+      expect(await status(await handleReviewStatus(statusRequest(), deps))).toEqual({ canPost: false, mode: "off", reason: REVIEW_COPY.off });
+      expect(await expectError(await handlePostReview(postRequest(payload()), deps), 403, "posting_off")).toBe(REVIEW_COPY.off);
+      for (const call of gh.all) expect(call).not.toHaveBeenCalled();
+      expect(used).not.toHaveBeenCalled();
+    }
+  });
+
+  it("posts once Upstash holds the shared count, and locally without it", async () => {
+    for (const env of [{ ...DEPLOYED, ...UPSTASH }, { ...ALLOW, VERCEL_ENV: "development" }, ALLOW]) {
+      const { gh, deps } = setup({}, env);
+      expect((await status(await handleReviewStatus(statusRequest(), deps))).canPost).toBe(true);
+      await posted(await handlePostReview(postRequest(payload()), deps));
+      expect(gh.pulls.createReview).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("says the public demo doesn't post, and how to share the review instead", () => {
+    expect(REVIEW_COPY.off).toBe("The public demo doesn't post to GitHub. Copy the review markdown and paste it in the PR.");
+  });
+});
+
+describe("shipped examples are snapshots", () => {
+  /** The shipped fixture, with the real "is it shipped?" check. */
+  function shipped(github: FakeGitHub = {}) {
+    const s = setup(github);
+    return { ...s, deps: { ...s.deps, isShipped: undefined } };
+  }
+
+  it("can post while the PR still has the snapshot's head", async () => {
+    const { gh, deps } = shipped();
+    expect((await status(await handleReviewStatus(statusRequest(), deps))).canPost).toBe(true);
+    await posted(await handlePostReview(postRequest(payload()), deps));
+    expect(gh.pulls.createReview).toHaveBeenCalledTimes(1);
+  });
+
+  it("says up front that an example whose PR moved on can't be posted (no 'replay it again')", async () => {
+    const { gh, deps } = shipped({ liveHeadSha: "1".repeat(40) });
+    for (let i = 0; i < 3; i++) {
+      expect(await status(await handleReviewStatus(statusRequest(), deps))).toEqual({ canPost: false, mode: "off", reason: REVIEW_COPY.snapshot });
+    }
+    // The head read is reused for a minute, like write access.
+    expect(gh.pulls.get).toHaveBeenCalledTimes(1);
+    expect(gh.repos.get).toHaveBeenCalledTimes(1);
+
+    const message = await expectError(await handlePostReview(postRequest(payload()), deps), 409, "head_changed");
+    expect(message).toBe(REVIEW_COPY.snapshot);
+    expect(message).not.toMatch(/replay it again/i);
+    expect(gh.pulls.createReview).not.toHaveBeenCalled();
+  });
+
+  it("says the same when the example's PR is force-pushed between the head check and the post", async () => {
+    const moved = httpError(422, 'Unprocessable Entity: "Commit SHA is not part of the pull request"');
+    const { deps } = shipped({ createError: moved });
+    expect(await expectError(await handlePostReview(postRequest(payload()), deps), 409, "head_changed")).toBe(REVIEW_COPY.snapshot);
+  });
+
+  it("is unavailable when GitHub can't tell the example's head", async () => {
+    const { gh, deps } = shipped();
+    gh.pulls.get.mockRejectedValueOnce(httpError(502));
+    expect((await status(await handleReviewStatus(statusRequest(), deps))).mode).toBe("unavailable");
+  });
+});
+
+describe("preloaded examples", () => {
+  it("finds an example's shipped replay without the replay cache, so an allowlisted example can post", async () => {
+    const example = PRELOADED[0]!.replay;
+    const pr = example.pr;
+    const { gh, store, deps } = setup({ liveHeadSha: pr.headSha }, { REVIEW_POST_REPOS: `${pr.owner}/${pr.repo}` });
+    const cached = vi.spyOn(store, "get");
+    const query = { owner: pr.owner, repo: pr.repo, number: String(pr.number), headSha: pr.headSha };
+    expect((await status(await handleReviewStatus(statusRequest(query), deps))).mode).toBe("review");
+    expect(cached).not.toHaveBeenCalled();
+
+    const rejected = example.chapters[0]!.id;
+    const body = { owner: pr.owner, repo: pr.repo, number: pr.number, headSha: pr.headSha, verdicts: { [rejected]: { status: "rejected", reason: "Retries must reuse the idempotency key" } } };
+    expect((await posted(await handlePostReview(postRequest(body), deps))).event).toBe("REQUEST_CHANGES");
+    expect(gh.pulls.createReview).toHaveBeenCalledWith(
+      expect.objectContaining({ owner: pr.owner, repo: pr.repo, pull_number: pr.number, commit_id: pr.headSha, event: "REQUEST_CHANGES" }),
+    );
   });
 });

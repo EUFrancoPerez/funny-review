@@ -521,9 +521,15 @@ export function moduleLit(lighting: MapLighting, id: string): Lit {
   return lighting.modules.get(id) ?? "unlit";
 }
 
-/** An edge glows (and animates) when it touches the current chapter, stays dim when both ends were seen. */
+/**
+ * An edge glows (and animates) when it joins the current chapter to a module that is built by now
+ * (current or seen), stays dim when both ends were seen, and is unlit while either end is still to
+ * come: nothing lights up toward a module no chapter has built yet.
+ */
 export function edgeLit(lighting: MapLighting, edge: Pick<Edge, "from" | "to">): Lit {
+  const from = moduleLit(lighting, edge.from);
+  const to = moduleLit(lighting, edge.to);
+  if (from === "unlit" || to === "unlit") return "unlit";
   if (lighting.current.has(edge.from) || lighting.current.has(edge.to)) return "current";
-  if (moduleLit(lighting, edge.from) !== "unlit" && moduleLit(lighting, edge.to) !== "unlit") return "seen";
-  return "unlit";
+  return "seen";
 }

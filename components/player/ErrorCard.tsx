@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import type { ReplayLoadErrorCode } from "@/lib/player/loadReplay";
+import { DemoModeExamples } from "./DemoModeExamples";
 
 const TITLES: Record<ReplayLoadErrorCode, { emoji: string; title: string }> = {
   invalid_url: { emoji: "🔗", title: "That link won't play" },
@@ -14,6 +15,7 @@ const TITLES: Record<ReplayLoadErrorCode, { emoji: string; title: string }> = {
   planner_failed: { emoji: "🎬", title: "The planner tripped" },
   network: { emoji: "📡", title: "Lost the signal" },
   bad_response: { emoji: "🎞️", title: "The projector jammed" },
+  demo_mode: { emoji: "🍿", title: "Demo mode: examples only" },
 };
 
 /** Codes where trying the same PR again can work. */
@@ -60,12 +62,13 @@ export function ErrorCard({
         <p data-testid="error-message" className="mt-4 text-base leading-relaxed text-chalk/85 text-pretty">
           {message}
         </p>
+        {code === "demo_mode" ? <DemoModeExamples /> : null}
         <div className="mt-7 flex items-center justify-center gap-3">
           <Link
             href="/"
             className="rounded-xl bg-replay px-5 py-2.5 text-sm font-bold text-white transition hover:brightness-110"
           >
-            Try another PR
+            {code === "demo_mode" ? "Back home" : "Try another PR"}
           </Link>
           {onRetry && RETRYABLE.has(code) ? (
             <button

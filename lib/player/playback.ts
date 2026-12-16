@@ -5,8 +5,9 @@
  *
  *   const playback = usePlayback({ chapters, index, goTo });
  *
- * - Play reads the current chapter's narration in the current tone, then moves to the next
- *   chapter; after the last one it stops (pressing Play again starts over from chapter 1).
+ * - Play reads the current chapter's narration in the current tone (then "Plot twist!" and the
+ *   twist, if the chapter has one), then moves to the next chapter; after the last one it stops
+ *   (pressing Play again starts over from chapter 1).
  * - Any chapter change while playing (Prev/Next, ←/→, the rail) cancels the current utterance and
  *   carries on from the new chapter. A tone switch restarts the chapter in the new tone. Pause,
  *   mute and speed changes pick up again at the current sentence.
@@ -22,7 +23,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Chapter } from "@/lib/replay/schema";
-import { browserSpeech, narrate, pickVoice, splitSentences, type Speed } from "./narrator";
+import { browserSpeech, chapterScript, narrate, pickVoice, type Speed } from "./narrator";
 import { useTone } from "./tone";
 
 export interface Caption {
@@ -30,6 +31,8 @@ export interface Caption {
   sentences: string[];
   /** Index of the sentence being read. */
   current: number;
+  /** Index of the first plot-twist sentence ("Plot twist!"); `sentences.length` when there's none. */
+  twistFrom: number;
 }
 
 export type SpeechSupport = "unknown" | "available" | "unavailable";
@@ -106,7 +109,9 @@ export function usePlayback({
   const chapter = chapters[index];
   const last = chapters.length - 1;
   const key = chapter ? `${chapter.id}:${tone}` : "";
-  const sentences = useMemo(() => (chapter ? splitSentences(chapter.narration[tone]) : []), [chapter, tone]);
+  // The narration, then "Plot twist!" and the twist itself when the chapter has one.
+  const script = useMemo(() => (chapter ? chapterScript(chapter, tone) : { sentences: [], twistFrom: 0 }), [chapter, tone]);
+  const { sentences, twistFrom } = script;
 
   // Speech exists only in the browser, and voices often arrive after load (`voiceschanged`).
   useEffect(() => {
@@ -230,7 +235,9 @@ export function usePlayback({
   }, []);
 
   const caption =
-    playing && chapter && cursor?.key === key ? { chapterId: chapter.id, sentences, current: cursor.sentence } : null;
+    playing && chapter && cursor?.key === key
+      ? { chapterId: chapter.id, sentences, current: cursor.sentence, twistFrom }
+      : null;
 
   return {
     playing: playing && chapter !== undefined,

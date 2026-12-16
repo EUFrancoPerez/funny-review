@@ -10,7 +10,8 @@
 import { z } from "zod";
 
 /**
- * - `off`: posting is turned off here (repo not in REVIEW_POST_REPOS, REVIEW_POSTS_PER_DAY=0, or no token).
+ * - `off`: posting is turned off here (repo not in REVIEW_POST_REPOS, REVIEW_POSTS_PER_DAY=0, no token,
+ *   or a deployed site without Upstash), or the replay is a shipped example whose PR has moved on.
  * - `replay_missing`: the server doesn't have this replay (any more), so it can't build the review.
  * - `read_only`: the server's token can't write to the repo.
  * - `daily_limit`: today's review posts are used up.
@@ -85,7 +86,7 @@ export const REVIEW_ERROR_STATUS: Record<ReviewErrorCode, number> = {
 
 /** User-facing copy, shared so the UI and the tests use the same words. */
 export const REVIEW_COPY = {
-  off: "Posting is turned off on this server. Copy the review instead.",
+  off: "The public demo doesn't post to GitHub. Copy the review markdown and paste it in the PR.",
   noToken: "This server has no GitHub token, so it can't post. Copy the review instead.",
   readOnly: (repo: string) => `This server can't write to ${repo}.`,
   dailyLimit: "Today's review posts are used up. Copy the review instead.",
@@ -94,6 +95,7 @@ export const REVIEW_COPY = {
   selfPreview: "This server's account wrote this PR, so rejections post as a comment.",
   selfNote: "GitHub doesn't let you request changes on your own PR, so this was posted as a comment.",
   headChanged: "The PR changed since this replay. Replay it again to review the new version.",
+  snapshot: "This example is a snapshot of an older version of the PR, so it can't be posted. Copy the review instead.",
   replayMissing: "This server doesn't have this replay anymore. Replay the PR again, then post.",
   noVerdicts: "Give at least one chapter a verdict first.",
   githubFailed: "GitHub didn't take the review. Your verdicts are safe: try again, or copy it.",

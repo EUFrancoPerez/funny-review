@@ -53,7 +53,7 @@ export function LoadingScreen({ label }: { label: string }) {
         >
           {PLANNING_LINES[line]}
         </p>
-        <p className="mt-6 text-sm text-dim">Big PRs take up to half a minute. Worth it.</p>
+        <p className="mt-6 text-sm text-dim">Big PRs take about a minute. Worth it.</p>
       </div>
     </main>
   );

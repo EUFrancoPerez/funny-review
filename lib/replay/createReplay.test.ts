@@ -269,13 +269,44 @@ describe("createReplay", () => {
     expect(await store.get(`acme/shop#7@${SHA_A}`)).toBeNull();
   });
 
-  it("skips Claude and the daily cap when only filler changed", async () => {
-    const { run, claude, deps } = setup(makeIngestion([{ path: "yarn.lock", hunks: [50], filler: "lockfile" }]));
-    const result = await createReplay(URL_7, { ...deps, dailyLimit: 0 });
+  it("skips Claude and the daily slot when only filler changed, and doesn't cache the result", async () => {
+    const { run, claude, store, ingest } = setup(makeIngestion([{ path: "yarn.lock", hunks: [50], filler: "lockfile" }]));
+    const result = await run();
     expect(result.replay.chapters).toEqual([]);
     expect(result.replay.model).toBe(NO_PLANNER_MODEL);
     expect(claude.parse).not.toHaveBeenCalled();
-    await expect(run()).resolves.toMatchObject({ cached: true });
+    expect(await store.dailySlotsUsed(DAY1)).toBe(0);
+    // It cost no slot, so storing it would let anyone fill the cache with lockfile-only PRs.
+    expect(await store.get(result.replay.id)).toBeNull();
+    await expect(run()).resolves.toMatchObject({ cached: false });
+    expect(ingest).toHaveBeenCalledTimes(2);
+  });
+
+  it("answers daily_limit before the full GitHub read once today's slots are used up", async () => {
+    const { deps, claude, head, ingest, store, state } = setup();
+    const planned = await createReplay(URL_7, deps);
+    expect(await store.dailySlotsUsed(DAY1)).toBe(1);
+
+    // A cached replay still opens past the cap...
+    await expect(createReplay(URL_7, { ...deps, dailyLimit: 1 })).resolves.toMatchObject({ cached: true, replay: planned.replay });
+    // ...but a new one (here: a new head) stops after the one metadata read: no file pages, no lock, no Claude.
+    state.ingestion = { ...state.ingestion, pr: { ...state.ingestion.pr, headSha: SHA_B } };
+    const lock = vi.spyOn(store, "lockPlanning");
+    const err = await replayError(createReplay(URL_7, { ...deps, dailyLimit: 1 }));
+    expect(err.code).toBe("daily_limit");
+    expect(head).toHaveBeenCalledTimes(3);
+    expect(ingest).toHaveBeenCalledTimes(1);
+    expect(lock).not.toHaveBeenCalled();
+    expect(claude.parse).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails closed, before the full read, when today's count can't be read", async () => {
+    const { deps, claude, ingest } = setup();
+    const store: ReplayStore = { ...createMemoryStore(), dailySlotsUsed: async () => Promise.reject(new Error("down")) };
+    const err = await replayError(createReplay(URL_7, { ...deps, store }));
+    expect(err.code).toBe("planner_failed");
+    expect(ingest).not.toHaveBeenCalled();
+    expect(claude.parse).not.toHaveBeenCalled();
   });
 
   it("still answers when the cache write fails", async () => {

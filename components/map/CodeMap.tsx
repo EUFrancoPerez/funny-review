@@ -3,6 +3,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Chapter, Replay } from "@/lib/replay/schema";
 import { chapterLighting, type MapFlow } from "@/lib/map/mapState";
+import { plotTwistLabel } from "@/lib/player/format";
 
 /** xyflow (and d3) load only once the map is about to draw, not with the page. */
 const CodeMapFlow = lazy(() => import("./CodeMapFlow").then((m) => ({ default: m.CodeMapFlow })));
@@ -61,6 +62,7 @@ export function CodeMap({ replay, chapters, currentIndex }: { replay: Replay; ch
   const onFit = useCallback(() => setFitted(true), []);
   const chapter = chapters[currentIndex];
   const labels = replay.modules.filter((m) => lighting.current.has(m.id)).map((m) => m.label);
+  const twistLabel = (chapter && plotTwistLabel(chapters, chapter.id)) ?? "Plot twist";
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="code-map">
@@ -70,9 +72,9 @@ export function CodeMap({ replay, chapters, currentIndex }: { replay: Replay; ch
           <p
             data-testid="map-plot-twist"
             title={chapter?.risk.plotTwist?.text}
-            className="inline-flex items-center gap-1.5 rounded-full border border-replay bg-replay/25 px-3 py-1 text-[11px] font-black tracking-[0.2em] text-white uppercase shadow-[0_0_20px_rgb(255_77_109/0.5)] motion-safe:animate-glow"
+            className="inline-flex items-center gap-1.5 rounded-full border border-replay bg-replay/25 px-3 py-1 text-[11px] font-black tracking-[0.16em] whitespace-nowrap text-white uppercase shadow-[0_0_20px_rgb(255_77_109/0.5)] motion-safe:animate-glow"
           >
-            <span aria-hidden>💥</span> Plot twist
+            <span aria-hidden>💥</span> {twistLabel}
           </p>
         ) : (
           <Legend />
@@ -81,7 +83,7 @@ export function CodeMap({ replay, chapters, currentIndex }: { replay: Replay; ch
       <p className="sr-only" data-testid="map-summary">
         {chapter
           ? labels.length > 0
-            ? `Chapter ${chapter.order} lights up ${labels.join(", ")}.${lighting.alert ? " Plot twist." : ""}`
+            ? `Chapter ${chapter.order} lights up ${labels.join(", ")}.${lighting.alert ? ` ${twistLabel}.` : ""}`
             : `Chapter ${chapter.order} touches no mapped module.`
           : ""}
       </p>

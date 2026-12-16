@@ -1,6 +1,7 @@
 import "server-only";
 
 import demo from "@/fixtures/replay-demo.json";
+import { PRELOADED } from "@/lib/replay/preloaded";
 import { ReplaySchema, type Replay } from "@/lib/replay/schema";
 import type { ReplayStore } from "@/lib/replay/store";
 
@@ -9,16 +10,20 @@ import type { ReplayStore } from "@/lib/replay/store";
  * browser: the review body is built from one of these, plus the client's verdicts.
  */
 
-/** Replays the site ships as static JSON (the `?fixture=demo` replay; preloaded examples go here too). */
-const PRELOADED_SOURCES: readonly unknown[] = [demo];
-
 let preloaded: Map<string, Replay> | undefined;
+
+/**
+ * Replays the site ships as static JSON: the `?fixture=demo` replay and the preloaded examples
+ * (`data/preloaded/`, already validated by `lib/replay/preloaded.ts`). The examples never reach the
+ * replay cache (they're served ahead of the pipeline), so this is the only place the route finds them.
+ */
+function shippedReplays(): Replay[] {
+  return [ReplaySchema.parse(demo), ...PRELOADED.map((p) => p.replay)];
+}
 
 /** A replay shipped with the site, by replay id. */
 export function findPreloadedReplay(id: string): Replay | null {
-  preloaded ??= new Map(
-    PRELOADED_SOURCES.map((raw) => ReplaySchema.parse(raw)).map((replay) => [replay.id, replay] as const),
-  );
+  preloaded ??= new Map(shippedReplays().map((replay) => [replay.id, replay] as const));
   return preloaded.get(id) ?? null;
 }
 

@@ -8,8 +8,9 @@ import { allWorkOrdersText, chironWorkOrders } from "@/lib/review/workOrders";
 import { CopyButton } from "./CopyButton";
 
 /**
- * "Create Chiron Work Order": one ready-to-paste Work Order per rejected chapter. With several, one
- * copy button each plus "Copy all". With none, there is nothing to create, so no button.
+ * "Copy Chiron Work Order": one ready-to-paste Work Order per rejected chapter, with the first one
+ * shown in full so the reader sees what gets pasted. With several, one copy button each plus
+ * "Copy all". With none, there is nothing to create, so no button.
  */
 export function WorkOrders({ replay, verdicts }: { replay: Replay; verdicts: Verdicts }) {
   const workOrders = useMemo(() => chironWorkOrders(replay, verdicts), [replay, verdicts]);
@@ -59,14 +60,23 @@ export function WorkOrders({ replay, verdicts }: { replay: Replay; verdicts: Ver
               </li>
             ))}
           </ul>
+          {/* The button first, so it stays on screen at 1600x900; the full text to read follows. */}
           <CopyButton
             text={() => (many ? allWorkOrdersText(workOrders) : workOrders[0]!.text)}
             tone="chiron"
             className="mt-3"
           >
             <span aria-hidden>🏹</span>
-            {many ? `Copy all ${workOrders.length} Work Orders` : "Create Chiron Work Order"}
+            {many ? `Copy all ${workOrders.length} Work Orders` : "Copy Chiron Work Order"}
           </CopyButton>
+          <pre
+            data-testid="work-order-preview"
+            tabIndex={0}
+            aria-label={`Work Order for chapter ${workOrders[0]!.order}`}
+            className="mt-3 max-h-48 overflow-auto rounded-xl border border-line bg-ink/80 px-3 py-2.5 font-mono text-xs leading-relaxed whitespace-pre-wrap text-chalk/80 focus-visible:ring-2 focus-visible:ring-info/60 focus-visible:outline-none"
+          >
+            {workOrders[0]!.text}
+          </pre>
         </>
       )}
     </section>

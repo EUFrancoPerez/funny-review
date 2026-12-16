@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Logo } from "@/components/Logo";
 import { elapsedInReplay, formatDuration } from "@/lib/credits/clock";
-import { plotTwists, starringFiles } from "@/lib/credits/credits";
+import { plotTwists, starringFiles, twistOutcome, twistWarning, type TwistOutcome } from "@/lib/credits/credits";
 import { chapterNumber, formatCount } from "@/lib/player/format";
 import { useVerdicts } from "@/lib/player/verdicts";
 import { reviewMarkdown } from "@/lib/review/markdown";
@@ -71,22 +71,33 @@ function VerdictTile({
   );
 }
 
+const TWIST_OUTCOME: Record<TwistOutcome, { mark: string; label: string; chip: string }> = {
+  caught: { mark: "❌", label: "Caught", chip: "border-ok/40 bg-ok/10 text-ok" },
+  approvedAnyway: { mark: "✅", label: "Approved anyway", chip: "border-warn/50 bg-warn/10 text-warn" },
+  notReviewed: { mark: "⏭", label: "Not reviewed", chip: "border-line bg-panel/60 text-dim" },
+};
+
 function splitPath(path: string): { dir: string; name: string } {
   const at = path.lastIndexOf("/");
   return at === -1 ? { dir: "", name: path } : { dir: path.slice(0, at + 1), name: path.slice(at + 1) };
 }
 
 /**
- * The end screen: verdict summary, "Starring", plot twists, the PR's author and the time spent,
- * next to the actions that turn verdicts into a GitHub review or Chiron Work Orders. Rendered by
- * the player in place of the chapters, inside its VerdictsProvider, so Back keeps every verdict.
+ * The end screen: the PR's author and the time spent, verdict summary, "Starring", plot twists
+ * (with what the reviewer did about each), next to the actions that turn verdicts into a GitHub
+ * review or Chiron Work Orders. Rendered by the player in place of the chapters, inside its
+ * VerdictsProvider, so Back keeps every verdict.
  */
 export function Credits({ replay, chapters, onBack }: { replay: Replay; chapters: Chapter[]; onBack: () => void }) {
   const { pr } = replay;
   const { verdicts } = useVerdicts();
   const summary = useMemo(() => summarizeVerdicts(chapters, verdicts), [chapters, verdicts]);
   const stars = useMemo(() => starringFiles(replay), [replay]);
-  const twists = useMemo(() => plotTwists(chapters), [chapters]);
+  const twists = useMemo(
+    () => plotTwists(chapters).map((t) => ({ ...t, outcome: twistOutcome(Object.hasOwn(verdicts, t.chapter.id) ? verdicts[t.chapter.id] : undefined) })),
+    [chapters, verdicts],
+  );
+  const warning = twistWarning(twists.map((t) => t.outcome));
   const [elapsed] = useState(() => elapsedInReplay(replay.id));
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -148,6 +159,17 @@ export function Credits({ replay, chapters, onBack }: { replay: Replay; chapters
               </h1>
               <p data-testid="credits-pr-title" className="mx-auto mt-3 max-w-3xl text-2xl leading-snug font-bold text-balance">
                 {pr.title}
+              </p>
+              <p data-testid="credits-byline" className="mt-2 text-base font-semibold text-dim">
+                Directed by{" "}
+                <span data-testid="credits-director" className="font-black text-chalk">
+                  @{pr.author}
+                </span>
+                {" · "}
+                <span data-testid="credits-time" className="font-black text-chalk tabular-nums">
+                  {formatDuration(elapsed)}
+                </span>{" "}
+                in the replay
               </p>
             </div>
 
@@ -217,35 +239,30 @@ export function Credits({ replay, chapters, onBack }: { replay: Replay; chapters
                   <p className="mt-4 text-center text-sm text-dim">None. Smooth ride.</p>
                 ) : (
                   <ul className="mt-4 space-y-3">
-                    {twists.map(({ chapter, twist }) => (
-                      <li key={chapter.id} data-testid="credits-twist" className="flex gap-3">
-                        <span aria-hidden className="text-lg leading-6">
-                          💥
-                        </span>
-                        <p className="min-w-0 text-[15px] leading-6">
-                          <span className="mr-1.5 font-mono text-xs font-bold text-replay">CH {chapterNumber(chapter.order)}</span>
-                          {twist.text}
-                        </p>
-                      </li>
-                    ))}
+                    {twists.map(({ chapter, twist, outcome }) => {
+                      const o = TWIST_OUTCOME[outcome];
+                      return (
+                        <li key={chapter.id} data-testid="credits-twist" data-outcome={outcome} className="flex gap-3">
+                          <span aria-hidden className="text-lg leading-6">
+                            💥
+                          </span>
+                          <p className="min-w-0 text-[15px] leading-6">
+                            <span className="mr-1.5 font-mono text-xs font-bold text-replay">CH {chapterNumber(chapter.order)}</span>
+                            {twist.text}{" "}
+                            <span
+                              data-testid="twist-outcome"
+                              className={`ml-0.5 inline-flex translate-y-[-1px] items-center gap-1 rounded-full border px-2 py-px align-middle text-[11px] font-bold whitespace-nowrap ${o.chip}`}
+                            >
+                              <span aria-hidden>{o.mark}</span>
+                              {o.label}
+                            </span>
+                          </p>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </section>
-            </div>
-
-            <div className="mt-10 grid grid-cols-2 gap-6 border-t border-line pt-7 text-center motion-safe:animate-rise" style={rise(5)}>
-              <div>
-                <p className="text-[11px] font-black tracking-[0.35em] text-dim uppercase">Directed by</p>
-                <p data-testid="credits-director" className="mt-2 truncate text-2xl font-black">
-                  @{pr.author}
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] font-black tracking-[0.35em] text-dim uppercase">Time in the replay</p>
-                <p data-testid="credits-time" className="mt-2 text-2xl font-black tabular-nums">
-                  {formatDuration(elapsed)}
-                </p>
-              </div>
             </div>
           </div>
         </section>
@@ -259,6 +276,16 @@ export function Credits({ replay, chapters, onBack }: { replay: Replay; chapters
               <p className="text-[11px] font-black tracking-[0.35em] text-dim uppercase">What now?</p>
               <p className="mt-1.5 text-xl leading-snug font-black">Send the verdicts where they matter.</p>
             </div>
+
+            {warning ? (
+              <p
+                data-testid="twist-warning"
+                className="rounded-xl border border-warn/40 bg-warn/10 px-4 py-2.5 text-sm font-bold text-warn"
+              >
+                <span aria-hidden>⚠ </span>
+                {warning}
+              </p>
+            ) : null}
 
             <PostReview replay={replay} verdicts={verdicts} summary={summary} />
 

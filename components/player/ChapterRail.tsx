@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import type { Chapter, Replay } from "@/lib/replay/schema";
-import { chapterNumber, coverageLabel, coveragePercent, pluralize } from "@/lib/player/format";
+import { chapterNumber, coverageLabel, coveragePercent, plotTwistLabel, pluralize } from "@/lib/player/format";
 import type { Verdict, Verdicts } from "@/lib/player/verdicts";
 import { chapterTitles, useTone, type Tone } from "@/lib/player/tone";
 import { IntentIcon, RiskBadge, VerdictMark } from "./badges";
@@ -61,17 +62,39 @@ export function ChapterRail({
   onSelect: (index: number) => void;
 }) {
   const { tone } = useTone();
+  const listRef = useRef<HTMLOListElement>(null);
+  const activeRef = useRef<HTMLButtonElement>(null);
+
+  // Keep the current chapter in view when it changes (Next, ←/→, Play). Only the rail's own list
+  // scrolls, never the page: below lg the list isn't height-bound, so there's nothing to do there.
+  useEffect(() => {
+    const list = listRef.current;
+    const item = activeRef.current;
+    if (!list || !item) return;
+    const box = list.getBoundingClientRect();
+    const at = item.getBoundingClientRect();
+    const margin = 8;
+    let delta = 0;
+    if (at.top < box.top + margin) delta = at.top - box.top - margin;
+    else if (at.bottom > box.bottom - margin) delta = at.bottom - box.bottom + margin;
+    if (delta === 0) return;
+    const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    list.scrollTo?.({ top: list.scrollTop + delta, behavior: reduce ? "auto" : "smooth" });
+  }, [currentIndex]);
+
   return (
     <nav aria-label="Chapters" className="flex min-h-0 flex-1 flex-col bg-panel/40">
       <CoverageMeter replay={replay} />
-      <ol className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
+      <ol ref={listRef} data-testid="rail-list" className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
         {chapters.map((chapter, i) => {
           const active = i === currentIndex;
           const verdict = verdicts[chapter.id];
           const titles = chapterTitles(chapter, tone);
+          const twist = plotTwistLabel(chapters, chapter.id);
           return (
             <li key={chapter.id} data-testid="rail-chapter" data-chapter-id={chapter.id}>
               <button
+                ref={active ? activeRef : undefined}
                 type="button"
                 onClick={() => onSelect(i)}
                 aria-current={active ? "step" : undefined}
@@ -104,6 +127,11 @@ export function ChapterRail({
                   <span className="mt-0.5 block truncate text-xs text-dim italic">{titles.alt}</span>
                   <span className="mt-1.5 flex items-center gap-2">
                     <RiskBadge level={chapter.risk.level} />
+                    {twist ? (
+                      <span data-testid="rail-plot-twist" role="img" aria-label={twist} title={twist} className="text-sm leading-none">
+                        💥
+                      </span>
+                    ) : null}
                     {chapter.unsorted ? (
                       <span className="text-[10px] font-bold tracking-wider text-warn uppercase">Unsorted</span>
                     ) : null}

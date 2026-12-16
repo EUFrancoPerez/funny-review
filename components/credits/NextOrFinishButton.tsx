@@ -6,10 +6,13 @@ export function NextOrFinishButton({
   isLast,
   onNext,
   onFinish,
+  className = "",
 }: {
   isLast: boolean;
   onNext: () => void;
   onFinish: () => void;
+  /** Extra classes, e.g. the player's grid placement on small screens. */
+  className?: string;
 }) {
   return (
     <button
@@ -20,7 +23,7 @@ export function NextOrFinishButton({
         isLast
           ? "bg-replay text-white shadow-[0_0_18px_rgb(255_77_109/0.45)] hover:brightness-110"
           : "bg-chalk text-ink hover:bg-white"
-      }`}
+      } ${className}`}
     >
       {isLast ? (
         <>

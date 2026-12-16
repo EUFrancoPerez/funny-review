@@ -9,6 +9,7 @@ import type { Replay } from "@/lib/replay/schema";
 import { VerdictsProvider, useVerdicts } from "@/lib/player/verdicts";
 import { ToneProvider, chapterTitles, useTone } from "@/lib/player/tone";
 import { usePlayback } from "@/lib/player/playback";
+import { useWideLayout } from "@/lib/player/wideLayout";
 import { Captions } from "./Captions";
 import { PlayControls } from "./PlayControls";
 import { ToneToggle } from "./ToneToggle";
@@ -71,6 +72,9 @@ function PlayerShell({ replay }: { replay: Replay }) {
   // suspends it: no narration or Space toggle behind the credits.
   const playback = usePlayback({ chapters, index, goTo, hold: rejecting, suspended: rollingCredits });
   const { tone } = useTone();
+  // From lg up the map fills the right-hand column. Below lg that column stacks under the whole
+  // diff, so the map moves into the chapter card instead, ahead of the diff.
+  const wide = useWideLayout();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -136,6 +140,7 @@ function PlayerShell({ replay }: { replay: Replay }) {
   if (rollingCredits) return <Credits replay={replay} chapters={chapters} onBack={() => setRollingCredits(false)} />;
 
   const verdict = verdicts[chapter.id];
+  const map = <MapSlot replay={replay} chapters={chapters} currentIndex={index} inline={!wide} />;
 
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
@@ -180,22 +185,26 @@ function PlayerShell({ replay }: { replay: Replay }) {
                 verdict={verdict}
                 flashHunkId={flashHunkId}
                 onJumpToHunk={jumpToHunk}
+                beforeDiff={wide ? null : map}
               />
             </div>
             <Captions caption={playback.caption} tone={tone} announce={playback.muted} onHeight={setCaptionSpace} />
           </div>
 
-          <div className="sticky bottom-0 flex items-center gap-4 border-t border-line bg-ink/95 px-6 py-3 backdrop-blur">
+          {/* One row from sm up. Below sm the verdict controls get the top row to themselves, and
+              Prev, the chapter counter and Next share the row under it. Below lg the page scrolls
+              under the bar, so it stacks over the diff's own layers (the plot twist frame is z-20). */}
+          <div className="sticky bottom-0 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-t border-line bg-ink/95 px-4 py-2 backdrop-blur max-lg:z-20 sm:flex sm:gap-4 sm:px-6 sm:py-3">
             {/* aria-disabled, not disabled: a disabled button drops keyboard focus to <body>. */}
             <button
               type="button"
               onClick={() => index > 0 && step(-1)}
               aria-disabled={index === 0}
-              className="h-10 shrink-0 rounded-xl border border-line px-4 text-sm font-semibold transition not-aria-disabled:hover:border-chalk/40 not-aria-disabled:hover:bg-raised aria-disabled:cursor-not-allowed aria-disabled:opacity-30"
+              className="h-10 shrink-0 rounded-xl border border-line px-4 text-sm font-semibold transition not-aria-disabled:hover:border-chalk/40 not-aria-disabled:hover:bg-raised aria-disabled:cursor-not-allowed aria-disabled:opacity-30 max-sm:col-start-1 max-sm:row-start-2"
             >
               <span aria-hidden>← </span>Prev
             </button>
-            <div className="flex min-w-0 flex-1 justify-center">
+            <div className="flex min-w-0 flex-1 justify-center max-sm:col-span-3 max-sm:row-start-1">
               <VerdictBar
                 key={chapter.id}
                 verdict={verdict}
@@ -205,18 +214,26 @@ function PlayerShell({ replay }: { replay: Replay }) {
                 onEditingChange={setRejecting}
               />
             </div>
-            <span className="hidden shrink-0 font-mono text-xs text-dim tabular-nums xl:inline" aria-hidden>
+            <span
+              className="hidden shrink-0 font-mono text-xs text-dim tabular-nums max-sm:col-start-2 max-sm:row-start-2 max-sm:block max-sm:text-center xl:inline"
+              aria-hidden
+            >
               {index + 1} / {chapters.length}
             </span>
             <p role="status" data-testid="chapter-announcer" className="sr-only">
               Chapter {index + 1} of {chapters.length}: {chapterTitles(chapter, tone).main}
             </p>
-            <NextOrFinishButton isLast={index === last} onNext={() => step(1)} onFinish={() => setRollingCredits(true)} />
+            <NextOrFinishButton
+              isLast={index === last}
+              onNext={() => step(1)}
+              onFinish={() => setRollingCredits(true)}
+              className="max-sm:col-start-3 max-sm:row-start-2"
+            />
           </div>
         </main>
 
         <div className="flex min-h-0 flex-col border-line lg:border-l">
-          <MapSlot replay={replay} chapters={chapters} currentIndex={index} />
+          {wide ? map : null}
           <VerdictTally
             chapters={chapters}
             verdicts={verdicts}

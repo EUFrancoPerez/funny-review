@@ -11,7 +11,7 @@ export const REASON_MAX_LENGTH = 200;
  * half-typed reason doesn't follow the reader to the next chapter. Closing the field puts focus
  * back on the Reject button, so keyboard users don't land on <body>. `onEditingChange` reports
  * when the field opens and closes (or unmounts while open), so Play can pause meanwhile; pass a
- * stable function.
+ * stable function. Below sm the player gives it a row of its own, so the controls stretch to fill it.
  */
 export function VerdictBar({
   verdict,
@@ -83,14 +83,15 @@ export function VerdictBar({
         <button
           type="submit"
           disabled={!canConfirm}
-          className="h-10 shrink-0 rounded-xl bg-replay px-4 text-sm font-bold text-white transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+          className="h-10 shrink-0 rounded-xl bg-replay px-4 text-sm font-bold text-white transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 max-sm:px-3"
         >
-          Reject chapter
+          {/* "Reject" on phones, so the reason field keeps a usable width. */}
+          Reject<span className="max-sm:hidden"> chapter</span>
         </button>
         <button
           type="button"
           onClick={closeForm}
-          className="h-10 shrink-0 rounded-xl px-3 text-sm text-dim hover:text-chalk"
+          className="h-10 shrink-0 rounded-xl px-3 text-sm text-dim hover:text-chalk max-sm:px-2.5"
         >
           Cancel
         </button>
@@ -102,12 +103,12 @@ export function VerdictBar({
   const rejected = verdict?.status === "rejected";
 
   return (
-    <div className="flex items-center gap-2" role="group" aria-label="Verdict">
+    <div className="flex items-center gap-2 max-sm:w-full" role="group" aria-label="Verdict">
       <button
         type="button"
         onClick={onApprove}
         aria-pressed={approved}
-        className={`h-10 rounded-xl border px-5 text-sm font-bold transition ${
+        className={`h-10 rounded-xl border px-5 text-sm font-bold transition max-sm:min-w-0 max-sm:flex-1 max-sm:px-3 max-sm:whitespace-nowrap ${
           approved
             ? "border-ok bg-ok text-ink shadow-[0_0_18px_rgb(61_220_151/0.45)]"
             : "border-ok/40 text-ok hover:bg-ok/10"
@@ -121,7 +122,7 @@ export function VerdictBar({
         onClick={startReject}
         aria-pressed={rejected}
         title={rejected ? "Change the reason" : undefined}
-        className={`h-10 rounded-xl border px-5 text-sm font-bold transition ${
+        className={`h-10 rounded-xl border px-5 text-sm font-bold transition max-sm:min-w-0 max-sm:flex-1 max-sm:px-3 max-sm:whitespace-nowrap ${
           rejected
             ? "border-replay bg-replay text-white shadow-[0_0_18px_rgb(255_77_109/0.45)]"
             : "border-replay/40 text-replay hover:bg-replay/10"
@@ -130,7 +131,7 @@ export function VerdictBar({
         {rejected ? "✕ Rejected" : "❌ Reject"}
       </button>
       {verdict ? (
-        <button type="button" onClick={onClear} className="h-10 rounded-xl px-3 text-sm text-dim hover:text-chalk">
+        <button type="button" onClick={onClear} className="h-10 rounded-xl px-3 text-sm text-dim hover:text-chalk max-sm:shrink-0">
           Undo
         </button>
       ) : null}

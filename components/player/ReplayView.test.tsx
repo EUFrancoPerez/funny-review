@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import demo from "@/fixtures/replay-demo.json";
 import brewlyDemo from "@/data/preloaded/eufrancoperez-funny-review-demo-1.json";
@@ -247,6 +247,96 @@ describe("ReplayView: the rail follows the current chapter", () => {
     expect(scrollTo.mock.calls.at(-1)![0]).toMatchObject({ top: -8 });
     // The page itself never scrolls for this (below lg the rail sits above the card).
     expect(scrollTo.mock.contexts.every((ctx) => ctx === list)).toBe(true);
+  });
+
+  it("scrolls the strip sideways below lg, where the chapters sit in a row", () => {
+    render(<ReplayView replay={replay} />);
+    const list = screen.getByTestId("rail-list");
+    let scrollLeft = 0;
+    Object.defineProperty(list, "scrollLeft", { configurable: true, get: () => scrollLeft });
+    const scrollTo = vi.fn(({ left }: ScrollToOptions) => {
+      scrollLeft = left ?? scrollLeft;
+    });
+    Object.defineProperty(list, "scrollTo", { configurable: true, value: scrollTo });
+    // A 390 px strip of 256 px chips (8 px apart), every chip inside the strip's height.
+    const chip = 256 + 8;
+    vi.spyOn(list, "getBoundingClientRect").mockImplementation(
+      () => ({ top: 0, bottom: 110, left: 0, right: 390 }) as DOMRect,
+    );
+    screen.getAllByTestId("rail-chapter").forEach((item, i) => {
+      vi.spyOn(item.querySelector("button")!, "getBoundingClientRect").mockImplementation(() => {
+        const left = 12 + i * chip - list.scrollLeft;
+        return { top: 10, bottom: 100, left, right: left + 256 } as DOMRect;
+      });
+    });
+
+    fireEvent.click(nextButton()); // chapter 2 runs past the right edge (12 + 264 + 256 = 532)
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo.mock.calls[0]![0]).toEqual({ left: 532 - 390 + 8, behavior: "smooth" });
+
+    fireEvent.click(prevButton()); // back to chapter 1, off the left edge: it scrolls to 8 px in
+    expect(scrollTo.mock.calls.at(-1)![0]).toEqual({ left: 12 - 8, behavior: "smooth" });
+    expect(scrollTo.mock.contexts.every((ctx) => ctx === list)).toBe(true);
+  });
+});
+
+describe("ReplayView: small screens", () => {
+  /** matchMedia that answers the lg query (min-width: 64rem) with `wide`. */
+  function screenWidth(wide: boolean) {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("min-width") ? wide : false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+  }
+
+  it("puts the map in the chapter card, before the diff, below lg", () => {
+    screenWidth(false);
+    render(<ReplayView replay={replay} />);
+    const map = screen.getByTestId("map-slot");
+    expect(card().contains(map)).toBe(true);
+    expect(map.getAttribute("data-inline")).toBe("true");
+    expect(map.compareDocumentPosition(screen.getByTestId("diff-viewer")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    // It stays there, one map, from chapter to chapter.
+    fireEvent.click(nextButton());
+    expect(screen.getAllByTestId("map-slot")).toHaveLength(1);
+    expect(card().contains(screen.getByTestId("map-slot"))).toBe(true);
+  });
+
+  it("keeps the map in the right-hand column from lg up, and without matchMedia", () => {
+    screenWidth(true);
+    render(<ReplayView replay={replay} />);
+    expect(card().contains(screen.getByTestId("map-slot"))).toBe(false);
+    expect(screen.getByTestId("map-slot").hasAttribute("data-inline")).toBe(false);
+    cleanup();
+    vi.unstubAllGlobals();
+
+    render(<ReplayView replay={replay} />);
+    expect(screen.getAllByTestId("map-slot")).toHaveLength(1);
+    expect(card().contains(screen.getByTestId("map-slot"))).toBe(false);
+  });
+
+  it("follows the screen across the lg breakpoint", () => {
+    let wide = true;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      get matches() {
+        return query.includes("min-width") ? wide : false;
+      },
+      media: query,
+      addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+      removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+    }));
+    render(<ReplayView replay={replay} />);
+    expect(card().contains(screen.getByTestId("map-slot"))).toBe(false);
+
+    act(() => {
+      wide = false;
+      listeners.forEach((fn) => fn());
+    });
+    expect(card().contains(screen.getByTestId("map-slot"))).toBe(true);
   });
 });
 

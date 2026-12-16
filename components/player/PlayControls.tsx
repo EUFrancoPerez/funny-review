@@ -35,7 +35,7 @@ export function PlayControls({ playback }: { playback: Playback }) {
         onClick={playback.toggle}
         aria-keyshortcuts="Space"
         title={playing ? "Pause (Space)" : "Play the replay with narration (Space)"}
-        className={`inline-flex h-9 min-w-[6.5rem] shrink-0 items-center justify-center gap-2 rounded-full px-4 text-sm font-black tracking-wide transition focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none ${
+        className={`inline-flex h-9 min-w-[6.5rem] shrink-0 items-center max-sm:min-w-[5.5rem] justify-center gap-2 rounded-full px-4 text-sm font-black tracking-wide transition focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none ${
           playing
             ? "bg-chalk text-ink hover:bg-white"
             : "bg-replay text-white shadow-[0_0_22px_rgb(255_77_109/0.45)] hover:brightness-110"

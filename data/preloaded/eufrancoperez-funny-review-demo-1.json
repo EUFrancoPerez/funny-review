@@ -1,0 +1,1684 @@
+{
+  "version": 1,
+  "id": "EUFrancoPerez/funny-review-demo#1@891e0ed465afa3b177eacacdce6ae3f73486433e",
+  "pr": {
+    "owner": "EUFrancoPerez",
+    "repo": "funny-review-demo",
+    "number": 1,
+    "title": "feat: coffee subscriptions with auto-renew, payment retries and receipts",
+    "url": "https://github.com/EUFrancoPerez/funny-review-demo/pull/1",
+    "author": "EUFrancoPerez",
+    "headSha": "891e0ed465afa3b177eacacdce6ae3f73486433e",
+    "baseRef": "main",
+    "headRef": "feat/subscriptions",
+    "additions": 2463,
+    "deletions": 100,
+    "changedFiles": 49
+  },
+  "files": [
+    {
+      "path": "docs/subscriptions.md",
+      "status": "added",
+      "additions": 53,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "package-lock.json",
+      "status": "modified",
+      "additions": 134,
+      "deletions": 62,
+      "isFiller": true,
+      "fillerReason": "lockfile",
+      "noDiff": false
+    },
+    {
+      "path": "package.json",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 2,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/app.ts",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/billing/coupons.ts",
+      "status": "added",
+      "additions": 32,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/billing/plans.ts",
+      "status": "added",
+      "additions": 57,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/billing/pricing.ts",
+      "status": "added",
+      "additions": 51,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/billing/proration.ts",
+      "status": "added",
+      "additions": 32,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/cart/cart.ts",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 2,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/cart/cartRoutes.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 2,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/checkout/checkoutRoutes.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 12,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/checkout/checkoutService.ts",
+      "previousPath": "src/checkout/checkout.ts",
+      "status": "renamed",
+      "additions": 8,
+      "deletions": 2,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/config/featureFlags.ts",
+      "status": "added",
+      "additions": 20,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/config/index.ts",
+      "previousPath": "src/config.ts",
+      "status": "renamed",
+      "additions": 14,
+      "deletions": 2,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/db/migrations/003_create_subscriptions.sql",
+      "status": "added",
+      "additions": 48,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/db/query.ts",
+      "status": "modified",
+      "additions": 26,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/email/mailer.ts",
+      "status": "added",
+      "additions": 31,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/email/templates/layout.ts",
+      "status": "added",
+      "additions": 50,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/email/templates/paymentFailed.ts",
+      "status": "added",
+      "additions": 41,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/email/templates/receipt.ts",
+      "status": "added",
+      "additions": 59,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/jobs/renewSubscriptions.ts",
+      "status": "added",
+      "additions": 118,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/lib/dates.ts",
+      "status": "added",
+      "additions": 23,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/lib/money.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/lib/schemas.ts",
+      "status": "added",
+      "additions": 17,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/payments/chargeWithRetry.ts",
+      "status": "added",
+      "additions": 113,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/payments/provider.ts",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/payments/webhookSignature.ts",
+      "status": "added",
+      "additions": 56,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/server.ts",
+      "status": "modified",
+      "additions": 37,
+      "deletions": 5,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/subscriptions/invoiceRepository.ts",
+      "status": "added",
+      "additions": 111,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/subscriptions/model.ts",
+      "status": "added",
+      "additions": 69,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/subscriptions/subscriptionRepository.ts",
+      "status": "added",
+      "additions": 121,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/subscriptions/subscriptionRoutes.ts",
+      "status": "added",
+      "additions": 91,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/subscriptions/subscriptionService.ts",
+      "status": "added",
+      "additions": 115,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/webhooks/providerEvents.ts",
+      "status": "added",
+      "additions": 81,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "src/webhooks/webhookRoutes.ts",
+      "status": "added",
+      "additions": 33,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "tests/billing/pricing.test.ts",
+      "status": "added",
+      "additions": 49,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "tests/billing/proration.test.ts",
+      "status": "added",
+      "additions": 32,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "tests/checkout.test.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "tests/emails/__snapshots__/receipts.test.ts.snap",
+      "status": "added",
+      "additions": 223,
+      "deletions": 0,
+      "isFiller": true,
+      "fillerReason": "snapshot",
+      "noDiff": false
+    },
+    {
+      "path": "tests/emails/receipts.test.ts",
+      "status": "added",
+      "additions": 62,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "tests/jobs/renewSubscriptions.test.ts",
+      "status": "added",
+      "additions": 96,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "tests/payments/webhookSignature.test.ts",
+      "status": "added",
+      "additions": 38,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "web/src/App.tsx",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 6,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "web/src/api.ts",
+      "status": "modified",
+      "additions": 43,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "web/src/components/InvoiceList.tsx",
+      "status": "added",
+      "additions": 33,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "web/src/components/PlanPicker.tsx",
+      "status": "added",
+      "additions": 41,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "web/src/hooks/useSubscription.ts",
+      "status": "added",
+      "additions": 49,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "web/src/pages/Checkout.tsx",
+      "status": "modified",
+      "additions": 21,
+      "deletions": 3,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "web/src/pages/SubscriptionSettings.tsx",
+      "status": "added",
+      "additions": 67,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    }
+  ],
+  "hunks": [
+    {
+      "id": "H1",
+      "file": "docs/subscriptions.md",
+      "header": "@@ -0,0 +1,53 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 53,
+      "text": "@@ -0,0 +1,53 @@\n+# Coffee subscriptions\n+\n+Status: behind `FEATURE_SUBSCRIPTIONS` (off by default).\n+\n+## What customers get\n+\n+- Weekly (15% off, free shipping), every two weeks (12% off, free shipping) or monthly (10% off,\n+  standard shipping rules), 1 to 6 bags of one coffee per delivery, any grind.\n+- Pause, resume, cancel, or change plan / bag count at any time from `#/subscription/:id`.\n+- Coupons (`FIRSTBREW`, `WELCOME5`, `BARISTA10`) apply after the plan discount, for a limited\n+  number of billing cycles.\n+\n+## Data model\n+\n+`subscriptions` holds the current period and `next_renewal_at`. `subscription_invoices` has one\n+row per (subscription, period_start), enforced by a unique constraint, so a period can only be\n+invoiced once. Re-opening an unpaid invoice bumps `attempt_count`.\n+\n+## Billing flow\n+\n+1. `POST /api/subscriptions` creates the subscription with `next_renewal_at = now()`.\n+2. `renewSubscriptions` runs every 5 minutes in the API process and picks up due subscriptions.\n+3. For each one it prices the period, adds any pending proration, opens the invoice and charges\n+   the saved payment method through `chargeWithRetry`.\n+4. On success the invoice is marked paid, the subscription advances one period and a receipt\n+   is emailed. `pending` charges are finished by the webhook.\n+5. On a decline (or when retries are exhausted) the subscription goes `past_due` and is retried\n+   after 1 and then 3 days; the third failure cancels it.\n+\n+### Retries\n+\n+`chargeWithRetry` wraps `PayBridgeClient.charge`. Timeouts, 5xx responses and 429s are treated\n+as transient and retried, up to 4 attempts, with exponential backoff and full jitter. Declines\n+and other 4xx are never retried. Checkout uses the same wrapper.\n+\n+Idempotency keys: `order_<orderId>` for checkout, `invoice_<invoiceId>_<attempt>` for renewals.\n+\n+### Plan changes and proration\n+\n+Changes apply immediately. The unused part of the current period is credited at the old price\n+and charged at the new one; the net goes into `pending_proration_cents` and is added to the\n+next invoice (never below zero).\n+\n+## Webhooks\n+\n+`POST /webhooks/paybridge` verifies `PayBridge-Signature` (HMAC-SHA256 over\n+`<timestamp>.<raw body>`, 5 minute tolerance) and handles `payment_succeeded` and\n+`payment_failed`, matched to an order or invoice through charge metadata. Redeliveries are safe.\n+\n+## Rollout\n+\n+Run migration 003 with the flag off, set `PAYBRIDGE_WEBHOOK_SECRET` and register the webhook in\n+PayBridge, then enable `FEATURE_SUBSCRIPTIONS`.",
+      "additions": 53,
+      "deletions": 0
+    },
+    {
+      "id": "H2",
+      "file": "package-lock.json",
+      "header": "@@ -1,14 +1,15 @@",
+      "oldStart": 1,
+      "oldLines": 14,
+      "newStart": 1,
+      "newLines": 15,
+      "text": "@@ -1,14 +1,15 @@\n {\n   \"name\": \"brewly\",\n-  \"version\": \"0.4.0\",\n+  \"version\": \"0.5.0\",\n   \"lockfileVersion\": 3,\n   \"requires\": true,\n   \"packages\": {\n     \"\": {\n       \"name\": \"brewly\",\n-      \"version\": \"0.4.0\",\n+      \"version\": \"0.5.0\",\n       \"dependencies\": {\n         \"express\": \"^4.19.2\",\n+        \"nodemailer\": \"^6.9.16\",\n         \"pg\": \"^8.12.0\",\n         \"react\": \"^18.3.1\",\n         \"react-dom\": \"^18.3.1\",",
+      "additions": 3,
+      "deletions": 2
+    },
+    {
+      "id": "H3",
+      "file": "package-lock.json",
+      "header": "@@ -17,13 +18,14 @@",
+      "oldStart": 17,
+      "oldLines": 13,
+      "newStart": 18,
+      "newLines": 14,
+      "text": "@@ -17,13 +18,14 @@\n       \"devDependencies\": {\n         \"@types/express\": \"^4.17.21\",\n         \"@types/node\": \"^20.14.12\",\n+        \"@types/nodemailer\": \"^6.4.17\",\n         \"@types/pg\": \"^8.11.6\",\n         \"@types/react\": \"^18.3.3\",\n         \"@types/react-dom\": \"^18.3.0\",\n         \"tsx\": \"^4.16.2\",\n         \"typescript\": \"^5.5.4\",\n         \"vite\": \"^5.3.5\",\n-        \"vitest\": \"^2.0.5\"\n+        \"vitest\": \"^2.1.8\"\n       },\n       \"engines\": {\n         \"node\": \">=20.11\"",
+      "additions": 2,
+      "deletions": 1
+    },
+    {
+      "id": "H4",
+      "file": "package-lock.json",
+      "header": "@@ -52,6 +54,16 @@",
+      "oldStart": 52,
+      "oldLines": 6,
+      "newStart": 54,
+      "newLines": 16,
+      "text": "@@ -52,6 +54,16 @@\n         \"undici-types\": \"~5.26.4\"\n       }\n     },\n+    \"node_modules/@types/nodemailer\": {\n+      \"version\": \"6.4.17\",\n+      \"resolved\": \"https://registry.npmjs.org/@types/nodemailer/-/nodemailer-6.4.17.tgz\",\n+      \"integrity\": \"sha512-sxU1gJxEFSE1093ncPObVNm0XfNoUFhYeFz2ZzDSlRkkMhFAIfcrGnYcm3bWWdB+/P3b1oyds+BeavIlghfaOQ==\",\n+      \"dev\": true,\n+      \"license\": \"MIT\",\n+      \"dependencies\": {\n+        \"@types/node\": \"*\"\n+      }\n+    },\n     \"node_modules/@types/pg\": {\n       \"version\": \"8.11.6\",\n       \"resolved\": \"https://registry.npmjs.org/@types/pg/-/pg-8.11.6.tgz\",",
+      "additions": 10,
+      "deletions": 0
+    },
+    {
+      "id": "H5",
+      "file": "package-lock.json",
+      "header": "@@ -86,25 +98,52 @@",
+      "oldStart": 86,
+      "oldLines": 25,
+      "newStart": 98,
+      "newLines": 52,
+      "text": "@@ -86,25 +98,52 @@\n       }\n     },\n     \"node_modules/@vitest/expect\": {\n-      \"version\": \"2.0.5\",\n-      \"resolved\": \"https://registry.npmjs.org/@vitest/expect/-/expect-2.0.5.tgz\",\n-      \"integrity\": \"sha512-XhnY5DkRVI2SZXDtIm5FD0xvlGXtplg3pN0+G9nQdqpzrba/eTjq3aMJVidqxAMSOJ06G8bIpLuGWQiz6k8ksA==\",\n+      \"version\": \"2.1.8\",\n+      \"resolved\": \"https://registry.npmjs.org/@vitest/expect/-/expect-2.1.8.tgz\",\n+      \"integrity\": \"sha512-UsZUcAvczUcw0zWQfXzAJ3gkvbzVGMEy/QtFD+BM+REFUYAwTUeItXz0PlGHAZoNcQkKkaDHg84kVeQhqjnj2w==\",\n       \"dev\": true,\n       \"license\": \"MIT\",\n       \"dependencies\": {\n-        \"@vitest/spy\": \"2.0.5\",\n-        \"@vitest/utils\": \"2.0.5\",\n-        \"chai\": \"^5.1.1\",\n+        \"@vitest/spy\": \"2.1.8\",\n+        \"@vitest/utils\": \"2.1.8\",\n+        \"chai\": \"^5.1.2\",\n         \"tinyrainbow\": \"^1.2.0\"\n       },\n       \"funding\": {\n         \"url\": \"https://opencollective.com/vitest\"\n       }\n     },\n+    \"node_modules/@vitest/mocker\": {\n+      \"version\": \"2.1.8\",\n+      \"resolved\": \"https://registry.npmjs.org/@vitest/mocker/-/mocker-2.1.8.tgz\",\n+      \"integrity\": \"sha512-9vvckPxfClsefwJig1PGiNjAVgAi8UFrbBrargJc2SUx454ZMx/OVL9xDYcyWQ7KN3qgHae7vCQp5NZrs5AIFg==\",\n+      \"dev\": true,\n+      \"license\": \"MIT\",\n+      \"dependencies\": {\n+        \"@vitest/spy\": \"2.1.8\",\n+        \"estree-walker\": \"^3.0.3\",\n+        \"magic-string\": \"^0.30.12\"\n+      },\n+      \"funding\": {\n+        \"url\": \"https://opencollective.com/vitest\"\n+      },\n+      \"peerDependencies\": {\n+        \"msw\": \"^2.4.9\",\n+        \"vite\": \"^5.0.0\"\n+      },\n+      \"peerDependenciesMeta\": {\n+        \"msw\": {\n+          \"optional\": true\n+        },\n+        \"vite\": {\n+          \"optional\": true\n+        }\n+      }\n+    },\n     \"node_modules/@vitest/pretty-format\": {\n-      \"version\": \"2.0.5\",\n-      \"resolved\": \"https://registry.npmjs.org/@vitest/pretty-format/-/pretty-format-2.0.5.tgz\",\n-      \"integrity\": \"sha512-Qbl4YOgNFi3hVLCvFwwyTlWZ7S2s9IIlYAzeL6D2qaf3QNWApoFLSNtbXNkWec5jMTyjVIgMhwZyHwZKHGohHA==\",\n+      \"version\": \"2.1.8\",\n+      \"resolved\": \"https://registry.npmjs.org/@vitest/pretty-format/-/pretty-format-2.1.8.tgz\",\n+      \"integrity\": \"sha512-Jl556slI96SSR0j47JF5fzv1HaQd+bJT7e79Ga2vN2CQUCE+m/YftF8mZdVuPW8iuS/XK69uFTtDJwHOxahFqA==\",\n       \"dev\": true,\n       \"license\": \"MIT\",\n       \"dependencies\": {",
+      "additions": 36,
+      "deletions": 9
+    },
+    {
+      "id": "H6",
+      "file": "package-lock.json",
+      "header": "@@ -115,57 +154,56 @@",
+      "oldStart": 115,
+      "oldLines": 57,
+      "newStart": 154,
+      "newLines": 56,
+      "text": "@@ -115,57 +154,56 @@\n       }\n     },\n     \"node_modules/@vitest/runner\": {\n-      \"version\": \"2.0.5\",\n-      \"resolved\": \"https://registry.npmjs.org/@vitest/runner/-/runner-2.0.5.tgz\",\n-      \"integrity\": \"sha512-agj6o43Qm/Evjz5zym9O1yy6cY+hOwbZnb1atA0ndNrjWaAoH6RxQKdQBWl7Cmd6y8w/WDtxn2alov4TKxbzug==\",\n+      \"version\": \"2.1.8\",\n+      \"resolved\": \"https://registry.npmjs.org/@vitest/runner/-/runner-2.1.8.tgz\",\n+      \"integrity\": \"sha512-aYElQD3DnbbOa2nXjBGG2QVzyGFa/MjizTl4eCXFH4LSvtbWgGVYhxydceRUaEftkPkM6+cUBxEhGqiK9xtI2w==\",\n       \"dev\": true,\n       \"license\": \"MIT\",\n       \"dependencies\": {\n-        \"@vitest/utils\": \"2.0.5\",\n+        \"@vitest/utils\": \"2.1.8\",\n         \"pathe\": \"^1.1.2\"\n       },\n       \"funding\": {\n         \"url\": \"https://opencollective.com/vitest\"\n       }\n     },\n     \"node_modules/@vitest/snapshot\": {\n-      \"version\": \"2.0.5\",\n-      \"resolved\": \"https://registry.npmjs.org/@vitest/snapshot/-/snapshot-2.0.5.tgz\",\n-      \"integrity\": \"sha512-YuTLkwZB6OmZHLPwoZonmlIOBn/FoltJbcoSt/hzicdlY2uamu5ENR/BfUZKNrNKYv0PwvO26rLWCSwzbjAajg==\",\n+      \"version\": \"2.1.8\",\n+      \"resolved\": \"https://registry.npmjs.org/@vitest/snapshot/-/snapshot-2.1.8.tgz\",\n+      \"integrity\": \"sha512-QEUbYVb9rsd6W0D5jFwXXebNSef45U2ER7Hd1s4wOv+sUciPjYO2l8LL7+rlFtE3NyyiV42P9prHIvJX8zB1AQ==\",\n       \"dev\": true,\n       \"license\": \"MIT\",\n       \"dependencies\": {\n-        \"@vitest/pretty-format\": \"2.0.5\",\n-        \"magic-string\": \"^0.30.10\",\n+        \"@vitest/pretty-format\": \"2.1.8\",\n+        \"magic-string\": \"^0.30.12\",\n         \"pathe\": \"^1.1.2\"\n       },\n       \"funding\": {\n         \"url\": \"https://opencollective.com/vitest\"\n       }\n     },\n     \"node_modules/@vitest/spy\": {\n-      \"version\": \"2.0.5\",\n-      \"resolved\": \"https://registry.npmjs.org/@vitest/spy/-/spy-2.0.5.tgz\",\n-      \"integrity\": \"sha512-hCplnWAUdFvpJMsLiQ/nn2AmFWYBx98oUeE0wILEBWF7zy4UY+eSzC7AJBqSRmFIy6+sNWc9WEFW+aeiqe3nKg==\",\n+      \"version\": \"2.1.8\",\n+      \"resolved\": \"https://registry.npmjs.org/@vitest/spy/-/spy-2.1.8.tgz\",\n+      \"integrity\": \"sha512-GtG3HhAIGD+oNrlniWvUiPyFxJKi9ljTPp+C7gtYDlpTxwj2N/xoy3oLS3EWAg/z5rPq405gogj00nVriyIh/g==\",\n       \"dev\": true,\n       \"license\": \"MIT\",\n       \"dependencies\": {\n-        \"tinyspy\": \"^3.0.0\"\n+        \"tinyspy\": \"^3.0.2\"\n       },\n       \"funding\": {\n         \"url\": \"https://opencollective.com/vitest\"\n       }\n     },\n     \"node_modules/@vitest/utils\": {\n-      \"version\": \"2.0.5\",\n-      \"resolved\": \"https://registry.npmjs.org/@vitest/utils/-/utils-2.0.5.tgz\",\n-      \"integrity\": \"sha512-FD8KQk4Yni1NzhhCW17JjRvStyfAE5VrNZeHZb2+/8I2IqbaCL0vrDOJZoU1xBETOdFy28XRxDlg7OoH/yVK8g==\",\n+      \"version\": \"2.1.8\",\n+      \"resolved\": \"https://registry.npmjs.org/@vitest/utils/-/utils-2.1.8.tgz\",\n+      \"integrity\": \"sha512-nBJUJZFY/uPPYfym4UEjUliftUswl6IoDlwJeev2Lkx/5inZ2D0lFKOB00UkVty1GC/nikp4Sud9inQJSzIq7w==\",\n       \"dev\": true,\n       \"license\": \"MIT\",\n       \"dependencies\": {\n-        \"@vitest/pretty-format\": \"2.0.5\",\n-        \"estree-walker\": \"^3.0.3\",\n-        \"loupe\": \"^3.1.1\",\n+        \"@vitest/pretty-format\": \"2.1.8\",\n+        \"loupe\": \"^3.1.2\",\n         \"tinyrainbow\": \"^1.2.0\"\n       },\n       \"funding\": {",
+      "additions": 18,
+      "deletions": 19
+    },
+    {
+      "id": "H7",
+      "file": "package-lock.json",
+      "header": "@@ -210,9 +248,9 @@",
+      "oldStart": 210,
+      "oldLines": 9,
+      "newStart": 248,
+      "newLines": 9,
+      "text": "@@ -210,9 +248,9 @@\n       }\n     },\n     \"node_modules/chai\": {\n-      \"version\": \"5.1.1\",\n-      \"resolved\": \"https://registry.npmjs.org/chai/-/chai-5.1.1.tgz\",\n-      \"integrity\": \"sha512-xDuaFW/yNR8+VbwXiL62jyd+RuZrJeAPGFLC3TuJb1b9h6z1LrqiV3QzxyQMML3OBNR1JY0DJITbivnaMd5C3g==\",\n+      \"version\": \"5.1.2\",\n+      \"resolved\": \"https://registry.npmjs.org/chai/-/chai-5.1.2.tgz\",\n+      \"integrity\": \"sha512-bZfJ06cNRwSjASxGxXN+14UebkwDMHxkO+jlR5TYXb1OZzEIgY5OWTaq+ekDhitlaXwaZb6g1H7pi1oJ1wfY2A==\",\n       \"dev\": true,\n       \"license\": \"MIT\",\n       \"dependencies\": {",
+      "additions": 3,
+      "deletions": 3
+    },
+    {
+      "id": "H8",
+      "file": "package-lock.json",
+      "header": "@@ -278,6 +316,13 @@",
+      "oldStart": 278,
+      "oldLines": 6,
+      "newStart": 316,
+      "newLines": 13,
+      "text": "@@ -278,6 +316,13 @@\n         \"node\": \">= 0.8\"\n       }\n     },\n+    \"node_modules/es-module-lexer\": {\n+      \"version\": \"1.5.4\",\n+      \"resolved\": \"https://registry.npmjs.org/es-module-lexer/-/es-module-lexer-1.5.4.tgz\",\n+      \"integrity\": \"sha512-fJ4cp7WVZuXzqrNuSWJMofn4MnpVg94GyG11Z7NZ01IcOGUgmTtl49XlwK4hkFSa9V/HkBo9KSqtFkQPC6U63w==\",\n+      \"dev\": true,\n+      \"license\": \"MIT\"\n+    },\n     \"node_modules/esbuild\": {\n       \"version\": \"0.21.5\",\n       \"resolved\": \"https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz\",",
+      "additions": 7,
+      "deletions": 0
+    },
+    {
+      "id": "H9",
+      "file": "package-lock.json",
+      "header": "@@ -292,6 +337,16 @@",
+      "oldStart": 292,
+      "oldLines": 6,
+      "newStart": 337,
+      "newLines": 16,
+      "text": "@@ -292,6 +337,16 @@\n         \"node\": \">=12\"\n       }\n     },\n+    \"node_modules/expect-type\": {\n+      \"version\": \"1.1.0\",\n+      \"resolved\": \"https://registry.npmjs.org/expect-type/-/expect-type-1.1.0.tgz\",\n+      \"integrity\": \"sha512-yGe9s0CjCSEBjT3G4x2s6VZi1fR55vS7+3B696qYs9oqakwY4CLmpLiUTpNiy4Zs0dgTsqFivK15p/MKXDMU6g==\",\n+      \"dev\": true,\n+      \"license\": \"Apache-2.0\",\n+      \"engines\": {\n+        \"node\": \">=12.0.0\"\n+      }\n+    },\n     \"node_modules/express\": {\n       \"version\": \"4.19.2\",\n       \"resolved\": \"https://registry.npmjs.org/express/-/express-4.19.2.tgz\",",
+      "additions": 10,
+      "deletions": 0
+    },
+    {
+      "id": "H10",
+      "file": "package-lock.json",
+      "header": "@@ -419,6 +474,15 @@",
+      "oldStart": 419,
+      "oldLines": 6,
+      "newStart": 474,
+      "newLines": 15,
+      "text": "@@ -419,6 +474,15 @@\n       \"integrity\": \"sha512-JEph1/uPCZ5rFexa5QuFCotPgfDEa8tBcFX7ybN0ele5hTmXBZRfOfmvOAs0btZPh7+QBunUmGpCl9CZ3dko4g==\",\n       \"license\": \"MIT\"\n     },\n+    \"node_modules/nodemailer\": {\n+      \"version\": \"6.9.16\",\n+      \"resolved\": \"https://registry.npmjs.org/nodemailer/-/nodemailer-6.9.16.tgz\",\n+      \"integrity\": \"sha512-ExfQCAonbE7G2ccjrqVrw6vcmuCGpg7jx7gd0BvMoevtNkUMBdSlfdNx22i0QIPa7vJ7gFba3aPe8aaTTFBtGQ==\",\n+      \"license\": \"MIT-0\",\n+      \"engines\": {\n+        \"node\": \">=6.0.0\"\n+      }\n+    },\n     \"node_modules/path-to-regexp\": {\n       \"version\": \"0.1.7\",\n       \"resolved\": \"https://registry.npmjs.org/path-to-regexp/-/path-to-regexp-0.1.7.tgz\",",
+      "additions": 9,
+      "deletions": 0
+    },
+    {
+      "id": "H11",
+      "file": "package-lock.json",
+      "header": "@@ -624,10 +688,17 @@",
+      "oldStart": 624,
+      "oldLines": 10,
+      "newStart": 688,
+      "newLines": 17,
+      "text": "@@ -624,10 +688,17 @@\n         \"node\": \">= 0.8.0\"\n       }\n     },\n+    \"node_modules/tinyexec\": {\n+      \"version\": \"0.3.1\",\n+      \"resolved\": \"https://registry.npmjs.org/tinyexec/-/tinyexec-0.3.1.tgz\",\n+      \"integrity\": \"sha512-NcxjjcjIaBTDX8RxqECdLAZKrAYFAeNr62+pS4HINVqr7RyC+bWDS6wbtRMcADCrAfEmyikfUUByiYAqPhgd8w==\",\n+      \"dev\": true,\n+      \"license\": \"MIT\"\n+    },\n     \"node_modules/tinypool\": {\n-      \"version\": \"1.0.0\",\n-      \"resolved\": \"https://registry.npmjs.org/tinypool/-/tinypool-1.0.0.tgz\",\n-      \"integrity\": \"sha512-Nv73mVL2K4LNlKpHqhtdjGNhtBQNRsRO0/BpO8PIQ7UYiRjXkHRjn3LOP0QGw7vlKclAdmgPz7jzHpup+dowBw==\",\n+      \"version\": \"1.0.2\",\n+      \"resolved\": \"https://registry.npmjs.org/tinypool/-/tinypool-1.0.2.tgz\",\n+      \"integrity\": \"sha512-HMbZR4Gcb+DlIa92BxYfCXisCN7BRp61vtY6H1pT+p9/X8rg98QR43iV44Mwr4AkNX6rFdPLgKqw7+GhzY+lbg==\",\n       \"dev\": true,\n       \"license\": \"MIT\",\n       \"engines\": {",
+      "additions": 10,
+      "deletions": 3
+    },
+    {
+      "id": "H12",
+      "file": "package-lock.json",
+      "header": "@@ -724,16 +795,16 @@",
+      "oldStart": 724,
+      "oldLines": 16,
+      "newStart": 795,
+      "newLines": 16,
+      "text": "@@ -724,16 +795,16 @@\n       }\n     },\n     \"node_modules/vite-node\": {\n-      \"version\": \"2.0.5\",\n-      \"resolved\": \"https://registry.npmjs.org/vite-node/-/vite-node-2.0.5.tgz\",\n-      \"integrity\": \"sha512-EhJRocPsPlN30ehTWJapMJjSW1XsTV6szWrXO5iQLtIJFea+ULGsjxnXBQXlfImubzBvuXtHRV1uAYneophtPA==\",\n+      \"version\": \"2.1.8\",\n+      \"resolved\": \"https://registry.npmjs.org/vite-node/-/vite-node-2.1.8.tgz\",\n+      \"integrity\": \"sha512-vQszeA1Ze+UEVlB0K8Db0GiU+LZNAA3x98D0+lsal7M6fdqfLR2Y0/+A11TozRenGOwSCTDPkq94+Dnrw5sanA==\",\n       \"dev\": true,\n       \"license\": \"MIT\",\n       \"dependencies\": {\n         \"cac\": \"^6.7.14\",\n-        \"debug\": \"^4.3.5\",\n+        \"debug\": \"^4.3.7\",\n+        \"es-module-lexer\": \"^1.5.4\",\n         \"pathe\": \"^1.1.2\",\n-        \"tinyrainbow\": \"^1.2.0\",\n         \"vite\": \"^5.0.0\"\n       },\n       \"bin\": {",
+      "additions": 5,
+      "deletions": 5
+    },
+    {
+      "id": "H13",
+      "file": "package-lock.json",
+      "header": "@@ -747,30 +818,31 @@",
+      "oldStart": 747,
+      "oldLines": 30,
+      "newStart": 818,
+      "newLines": 31,
+      "text": "@@ -747,30 +818,31 @@\n       }\n     },\n     \"node_modules/vitest\": {\n-      \"version\": \"2.0.5\",\n-      \"resolved\": \"https://registry.npmjs.org/vitest/-/vitest-2.0.5.tgz\",\n-      \"integrity\": \"sha512-JPdwNKXjfSpJjvYbSf5xxCWzWH4MeaxXn9VrOS8yv7JgvCfC+XvHjaAGgSEAKFpWDDiZtLr39uJi3y5HU1OZGA==\",\n+      \"version\": \"2.1.8\",\n+      \"resolved\": \"https://registry.npmjs.org/vitest/-/vitest-2.1.8.tgz\",\n+      \"integrity\": \"sha512-tr+dEpLn8gO45wlnaynbM8VzYfBAZ7gZxYTK9i75qJ59787oN3m/RdCuUIOher8ErBsabOhr+cTJAVi/FvRuOA==\",\n       \"dev\": true,\n       \"license\": \"MIT\",\n       \"dependencies\": {\n-        \"@ampproject/remapping\": \"^2.3.0\",\n-        \"@vitest/expect\": \"2.0.5\",\n-        \"@vitest/pretty-format\": \"^2.0.5\",\n-        \"@vitest/runner\": \"2.0.5\",\n-        \"@vitest/snapshot\": \"2.0.5\",\n-        \"@vitest/spy\": \"2.0.5\",\n-        \"@vitest/utils\": \"2.0.5\",\n-        \"chai\": \"^5.1.1\",\n-        \"debug\": \"^4.3.5\",\n-        \"execa\": \"^8.0.1\",\n-        \"magic-string\": \"^0.30.10\",\n+        \"@vitest/expect\": \"2.1.8\",\n+        \"@vitest/mocker\": \"2.1.8\",\n+        \"@vitest/pretty-format\": \"^2.1.8\",\n+        \"@vitest/runner\": \"2.1.8\",\n+        \"@vitest/snapshot\": \"2.1.8\",\n+        \"@vitest/spy\": \"2.1.8\",\n+        \"@vitest/utils\": \"2.1.8\",\n+        \"chai\": \"^5.1.2\",\n+        \"debug\": \"^4.3.7\",\n+        \"expect-type\": \"^1.1.0\",\n+        \"magic-string\": \"^0.30.12\",\n         \"pathe\": \"^1.1.2\",\n-        \"std-env\": \"^3.7.0\",\n-        \"tinybench\": \"^2.8.0\",\n-        \"tinypool\": \"^1.0.0\",\n+        \"std-env\": \"^3.8.0\",\n+        \"tinybench\": \"^2.9.0\",\n+        \"tinyexec\": \"^0.3.1\",\n+        \"tinypool\": \"^1.0.1\",\n         \"tinyrainbow\": \"^1.2.0\",\n         \"vite\": \"^5.0.0\",\n-        \"vite-node\": \"2.0.5\",\n+        \"vite-node\": \"2.1.8\",\n         \"why-is-node-running\": \"^2.3.0\"\n       },\n       \"bin\": {",
+      "additions": 19,
+      "deletions": 18
+    },
+    {
+      "id": "H14",
+      "file": "package-lock.json",
+      "header": "@@ -785,8 +857,8 @@",
+      "oldStart": 785,
+      "oldLines": 8,
+      "newStart": 857,
+      "newLines": 8,
+      "text": "@@ -785,8 +857,8 @@\n       \"peerDependencies\": {\n         \"@edge-runtime/vm\": \"*\",\n         \"@types/node\": \"^18.0.0 || >=20.0.0\",\n-        \"@vitest/browser\": \"2.0.5\",\n-        \"@vitest/ui\": \"2.0.5\",\n+        \"@vitest/browser\": \"2.1.8\",\n+        \"@vitest/ui\": \"2.1.8\",\n         \"happy-dom\": \"*\",\n         \"jsdom\": \"*\"\n       },",
+      "additions": 2,
+      "deletions": 2
+    },
+    {
+      "id": "H15",
+      "file": "package.json",
+      "header": "@@ -1,6 +1,6 @@",
+      "oldStart": 1,
+      "oldLines": 6,
+      "newStart": 1,
+      "newLines": 6,
+      "text": "@@ -1,6 +1,6 @@\n {\n   \"name\": \"brewly\",\n-  \"version\": \"0.4.0\",\n+  \"version\": \"0.5.0\",\n   \"private\": true,\n   \"description\": \"Brewly: small-batch coffee beans, roasted to order and delivered.\",\n   \"type\": \"module\",",
+      "additions": 1,
+      "deletions": 1
+    },
+    {
+      "id": "H16",
+      "file": "package.json",
+      "header": "@@ -19,6 +19,7 @@",
+      "oldStart": 19,
+      "oldLines": 6,
+      "newStart": 19,
+      "newLines": 7,
+      "text": "@@ -19,6 +19,7 @@\n   },\n   \"dependencies\": {\n     \"express\": \"^4.19.2\",\n+    \"nodemailer\": \"^6.9.16\",\n     \"pg\": \"^8.12.0\",\n     \"react\": \"^18.3.1\",\n     \"react-dom\": \"^18.3.1\",",
+      "additions": 1,
+      "deletions": 0
+    },
+    {
+      "id": "H17",
+      "file": "package.json",
+      "header": "@@ -27,12 +28,13 @@",
+      "oldStart": 27,
+      "oldLines": 12,
+      "newStart": 28,
+      "newLines": 13,
+      "text": "@@ -27,12 +28,13 @@\n   \"devDependencies\": {\n     \"@types/express\": \"^4.17.21\",\n     \"@types/node\": \"^20.14.12\",\n+    \"@types/nodemailer\": \"^6.4.17\",\n     \"@types/pg\": \"^8.11.6\",\n     \"@types/react\": \"^18.3.3\",\n     \"@types/react-dom\": \"^18.3.0\",\n     \"tsx\": \"^4.16.2\",\n     \"typescript\": \"^5.5.4\",\n     \"vite\": \"^5.3.5\",\n-    \"vitest\": \"^2.0.5\"\n+    \"vitest\": \"^2.1.8\"\n   }\n }",
+      "additions": 2,
+      "deletions": 1
+    },
+    {
+      "id": "H18",
+      "file": "src/app.ts",
+      "header": "@@ -4,29 +4,47 @@ import type { CartStore } from './cart/cart';",
+      "oldStart": 4,
+      "oldLines": 29,
+      "newStart": 4,
+      "newLines": 47,
+      "text": "@@ -4,29 +4,47 @@ import type { CartStore } from './cart/cart';\n import { catalogRoutes } from './catalog/catalogRoutes';\n import type { CatalogRepository } from './catalog/catalogRepository';\n import { checkoutRoutes } from './checkout/checkoutRoutes';\n+import type { FeatureFlags } from './config/featureFlags';\n import { errorHandler } from './lib/errors';\n import type { OrderRepository } from './orders/orderRepository';\n import type { PaymentProvider } from './payments/provider';\n+import { subscriptionRoutes } from './subscriptions/subscriptionRoutes';\n+import type { SubscriptionService } from './subscriptions/subscriptionService';\n+import type { ProviderEventDeps } from './webhooks/providerEvents';\n+import { webhookRoutes } from './webhooks/webhookRoutes';\n \n export interface AppDeps {\n   catalog: CatalogRepository;\n   carts: CartStore;\n   orders: OrderRepository;\n   payments: PaymentProvider;\n+  subscriptions: SubscriptionService;\n+  webhooks: ProviderEventDeps & { webhookSecret: string };\n+  flags: FeatureFlags;\n }\n \n export function createApp(deps: AppDeps): express.Express {\n   const app = express();\n   app.disable('x-powered-by');\n+\n+  // Registered before express.json(): webhook signatures are computed over the raw body.\n+  app.use(webhookRoutes(deps.webhooks));\n   app.use(express.json({ limit: '100kb' }));\n \n   app.get('/healthz', (_req, res) => {\n     res.json({ ok: true });\n   });\n \n+  app.get('/api/features', (_req, res) => {\n+    res.json({ features: deps.flags });\n+  });\n+\n   app.use('/api', catalogRoutes(deps.catalog));\n   app.use('/api', cartRoutes(deps.carts, deps.catalog));\n   app.use('/api', checkoutRoutes(deps));\n+  if (deps.flags.subscriptions) {\n+    app.use('/api', subscriptionRoutes(deps.subscriptions, deps.catalog));\n+  }\n \n   app.use(errorHandler);\n   return app;",
+      "additions": 18,
+      "deletions": 0
+    },
+    {
+      "id": "H19",
+      "file": "src/billing/coupons.ts",
+      "header": "@@ -0,0 +1,32 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 32,
+      "text": "@@ -0,0 +1,32 @@\n+import { percentOf } from '../lib/money';\n+\n+interface CouponBase {\n+  code: string;\n+  /** Number of billing cycles the coupon applies to; null = forever. */\n+  durationCycles: number | null;\n+}\n+\n+export type Coupon =\n+  | (CouponBase & { kind: 'percent'; percentOff: number })\n+  | (CouponBase & { kind: 'amount'; amountOffCents: number });\n+\n+const COUPONS: Record<string, Coupon> = {\n+  FIRSTBREW: { code: 'FIRSTBREW', kind: 'percent', percentOff: 50, durationCycles: 1 },\n+  WELCOME5: { code: 'WELCOME5', kind: 'amount', amountOffCents: 500, durationCycles: 2 },\n+  BARISTA10: { code: 'BARISTA10', kind: 'percent', percentOff: 10, durationCycles: null },\n+};\n+\n+export function findCoupon(code: string | null | undefined): Coupon | null {\n+  if (!code) return null;\n+  return COUPONS[code.trim().toUpperCase()] ?? null;\n+}\n+\n+export function isCouponActive(coupon: Coupon, cycleNumber: number): boolean {\n+  return coupon.durationCycles === null || cycleNumber <= coupon.durationCycles;\n+}\n+\n+/** Discount in cents for `amountCents`, never more than the amount itself. */\n+export function couponDiscount(coupon: Coupon, amountCents: number): number {\n+  const discount = coupon.kind === 'percent' ? percentOf(amountCents, coupon.percentOff) : coupon.amountOffCents;\n+  return Math.min(discount, amountCents);\n+}",
+      "additions": 32,
+      "deletions": 0
+    },
+    {
+      "id": "H20",
+      "file": "src/billing/plans.ts",
+      "header": "@@ -0,0 +1,57 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 57,
+      "text": "@@ -0,0 +1,57 @@\n+import { addDays, addMonths } from '../lib/dates';\n+\n+export type PlanId = 'weekly' | 'biweekly' | 'monthly';\n+\n+export interface Plan {\n+  id: PlanId;\n+  name: string;\n+  tagline: string;\n+  interval: { unit: 'week' | 'month'; count: number };\n+  /** Percent off the shelf price of each bag. */\n+  discountPercent: number;\n+  freeShipping: boolean;\n+}\n+\n+export const PLANS: Record<PlanId, Plan> = {\n+  weekly: {\n+    id: 'weekly',\n+    name: 'Weekly',\n+    tagline: 'A fresh bag every week, for the daily pour-over crowd.',\n+    interval: { unit: 'week', count: 1 },\n+    discountPercent: 15,\n+    freeShipping: true,\n+  },\n+  biweekly: {\n+    id: 'biweekly',\n+    name: 'Every two weeks',\n+    tagline: 'Our most popular rhythm for one or two coffee drinkers.',\n+    interval: { unit: 'week', count: 2 },\n+    discountPercent: 12,\n+    freeShipping: true,\n+  },\n+  monthly: {\n+    id: 'monthly',\n+    name: 'Monthly',\n+    tagline: 'One delivery a month. Stock up with extra bags.',\n+    interval: { unit: 'month', count: 1 },\n+    discountPercent: 10,\n+    freeShipping: false,\n+  },\n+};\n+\n+export const PLAN_IDS = Object.keys(PLANS) as PlanId[];\n+\n+export function isPlanId(value: string): value is PlanId {\n+  return Object.prototype.hasOwnProperty.call(PLANS, value);\n+}\n+\n+export function getPlan(id: string): Plan {\n+  if (!isPlanId(id)) throw new Error(`Unknown plan: ${id}`);\n+  return PLANS[id];\n+}\n+\n+export function nextPeriodEnd(plan: Plan, periodStart: Date): Date {\n+  return plan.interval.unit === 'week'\n+    ? addDays(periodStart, 7 * plan.interval.count)\n+    : addMonths(periodStart, plan.interval.count);\n+}",
+      "additions": 57,
+      "deletions": 0
+    },
+    {
+      "id": "H21",
+      "file": "src/billing/pricing.ts",
+      "header": "@@ -0,0 +1,51 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 51,
+      "text": "@@ -0,0 +1,51 @@\n+import { calculateShipping } from '../cart/cart';\n+import type { Product } from '../catalog/catalogRepository';\n+import { percentOf } from '../lib/money';\n+import { couponDiscount, findCoupon, isCouponActive } from './coupons';\n+import type { Plan } from './plans';\n+\n+export interface SubscriptionPrice {\n+  subtotalCents: number;\n+  planDiscountCents: number;\n+  couponDiscountCents: number;\n+  shippingCents: number;\n+  totalCents: number;\n+}\n+\n+export interface PriceInput {\n+  plan: Plan;\n+  product: Pick<Product, 'priceCents'>;\n+  bagsPerDelivery: number;\n+  couponCode?: string | null;\n+  /** 1-based billing cycle, used to expire limited-duration coupons. */\n+  cycleNumber?: number;\n+}\n+\n+/**\n+ * Price of one delivery. Order of operations: plan discount on the shelf price, then the\n+ * coupon on what is left, then shipping (free on weekly/biweekly plans).\n+ */\n+export function priceSubscription(input: PriceInput): SubscriptionPrice {\n+  const { plan, product, bagsPerDelivery, couponCode = null, cycleNumber = 1 } = input;\n+  if (!Number.isInteger(bagsPerDelivery) || bagsPerDelivery < 1) {\n+    throw new RangeError(`bagsPerDelivery must be a positive integer, got ${bagsPerDelivery}`);\n+  }\n+\n+  const subtotalCents = product.priceCents * bagsPerDelivery;\n+  const planDiscountCents = percentOf(subtotalCents, plan.discountPercent);\n+  const afterPlanCents = subtotalCents - planDiscountCents;\n+\n+  const coupon = findCoupon(couponCode);\n+  const couponDiscountCents =\n+    coupon && isCouponActive(coupon, cycleNumber) ? couponDiscount(coupon, afterPlanCents) : 0;\n+\n+  const shippingCents = calculateShipping(afterPlanCents, { freeShipping: plan.freeShipping });\n+\n+  return {\n+    subtotalCents,\n+    planDiscountCents,\n+    couponDiscountCents,\n+    shippingCents,\n+    totalCents: afterPlanCents - couponDiscountCents + shippingCents,\n+  };\n+}",
+      "additions": 51,
+      "deletions": 0
+    },
+    {
+      "id": "H22",
+      "file": "src/billing/proration.ts",
+      "header": "@@ -0,0 +1,32 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 32,
+      "text": "@@ -0,0 +1,32 @@\n+export interface ProrationInput {\n+  periodStart: Date;\n+  periodEnd: Date;\n+  changeAt: Date;\n+  /** What the customer paid for the current period on the old plan. */\n+  oldAmountCents: number;\n+  /** What a full period costs on the new plan. */\n+  newAmountCents: number;\n+}\n+\n+export interface Proration {\n+  /** Share of the period left at `changeAt`, between 0 and 1. */\n+  unusedFraction: number;\n+  creditCents: number;\n+  chargeCents: number;\n+  /** chargeCents - creditCents; negative means the customer is owed a credit. */\n+  netCents: number;\n+}\n+\n+export function prorate(input: ProrationInput): Proration {\n+  const periodMs = input.periodEnd.getTime() - input.periodStart.getTime();\n+  if (periodMs <= 0) {\n+    return { unusedFraction: 0, creditCents: 0, chargeCents: 0, netCents: 0 };\n+  }\n+\n+  const remainingMs = Math.min(Math.max(input.periodEnd.getTime() - input.changeAt.getTime(), 0), periodMs);\n+  const unusedFraction = remainingMs / periodMs;\n+  const creditCents = Math.round(input.oldAmountCents * unusedFraction);\n+  const chargeCents = Math.round(input.newAmountCents * unusedFraction);\n+\n+  return { unusedFraction, creditCents, chargeCents, netCents: chargeCents - creditCents };\n+}",
+      "additions": 32,
+      "deletions": 0
+    },
+    {
+      "id": "H23",
+      "file": "src/cart/cart.ts",
+      "header": "@@ -59,6 +59,16 @@ export function removeItem(cart: Cart, productId: string, grind: Grind): Cart {",
+      "oldStart": 59,
+      "oldLines": 6,
+      "newStart": 59,
+      "newLines": 16,
+      "text": "@@ -59,6 +59,16 @@ export function removeItem(cart: Cart, productId: string, grind: Grind): Cart {\n   );\n }\n \n+export interface ShippingOptions {\n+  /** Subscriptions on weekly/biweekly plans always ship free. */\n+  freeShipping?: boolean;\n+}\n+\n+export function calculateShipping(subtotalCents: number, options: ShippingOptions = {}): number {\n+  if (options.freeShipping || subtotalCents === 0) return 0;\n+  return subtotalCents >= FREE_SHIPPING_THRESHOLD_CENTS ? 0 : FLAT_SHIPPING_CENTS;\n+}\n+\n export function calculateTotals(cart: Cart, products: Product[]): CartTotals {\n   const byId = new Map(products.map((product) => [product.id, product]));\n   const lineTotals = cart.items.map((item) => {",
+      "additions": 10,
+      "deletions": 0
+    },
+    {
+      "id": "H24",
+      "file": "src/cart/cart.ts",
+      "header": "@@ -68,8 +78,7 @@ export function calculateTotals(cart: Cart, products: Product[]): CartTotals {",
+      "oldStart": 68,
+      "oldLines": 8,
+      "newStart": 78,
+      "newLines": 7,
+      "text": "@@ -68,8 +78,7 @@ export function calculateTotals(cart: Cart, products: Product[]): CartTotals {\n   });\n \n   const subtotalCents = sumCents(lineTotals);\n-  const shippingCents =\n-    subtotalCents === 0 || subtotalCents >= FREE_SHIPPING_THRESHOLD_CENTS ? 0 : FLAT_SHIPPING_CENTS;\n+  const shippingCents = calculateShipping(subtotalCents);\n \n   return {\n     itemCount: cart.items.reduce((count, item) => count + item.quantity, 0),",
+      "additions": 1,
+      "deletions": 2
+    },
+    {
+      "id": "H25",
+      "file": "src/cart/cartRoutes.ts",
+      "header": "@@ -2,6 +2,7 @@ import { Router, type Response } from 'express';",
+      "oldStart": 2,
+      "oldLines": 6,
+      "newStart": 2,
+      "newLines": 7,
+      "text": "@@ -2,6 +2,7 @@ import { Router, type Response } from 'express';\n import { z } from 'zod';\n import type { CatalogRepository } from '../catalog/catalogRepository';\n import { asyncHandler, NotFoundError } from '../lib/errors';\n+import { GrindSchema } from '../lib/schemas';\n import {\n   addItem,\n   calculateTotals,",
+      "additions": 1,
+      "deletions": 0
+    },
+    {
+      "id": "H26",
+      "file": "src/cart/cartRoutes.ts",
+      "header": "@@ -12,8 +13,6 @@ import {",
+      "oldStart": 12,
+      "oldLines": 8,
+      "newStart": 13,
+      "newLines": 6,
+      "text": "@@ -12,8 +13,6 @@ import {\n   type CartStore,\n } from './cart';\n \n-const GrindSchema = z.enum(['whole_bean', 'espresso', 'filter', 'french_press']);\n-\n const AddItemBody = z.object({\n   productId: z.string().min(1),\n   quantity: z.number().int().min(1).max(MAX_QUANTITY_PER_ITEM),",
+      "additions": 0,
+      "deletions": 2
+    },
+    {
+      "id": "H27",
+      "file": "src/checkout/checkoutRoutes.ts",
+      "header": "@@ -1,22 +1,13 @@",
+      "oldStart": 1,
+      "oldLines": 22,
+      "newStart": 1,
+      "newLines": 13,
+      "text": "@@ -1,22 +1,13 @@\n import { Router } from 'express';\n import { z } from 'zod';\n import { asyncHandler } from '../lib/errors';\n-import { checkout, type CheckoutDeps } from './checkout';\n-\n-const ShippingAddressSchema = z.object({\n-  name: z.string().min(1).max(120),\n-  line1: z.string().min(1).max(200),\n-  line2: z.string().max(200).optional(),\n-  city: z.string().min(1).max(100),\n-  region: z.string().min(2).max(100),\n-  postalCode: z.string().min(3).max(12),\n-  country: z.literal('US'),\n-});\n+import { PaymentMethodIdSchema, ShippingAddressSchema } from '../lib/schemas';\n+import { checkout, type CheckoutDeps } from './checkoutService';\n \n const CheckoutBody = z.object({\n   cartId: z.string().min(1),\n   email: z.string().email(),\n-  paymentMethodId: z.string().startsWith('pm_'),\n+  paymentMethodId: PaymentMethodIdSchema,\n   shippingAddress: ShippingAddressSchema,\n });\n ",
+      "additions": 3,
+      "deletions": 12
+    },
+    {
+      "id": "H28",
+      "file": "src/checkout/checkoutService.ts",
+      "header": "@@ -3,6 +3,7 @@ import type { CatalogRepository } from '../catalog/catalogRepository';",
+      "oldStart": 3,
+      "oldLines": 6,
+      "newStart": 3,
+      "newLines": 7,
+      "text": "@@ -3,6 +3,7 @@ import type { CatalogRepository } from '../catalog/catalogRepository';\n import { HttpError, PaymentRequiredError } from '../lib/errors';\n import { logger } from '../lib/logger';\n import type { Order, OrderRepository, ShippingAddress } from '../orders/orderRepository';\n+import { chargeWithRetry, ChargeRetriesExhaustedError } from '../payments/chargeWithRetry';\n import { CardDeclinedError, type PaymentProvider } from '../payments/provider';\n \n export interface CheckoutDeps {",
+      "additions": 1,
+      "deletions": 0
+    },
+    {
+      "id": "H29",
+      "file": "src/checkout/checkoutService.ts",
+      "header": "@@ -52,15 +53,16 @@ export async function checkout(deps: CheckoutDeps, input: CheckoutInput): Promis",
+      "oldStart": 52,
+      "oldLines": 15,
+      "newStart": 53,
+      "newLines": 16,
+      "text": "@@ -52,15 +53,16 @@ export async function checkout(deps: CheckoutDeps, input: CheckoutInput): Promis\n   const log = logger.child({ orderId: order.id });\n \n   try {\n-    const charge = await deps.payments.charge(\n+    const charge = await chargeWithRetry(\n+      deps.payments,\n       {\n         amountCents: order.totalCents,\n         currency: order.currency,\n         paymentMethodId: input.paymentMethodId,\n         description: `Brewly order ${order.id}`,\n         metadata: { orderId: order.id },\n       },\n-      { idempotencyKey: `order_${order.id}` },\n+      { idempotencyKey: `order_${order.id}`, logger: log },\n     );\n \n     await deps.orders.markPaid(order.id, charge.id);",
+      "additions": 3,
+      "deletions": 2
+    },
+    {
+      "id": "H30",
+      "file": "src/checkout/checkoutService.ts",
+      "header": "@@ -73,6 +75,10 @@ export async function checkout(deps: CheckoutDeps, input: CheckoutInput): Promis",
+      "oldStart": 73,
+      "oldLines": 6,
+      "newStart": 75,
+      "newLines": 10,
+      "text": "@@ -73,6 +75,10 @@ export async function checkout(deps: CheckoutDeps, input: CheckoutInput): Promis\n       log.info('checkout.card_declined', { declineCode: err.declineCode });\n       throw new PaymentRequiredError(err.message);\n     }\n+    if (err instanceof ChargeRetriesExhaustedError) {\n+      log.error('checkout.payment_unavailable', { attempts: err.attempts });\n+      throw new HttpError(503, 'Our payment provider is having trouble. Please try again in a minute.', 'payment_unavailable');\n+    }\n     log.error('checkout.charge_failed', { message: err instanceof Error ? err.message : String(err) });\n     throw err;\n   }",
+      "additions": 4,
+      "deletions": 0
+    },
+    {
+      "id": "H31",
+      "file": "src/config/featureFlags.ts",
+      "header": "@@ -0,0 +1,20 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 20,
+      "text": "@@ -0,0 +1,20 @@\n+export interface FeatureFlags {\n+  /** Subscription API, renewal job and the storefront subscription UI. */\n+  subscriptions: boolean;\n+  /** Accept coupon codes on new subscriptions. */\n+  subscriptionCoupons: boolean;\n+}\n+\n+const TRUTHY = new Set(['1', 'true', 'yes', 'on']);\n+\n+function flag(value: string | undefined, fallback: boolean): boolean {\n+  if (value === undefined || value.trim() === '') return fallback;\n+  return TRUTHY.has(value.trim().toLowerCase());\n+}\n+\n+export function loadFeatureFlags(env: NodeJS.ProcessEnv = process.env): FeatureFlags {\n+  return {\n+    subscriptions: flag(env.FEATURE_SUBSCRIPTIONS, false),\n+    subscriptionCoupons: flag(env.FEATURE_SUBSCRIPTION_COUPONS, true),\n+  };\n+}",
+      "additions": 20,
+      "deletions": 0
+    },
+    {
+      "id": "H32",
+      "file": "src/config/index.ts",
+      "header": "@@ -1,20 +1,26 @@",
+      "oldStart": 1,
+      "oldLines": 20,
+      "newStart": 1,
+      "newLines": 26,
+      "text": "@@ -1,20 +1,26 @@\n import { z } from 'zod';\n+import { loadFeatureFlags, type FeatureFlags } from './featureFlags';\n \n const EnvSchema = z.object({\n   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),\n   PORT: z.coerce.number().int().positive().default(3000),\n   DATABASE_URL: z.string().min(1).default('postgres://brewly:brewly@localhost:5432/brewly'),\n   PAYBRIDGE_API_URL: z.string().url().default('https://api.paybridge.example/v1'),\n   PAYBRIDGE_API_KEY: z.string().min(1).default('pb_test_local'),\n+  PAYBRIDGE_WEBHOOK_SECRET: z.string().min(1).default('whsec_local'),\n   PUBLIC_URL: z.string().url().default('http://localhost:5173'),\n+  SMTP_URL: z.string().url().optional(),\n+  MAIL_FROM: z.string().default('Brewly <hello@brewly.example>'),\n });\n \n export interface AppConfig {\n   env: 'development' | 'test' | 'production';\n   port: number;\n   databaseUrl: string;\n-  paybridge: { apiUrl: string; apiKey: string };\n+  paybridge: { apiUrl: string; apiKey: string; webhookSecret: string };\n   publicUrl: string;\n+  mail: { smtpUrl?: string; from: string };\n+  features: FeatureFlags;\n }\n \n export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {",
+      "additions": 7,
+      "deletions": 1
+    },
+    {
+      "id": "H33",
+      "file": "src/config/index.ts",
+      "header": "@@ -23,8 +29,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {",
+      "oldStart": 23,
+      "oldLines": 8,
+      "newStart": 29,
+      "newLines": 14,
+      "text": "@@ -23,8 +29,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {\n     env: parsed.NODE_ENV,\n     port: parsed.PORT,\n     databaseUrl: parsed.DATABASE_URL,\n-    paybridge: { apiUrl: parsed.PAYBRIDGE_API_URL, apiKey: parsed.PAYBRIDGE_API_KEY },\n+    paybridge: {\n+      apiUrl: parsed.PAYBRIDGE_API_URL,\n+      apiKey: parsed.PAYBRIDGE_API_KEY,\n+      webhookSecret: parsed.PAYBRIDGE_WEBHOOK_SECRET,\n+    },\n     publicUrl: parsed.PUBLIC_URL,\n+    mail: { smtpUrl: parsed.SMTP_URL, from: parsed.MAIL_FROM },\n+    features: loadFeatureFlags(env),\n   };\n }\n ",
+      "additions": 7,
+      "deletions": 1
+    },
+    {
+      "id": "H34",
+      "file": "src/db/migrations/003_create_subscriptions.sql",
+      "header": "@@ -0,0 +1,48 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 48,
+      "text": "@@ -0,0 +1,48 @@\n+CREATE TABLE subscriptions (\n+  id                       TEXT PRIMARY KEY,\n+  email                    TEXT NOT NULL,\n+  payment_method_id        TEXT NOT NULL,\n+  plan_id                  TEXT NOT NULL CHECK (plan_id IN ('weekly', 'biweekly', 'monthly')),\n+  product_id               TEXT NOT NULL REFERENCES products (id),\n+  grind                    TEXT NOT NULL DEFAULT 'whole_bean',\n+  bags_per_delivery        INTEGER NOT NULL DEFAULT 1 CHECK (bags_per_delivery BETWEEN 1 AND 6),\n+  status                   TEXT NOT NULL CHECK (status IN ('active', 'paused', 'past_due', 'cancelled')),\n+  coupon_code              TEXT,\n+  shipping_address         JSONB NOT NULL,\n+  current_period_start     TIMESTAMPTZ NOT NULL,\n+  current_period_end       TIMESTAMPTZ NOT NULL,\n+  next_renewal_at          TIMESTAMPTZ,\n+  pending_proration_cents  INTEGER NOT NULL DEFAULT 0,\n+  failed_renewal_count     INTEGER NOT NULL DEFAULT 0,\n+  paused_at                TIMESTAMPTZ,\n+  cancelled_at             TIMESTAMPTZ,\n+  created_at               TIMESTAMPTZ NOT NULL DEFAULT now(),\n+  updated_at               TIMESTAMPTZ NOT NULL DEFAULT now()\n+);\n+\n+-- The renewal job scans this index every few minutes.\n+CREATE INDEX subscriptions_due_idx ON subscriptions (next_renewal_at)\n+  WHERE status IN ('active', 'past_due') AND next_renewal_at IS NOT NULL;\n+CREATE INDEX subscriptions_email_idx ON subscriptions (email);\n+\n+CREATE TABLE subscription_invoices (\n+  id               TEXT PRIMARY KEY,\n+  subscription_id  TEXT NOT NULL REFERENCES subscriptions (id) ON DELETE CASCADE,\n+  period_start     TIMESTAMPTZ NOT NULL,\n+  period_end       TIMESTAMPTZ NOT NULL,\n+  subtotal_cents   INTEGER NOT NULL,\n+  discount_cents   INTEGER NOT NULL DEFAULT 0,\n+  shipping_cents   INTEGER NOT NULL DEFAULT 0,\n+  proration_cents  INTEGER NOT NULL DEFAULT 0,\n+  total_cents      INTEGER NOT NULL CHECK (total_cents >= 0),\n+  currency         TEXT NOT NULL DEFAULT 'USD',\n+  status           TEXT NOT NULL CHECK (status IN ('open', 'paid', 'failed', 'void')),\n+  charge_id        TEXT,\n+  attempt_count    INTEGER NOT NULL DEFAULT 1,\n+  paid_at          TIMESTAMPTZ,\n+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),\n+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT now(),\n+  UNIQUE (subscription_id, period_start)\n+);\n+\n+CREATE INDEX subscription_invoices_charge_idx ON subscription_invoices (charge_id) WHERE charge_id IS NOT NULL;",
+      "additions": 48,
+      "deletions": 0
+    },
+    {
+      "id": "H35",
+      "file": "src/db/query.ts",
+      "header": "@@ -25,3 +25,29 @@ export async function queryOne<R extends pg.QueryResultRow>(",
+      "oldStart": 25,
+      "oldLines": 3,
+      "newStart": 25,
+      "newLines": 29,
+      "text": "@@ -25,3 +25,29 @@ export async function queryOne<R extends pg.QueryResultRow>(\n   const rows = await query<R>(sql, params, db);\n   return rows[0] ?? null;\n }\n+\n+/** Maps a snake_case row onto its camelCase model, e.g. `period_start` -> `periodStart`. */\n+export function camelizeRow<T>(row: object): T {\n+  return Object.fromEntries(\n+    Object.entries(row).map(([key, value]) => [key.replace(/_([a-z])/g, (_, char: string) => char.toUpperCase()), value]),\n+  ) as T;\n+}\n+\n+/**\n+ * Runs `fn` inside BEGIN/COMMIT on a dedicated client. Any throw rolls the transaction back\n+ * and is re-thrown to the caller.\n+ */\n+export async function withTransaction<T>(fn: (tx: Db) => Promise<T>): Promise<T> {\n+  const client = await pool.connect();\n+  try {\n+    await client.query('BEGIN');\n+    const result = await fn(client);\n+    await client.query('COMMIT');\n+    return result;\n+  } catch (err) {\n+    await client.query('ROLLBACK').catch(() => undefined);\n+    throw err;\n+  } finally {\n+    client.release();\n+  }\n+}",
+      "additions": 26,
+      "deletions": 0
+    },
+    {
+      "id": "H36",
+      "file": "src/email/mailer.ts",
+      "header": "@@ -0,0 +1,31 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 31,
+      "text": "@@ -0,0 +1,31 @@\n+import nodemailer from 'nodemailer';\n+import type { Logger } from '../lib/logger';\n+\n+export interface EmailMessage {\n+  to: string;\n+  subject: string;\n+  html: string;\n+  text: string;\n+}\n+\n+export interface Mailer {\n+  send(message: EmailMessage): Promise<void>;\n+}\n+\n+export function createSmtpMailer(options: { smtpUrl: string; from: string }): Mailer {\n+  const transport = nodemailer.createTransport(options.smtpUrl);\n+  return {\n+    async send(message) {\n+      await transport.sendMail({ from: options.from, ...message });\n+    },\n+  };\n+}\n+\n+/** Development fallback when no SMTP_URL is configured: logs instead of sending. */\n+export function createLogMailer(logger: Logger): Mailer {\n+  return {\n+    async send(message) {\n+      logger.info('mailer.skipped_send', { to: message.to, subject: message.subject });\n+    },\n+  };\n+}",
+      "additions": 31,
+      "deletions": 0
+    },
+    {
+      "id": "H37",
+      "file": "src/email/templates/layout.ts",
+      "header": "@@ -0,0 +1,50 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 50,
+      "text": "@@ -0,0 +1,50 @@\n+const HTML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' };\n+\n+export function escapeHtml(value: string): string {\n+  return value.replace(/[&<>\"']/g, (char) => HTML_ESCAPES[char]!);\n+}\n+\n+export function formatDate(date: Date): string {\n+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(date);\n+}\n+\n+export function firstName(fullName: string): string {\n+  return fullName.trim().split(/\\s+/)[0] || 'there';\n+}\n+\n+/** Table-based layout so Outlook and Gmail render it the same. `body` must already be escaped. */\n+export function renderLayout(options: { title: string; preheader: string; body: string }): string {\n+  return `<!doctype html>\n+<html lang=\"en\">\n+  <head>\n+    <meta charset=\"utf-8\" />\n+    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n+    <title>${escapeHtml(options.title)}</title>\n+  </head>\n+  <body style=\"margin:0;background:#f6f1eb;font-family:Georgia,serif;color:#2b1d14;\">\n+    <span style=\"display:none;max-height:0;overflow:hidden;\">${escapeHtml(options.preheader)}</span>\n+    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">\n+      <tr>\n+        <td align=\"center\" style=\"padding:32px 16px;\">\n+          <table role=\"presentation\" width=\"560\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#ffffff;border-radius:8px;\">\n+            <tr>\n+              <td style=\"padding:24px 32px;border-bottom:1px solid #eadfd3;font-size:22px;font-weight:bold;\">Brewly</td>\n+            </tr>\n+            <tr>\n+              <td style=\"padding:24px 32px;font-size:15px;line-height:1.5;\">\n+${options.body}\n+              </td>\n+            </tr>\n+            <tr>\n+              <td style=\"padding:16px 32px;font-size:12px;color:#8a7767;\">\n+                Brewly Coffee Co. · 410 SE Alder St, Portland, OR 97214<br />\n+                You are receiving this email because you have a Brewly subscription.\n+              </td>\n+            </tr>\n+          </table>\n+        </td>\n+      </tr>\n+    </table>\n+  </body>\n+</html>`;\n+}",
+      "additions": 50,
+      "deletions": 0
+    },
+    {
+      "id": "H38",
+      "file": "src/email/templates/paymentFailed.ts",
+      "header": "@@ -0,0 +1,41 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 41,
+      "text": "@@ -0,0 +1,41 @@\n+import type { Plan } from '../../billing/plans';\n+import { formatCents } from '../../lib/money';\n+import type { Subscription, SubscriptionInvoice } from '../../subscriptions/model';\n+import type { EmailMessage } from '../mailer';\n+import { escapeHtml, firstName, formatDate, renderLayout } from './layout';\n+\n+export interface PaymentFailedData {\n+  subscription: Pick<Subscription, 'email' | 'shippingAddress'>;\n+  invoice: Pick<SubscriptionInvoice, 'id' | 'totalCents'>;\n+  plan: Plan;\n+  /** Next automatic attempt; null when the subscription has been cancelled. */\n+  retryAt: Date | null;\n+  manageUrl: string;\n+}\n+\n+export function renderPaymentFailed({ subscription, invoice, plan, retryAt, manageUrl }: PaymentFailedData): EmailMessage {\n+  const name = firstName(subscription.shippingAddress.name);\n+  const amount = formatCents(invoice.totalCents);\n+  const outcome = retryAt\n+    ? `We will try again on ${formatDate(retryAt)}. Updating your card before then keeps your deliveries on schedule.`\n+    : 'After several attempts we have cancelled your subscription. You can restart it any time.';\n+\n+  const body = `                <p>Hi ${escapeHtml(name)},</p>\n+                <p>We could not charge ${amount} for your ${escapeHtml(plan.name.toLowerCase())} Brewly delivery (invoice ${invoice.id}).</p>\n+                <p>${outcome}</p>\n+                <p><a href=\"${escapeHtml(manageUrl)}\" style=\"color:#9b4a1b;\">Update your payment details</a></p>`;\n+\n+  return {\n+    to: subscription.email,\n+    subject: retryAt ? 'Action needed: your Brewly payment did not go through' : 'Your Brewly subscription has been cancelled',\n+    html: renderLayout({ title: 'Payment problem', preheader: `We could not charge ${amount}`, body }),\n+    text: [\n+      `Hi ${name},`,\n+      '',\n+      `We could not charge ${amount} for your ${plan.name.toLowerCase()} Brewly delivery (invoice ${invoice.id}).`,\n+      outcome,\n+      '',\n+      `Update your payment details: ${manageUrl}`,\n+    ].join('\\n'),\n+  };\n+}",
+      "additions": 41,
+      "deletions": 0
+    },
+    {
+      "id": "H39",
+      "file": "src/email/templates/receipt.ts",
+      "header": "@@ -0,0 +1,59 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 59,
+      "text": "@@ -0,0 +1,59 @@\n+import type { Plan } from '../../billing/plans';\n+import type { Product } from '../../catalog/catalogRepository';\n+import { formatCents } from '../../lib/money';\n+import type { Subscription, SubscriptionInvoice } from '../../subscriptions/model';\n+import type { EmailMessage } from '../mailer';\n+import { escapeHtml, firstName, formatDate, renderLayout } from './layout';\n+\n+export interface ReceiptData {\n+  subscription: Pick<Subscription, 'email' | 'shippingAddress' | 'bagsPerDelivery' | 'grind'>;\n+  invoice: SubscriptionInvoice;\n+  plan: Plan;\n+  product: Pick<Product, 'name'>;\n+  nextDelivery: Date | null;\n+  manageUrl: string;\n+}\n+\n+const signed = (cents: number) => (cents < 0 ? `-${formatCents(-cents)}` : formatCents(cents));\n+\n+export function renderReceipt({ subscription, invoice, plan, product, nextDelivery, manageUrl }: ReceiptData): EmailMessage {\n+  const bags = subscription.bagsPerDelivery === 1 ? '1 bag' : `${subscription.bagsPerDelivery} bags`;\n+  const lines: Array<[string, string]> = [[`${product.name}, ${bags} (${subscription.grind.replace('_', ' ')})`, formatCents(invoice.subtotalCents)]];\n+  if (invoice.discountCents > 0) lines.push(['Subscriber savings', `-${formatCents(invoice.discountCents)}`]);\n+  if (invoice.prorationCents !== 0) lines.push(['Plan change adjustment', signed(invoice.prorationCents)]);\n+  lines.push(['Shipping', invoice.shippingCents === 0 ? 'Free' : formatCents(invoice.shippingCents)]);\n+  lines.push(['Total paid', formatCents(invoice.totalCents)]);\n+\n+  const period = `${formatDate(invoice.periodStart)} to ${formatDate(invoice.periodEnd)}`;\n+  const name = firstName(subscription.shippingAddress.name);\n+  const rows = lines\n+    .map(([label, amount]) => `                  <tr><td>${escapeHtml(label)}</td><td align=\"right\">${amount}</td></tr>`)\n+    .join('\\n');\n+\n+  const body = `                <p>Hi ${escapeHtml(name)},</p>\n+                <p>Thanks for brewing with us. Here is the receipt for your ${escapeHtml(plan.name.toLowerCase())} delivery.</p>\n+                <table role=\"presentation\" width=\"100%\" cellpadding=\"4\" cellspacing=\"0\" style=\"margin:16px 0;\">\n+${rows}\n+                </table>\n+                <p style=\"font-size:13px;color:#8a7767;\">Invoice ${invoice.id} · ${period} · Charge ${invoice.chargeId ?? 'pending'}</p>\n+${nextDelivery ? `                <p>Your next delivery is scheduled for <strong>${formatDate(nextDelivery)}</strong>.</p>\\n` : ''}                <p><a href=\"${escapeHtml(manageUrl)}\" style=\"color:#9b4a1b;\">Manage your subscription</a></p>`;\n+\n+  const text = [\n+    `Hi ${name},`,\n+    '',\n+    `Thanks for brewing with us. Here is the receipt for your ${plan.name.toLowerCase()} delivery.`,\n+    '',\n+    ...lines.map(([label, amount]) => `${label}: ${amount}`),\n+    '',\n+    `Invoice ${invoice.id} · ${period}`,\n+    ...(nextDelivery ? [`Next delivery: ${formatDate(nextDelivery)}`] : []),\n+    `Manage your subscription: ${manageUrl}`,\n+  ].join('\\n');\n+\n+  return {\n+    to: subscription.email,\n+    subject: `Your Brewly receipt: ${formatCents(invoice.totalCents)}`,\n+    html: renderLayout({ title: 'Your Brewly receipt', preheader: `${product.name}, ${period}`, body }),\n+    text,\n+  };\n+}",
+      "additions": 59,
+      "deletions": 0
+    },
+    {
+      "id": "H40",
+      "file": "src/jobs/renewSubscriptions.ts",
+      "header": "@@ -0,0 +1,118 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 118,
+      "text": "@@ -0,0 +1,118 @@\n+import { getPlan, nextPeriodEnd } from '../billing/plans';\n+import { priceSubscription } from '../billing/pricing';\n+import type { CatalogRepository } from '../catalog/catalogRepository';\n+import type { Db } from '../db/query';\n+import type { Mailer } from '../email/mailer';\n+import { renderPaymentFailed } from '../email/templates/paymentFailed';\n+import { renderReceipt } from '../email/templates/receipt';\n+import type { Logger } from '../lib/logger';\n+import { chargeWithRetry, ChargeRetriesExhaustedError } from '../payments/chargeWithRetry';\n+import { CardDeclinedError, type PaymentProvider } from '../payments/provider';\n+import type { InvoiceRepository } from '../subscriptions/invoiceRepository';\n+import { renewalRetryAt, type Subscription } from '../subscriptions/model';\n+import type { SubscriptionRepository } from '../subscriptions/subscriptionRepository';\n+\n+export interface RenewalDeps {\n+  subscriptions: SubscriptionRepository;\n+  invoices: InvoiceRepository;\n+  catalog: CatalogRepository;\n+  payments: PaymentProvider;\n+  mailer: Mailer;\n+  transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T>;\n+  logger: Logger;\n+  publicUrl: string;\n+}\n+\n+export type RenewalOutcome = 'renewed' | 'pending' | 'failed';\n+export type RenewalSummary = Record<RenewalOutcome | 'errored', number>;\n+\n+const BATCH_SIZE = 50;\n+\n+/** Bills every subscription whose next renewal is due. Runs every few minutes from server.ts. */\n+export async function renewSubscriptions(deps: RenewalDeps, now: Date = new Date()): Promise<RenewalSummary> {\n+  const summary: RenewalSummary = { renewed: 0, pending: 0, failed: 0, errored: 0 };\n+  const due = await deps.subscriptions.findDue(now, BATCH_SIZE);\n+\n+  for (const subscription of due) {\n+    try {\n+      summary[await renewSubscription(deps, subscription, now)] += 1;\n+    } catch (err) {\n+      summary.errored += 1;\n+      const message = err instanceof Error ? err.message : String(err);\n+      deps.logger.error('renewals.error', { subscriptionId: subscription.id, message });\n+    }\n+  }\n+\n+  if (due.length > 0) deps.logger.info('renewals.batch_complete', { due: due.length, ...summary });\n+  return summary;\n+}\n+\n+export async function renewSubscription(deps: RenewalDeps, subscription: Subscription, now: Date): Promise<RenewalOutcome> {\n+  const plan = getPlan(subscription.planId);\n+  const product = await deps.catalog.getProduct(subscription.productId);\n+  if (!product) throw new Error(`Product ${subscription.productId} not found`);\n+\n+  const periodStart = subscription.nextRenewalAt ?? now;\n+  const periodEnd = nextPeriodEnd(plan, periodStart);\n+  const cycleNumber = (await deps.invoices.countPaid(subscription.id)) + 1;\n+  const { bagsPerDelivery, couponCode } = subscription;\n+  const price = priceSubscription({ plan, product, bagsPerDelivery, couponCode, cycleNumber });\n+\n+  const invoice = await deps.invoices.openForPeriod({\n+    subscriptionId: subscription.id,\n+    periodStart,\n+    periodEnd,\n+    subtotalCents: price.subtotalCents,\n+    discountCents: price.planDiscountCents + price.couponDiscountCents,\n+    shippingCents: price.shippingCents,\n+    prorationCents: subscription.pendingProrationCents,\n+    totalCents: Math.max(price.totalCents + subscription.pendingProrationCents, 0),\n+  });\n+\n+  const log = deps.logger.child({ subscriptionId: subscription.id, invoiceId: invoice.id });\n+  const manageUrl = `${deps.publicUrl}/#/subscription/${subscription.id}`;\n+\n+  try {\n+    const charge = await chargeWithRetry(\n+      deps.payments,\n+      {\n+        amountCents: invoice.totalCents,\n+        currency: invoice.currency,\n+        paymentMethodId: subscription.paymentMethodId,\n+        description: `Brewly ${plan.name} subscription: ${product.name}`,\n+        metadata: { subscriptionId: subscription.id, invoiceId: invoice.id },\n+      },\n+      { idempotencyKey: `invoice_${invoice.id}_${invoice.attemptCount}`, logger: log },\n+    );\n+\n+    if (charge.status === 'pending') {\n+      // Settles asynchronously; the payment_succeeded/failed webhook finishes the renewal.\n+      await deps.invoices.attachCharge(invoice.id, charge.id);\n+      await deps.subscriptions.update(subscription.id, { nextRenewalAt: null });\n+      log.info('renewals.pending', { chargeId: charge.id });\n+      return 'pending';\n+    }\n+\n+    await deps.transaction(async (tx) => {\n+      await deps.invoices.markPaid(invoice.id, charge.id, now, tx);\n+      await deps.subscriptions.advancePeriod(subscription.id, { start: periodStart, end: periodEnd }, tx);\n+    });\n+    await deps.mailer.send(\n+      renderReceipt({ subscription, invoice: { ...invoice, chargeId: charge.id }, plan, product, nextDelivery: periodEnd, manageUrl }),\n+    );\n+    log.info('renewals.renewed', { chargeId: charge.id, totalCents: invoice.totalCents });\n+    return 'renewed';\n+  } catch (err) {\n+    if (!(err instanceof CardDeclinedError || err instanceof ChargeRetriesExhaustedError)) throw err;\n+\n+    const failures = subscription.failedRenewalCount + 1;\n+    const retryAt = renewalRetryAt(failures, now);\n+    await deps.transaction(async (tx) => {\n+      await deps.invoices.markFailed(invoice.id, tx);\n+      await deps.subscriptions.recordFailedRenewal(subscription.id, retryAt, tx);\n+    });\n+    await deps.mailer.send(renderPaymentFailed({ subscription, invoice, plan, retryAt, manageUrl }));\n+    log.warn('renewals.failed', { failures, retryAt: retryAt?.toISOString() ?? null, reason: err.message });\n+    return 'failed';\n+  }\n+}",
+      "additions": 118,
+      "deletions": 0
+    },
+    {
+      "id": "H41",
+      "file": "src/lib/dates.ts",
+      "header": "@@ -0,0 +1,23 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 23,
+      "text": "@@ -0,0 +1,23 @@\n+const DAY_MS = 24 * 60 * 60 * 1000;\n+\n+export function addDays(date: Date, days: number): Date {\n+  return new Date(date.getTime() + days * DAY_MS);\n+}\n+\n+export function daysInMonth(year: number, monthIndex: number): number {\n+  return new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();\n+}\n+\n+/** Adds calendar months in UTC, clamping to the last day (Jan 31 + 1 month = Feb 28/29). */\n+export function addMonths(date: Date, months: number): Date {\n+  const result = new Date(date.getTime());\n+  const day = result.getUTCDate();\n+  result.setUTCDate(1);\n+  result.setUTCMonth(result.getUTCMonth() + months);\n+  result.setUTCDate(Math.min(day, daysInMonth(result.getUTCFullYear(), result.getUTCMonth())));\n+  return result;\n+}\n+\n+export function toDateKey(date: Date): string {\n+  return date.toISOString().slice(0, 10);\n+}",
+      "additions": 23,
+      "deletions": 0
+    },
+    {
+      "id": "H42",
+      "file": "src/lib/money.ts",
+      "header": "@@ -8,6 +8,11 @@ export function sumCents(values: number[]): number {",
+      "oldStart": 8,
+      "oldLines": 6,
+      "newStart": 8,
+      "newLines": 11,
+      "text": "@@ -8,6 +8,11 @@ export function sumCents(values: number[]): number {\n   return values.reduce((total, value) => total + value, 0);\n }\n \n+/** `percent`% of `cents`, rounded half-up to a whole cent. */\n+export function percentOf(cents: number, percent: number): number {\n+  return Math.round((cents * percent) / 100);\n+}\n+\n export function assertCents(value: number): number {\n   if (!Number.isInteger(value) || value < 0) {\n     throw new RangeError(`Expected a non-negative integer amount in cents, got ${value}`);",
+      "additions": 5,
+      "deletions": 0
+    },
+    {
+      "id": "H43",
+      "file": "src/lib/schemas.ts",
+      "header": "@@ -0,0 +1,17 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 17,
+      "text": "@@ -0,0 +1,17 @@\n+import { z } from 'zod';\n+\n+/** Request schemas shared by the cart, checkout and subscription routes. */\n+\n+export const GrindSchema = z.enum(['whole_bean', 'espresso', 'filter', 'french_press']);\n+\n+export const ShippingAddressSchema = z.object({\n+  name: z.string().min(1).max(120),\n+  line1: z.string().min(1).max(200),\n+  line2: z.string().max(200).optional(),\n+  city: z.string().min(1).max(100),\n+  region: z.string().min(2).max(100),\n+  postalCode: z.string().min(3).max(12),\n+  country: z.literal('US'),\n+});\n+\n+export const PaymentMethodIdSchema = z.string().startsWith('pm_');",
+      "additions": 17,
+      "deletions": 0
+    },
+    {
+      "id": "H44",
+      "file": "src/payments/chargeWithRetry.ts",
+      "header": "@@ -0,0 +1,113 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 113,
+      "text": "@@ -0,0 +1,113 @@\n+import { logger as rootLogger, type Logger } from '../lib/logger';\n+import {\n+  ProviderError,\n+  ProviderTimeoutError,\n+  ProviderUnavailableError,\n+  type Charge,\n+  type ChargeRequest,\n+  type PaymentProvider,\n+  type RequestOptions,\n+} from './provider';\n+\n+export interface RetryPolicy {\n+  /** Total attempts, including the first one. */\n+  maxAttempts: number;\n+  baseDelayMs: number;\n+  maxDelayMs: number;\n+  /** Per-attempt HTTP timeout. */\n+  timeoutMs: number;\n+}\n+\n+export const DEFAULT_RETRY_POLICY: RetryPolicy = {\n+  maxAttempts: 4,\n+  baseDelayMs: 250,\n+  maxDelayMs: 4_000,\n+  timeoutMs: 8_000,\n+};\n+\n+export interface ChargeWithRetryOptions extends RequestOptions {\n+  policy?: Partial<RetryPolicy>;\n+  logger?: Logger;\n+  /** Injectable for tests. */\n+  sleep?: (ms: number) => Promise<void>;\n+  random?: () => number;\n+}\n+\n+export class ChargeRetriesExhaustedError extends Error {\n+  constructor(\n+    readonly attempts: number,\n+    readonly lastError: unknown,\n+  ) {\n+    super(`Charge failed after ${attempts} attempts: ${describeError(lastError)}`);\n+    this.name = 'ChargeRetriesExhaustedError';\n+  }\n+}\n+\n+const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));\n+\n+/**\n+ * Charges through PayBridge, retrying transient failures (timeouts, 5xx, rate limiting)\n+ * with exponential backoff and full jitter. Card declines and other 4xx responses are\n+ * surfaced to the caller immediately.\n+ */\n+export async function chargeWithRetry(\n+  provider: PaymentProvider,\n+  request: ChargeRequest,\n+  options: ChargeWithRetryOptions = {},\n+): Promise<Charge> {\n+  const { policy: overrides, logger = rootLogger, sleep = defaultSleep, random = Math.random, ...requestOptions } = options;\n+  const policy: RetryPolicy = { ...DEFAULT_RETRY_POLICY, ...overrides };\n+\n+  try {\n+    return await provider.charge(request, { timeoutMs: policy.timeoutMs, ...requestOptions });\n+  } catch (err) {\n+    if (!isTransientChargeError(err) || policy.maxAttempts <= 1) throw err;\n+    logger.warn('payments.charge.transient_failure', { attempt: 1, error: describeError(err) });\n+    return retryCharge(provider, request, policy, { logger, sleep, random }, err);\n+  }\n+}\n+\n+async function retryCharge(\n+  provider: PaymentProvider,\n+  request: ChargeRequest,\n+  policy: RetryPolicy,\n+  deps: { logger: Logger; sleep: (ms: number) => Promise<void>; random: () => number },\n+  firstError: unknown,\n+): Promise<Charge> {\n+  let lastError = firstError;\n+\n+  for (let attempt = 2; attempt <= policy.maxAttempts; attempt++) {\n+    await deps.sleep(backoffDelay(attempt - 1, policy, deps.random));\n+    try {\n+      const charge = await provider.charge(request, { timeoutMs: policy.timeoutMs });\n+      deps.logger.info('payments.charge.recovered', { attempt, chargeId: charge.id });\n+      return charge;\n+    } catch (err) {\n+      if (!isTransientChargeError(err)) throw err;\n+      lastError = err;\n+      deps.logger.warn('payments.charge.transient_failure', { attempt, error: describeError(err) });\n+    }\n+  }\n+\n+  throw new ChargeRetriesExhaustedError(policy.maxAttempts, lastError);\n+}\n+\n+/** Full-jitter backoff: a random delay in [0, min(maxDelayMs, baseDelayMs * 2^(retry - 1))]. */\n+export function backoffDelay(\n+  retry: number,\n+  policy: Pick<RetryPolicy, 'baseDelayMs' | 'maxDelayMs'>,\n+  random: () => number = Math.random,\n+): number {\n+  const ceiling = Math.min(policy.maxDelayMs, policy.baseDelayMs * 2 ** (retry - 1));\n+  return Math.round(random() * ceiling);\n+}\n+\n+export function isTransientChargeError(err: unknown): boolean {\n+  if (err instanceof ProviderTimeoutError || err instanceof ProviderUnavailableError) return true;\n+  if (err instanceof ProviderError) return err.code === 'rate_limited' || err.status >= 500;\n+  return false;\n+}\n+\n+function describeError(err: unknown): string {\n+  return err instanceof Error ? `${err.name}: ${err.message}` : String(err);\n+}",
+      "additions": 113,
+      "deletions": 0
+    },
+    {
+      "id": "H45",
+      "file": "src/payments/provider.ts",
+      "header": "@@ -60,6 +60,14 @@ export class ProviderTimeoutError extends Error {",
+      "oldStart": 60,
+      "oldLines": 6,
+      "newStart": 60,
+      "newLines": 14,
+      "text": "@@ -60,6 +60,14 @@ export class ProviderTimeoutError extends Error {\n   }\n }\n \n+/** PayBridge could not be reached, or answered 502/503/504. */\n+export class ProviderUnavailableError extends ProviderError {\n+  constructor(message: string, status = 503) {\n+    super(message, status, 'unavailable');\n+    this.name = 'ProviderUnavailableError';\n+  }\n+}\n+\n export interface PaymentProvider {\n   charge(request: ChargeRequest, options?: RequestOptions): Promise<Charge>;\n   getCharge(chargeId: string): Promise<Charge>;",
+      "additions": 8,
+      "deletions": 0
+    },
+    {
+      "id": "H46",
+      "file": "src/payments/provider.ts",
+      "header": "@@ -138,6 +146,7 @@ export class PayBridgeClient implements PaymentProvider {",
+      "oldStart": 138,
+      "oldLines": 6,
+      "newStart": 146,
+      "newLines": 7,
+      "text": "@@ -138,6 +146,7 @@ export class PayBridgeClient implements PaymentProvider {\n       return json;\n     } catch (err) {\n       if (controller.signal.aborted) throw new ProviderTimeoutError(timeoutMs);\n+      if (err instanceof TypeError) throw new ProviderUnavailableError(`PayBridge unreachable: ${err.message}`);\n       throw err;\n     } finally {\n       clearTimeout(timer);",
+      "additions": 1,
+      "deletions": 0
+    },
+    {
+      "id": "H47",
+      "file": "src/payments/provider.ts",
+      "header": "@@ -161,5 +170,11 @@ function toProviderError(status: number, body: PayBridgeErrorBody): ProviderErro",
+      "oldStart": 161,
+      "oldLines": 5,
+      "newStart": 170,
+      "newLines": 11,
+      "text": "@@ -161,5 +170,11 @@ function toProviderError(status: number, body: PayBridgeErrorBody): ProviderErro\n   if (body.error?.type === 'card_error') {\n     return new CardDeclinedError(message, body.error.decline_code ?? 'generic_decline');\n   }\n+  if (status === 502 || status === 503 || status === 504) {\n+    return new ProviderUnavailableError(message, status);\n+  }\n+  if (status === 429) {\n+    return new ProviderError(message, status, 'rate_limited');\n+  }\n   return new ProviderError(message, status, body.error?.code ?? 'api_error');\n }",
+      "additions": 6,
+      "deletions": 0
+    },
+    {
+      "id": "H48",
+      "file": "src/payments/webhookSignature.ts",
+      "header": "@@ -0,0 +1,56 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 56,
+      "text": "@@ -0,0 +1,56 @@\n+import { createHmac, timingSafeEqual } from 'node:crypto';\n+\n+/**\n+ * PayBridge signs webhook deliveries with HMAC-SHA256 over `${timestamp}.${rawBody}` and\n+ * sends `PayBridge-Signature: t=<unix seconds>,v1=<hex digest>`.\n+ */\n+export const SIGNATURE_HEADER = 'paybridge-signature';\n+export const DEFAULT_TOLERANCE_SECONDS = 300;\n+\n+export class WebhookSignatureError extends Error {\n+  constructor(message: string) {\n+    super(message);\n+    this.name = 'WebhookSignatureError';\n+  }\n+}\n+\n+function digest(payload: string, secret: string, timestamp: number): string {\n+  return createHmac('sha256', secret).update(`${timestamp}.${payload}`).digest('hex');\n+}\n+\n+export function signPayload(payload: string, secret: string, timestamp: number): string {\n+  return `t=${timestamp},v1=${digest(payload, secret, timestamp)}`;\n+}\n+\n+export interface VerifyOptions {\n+  toleranceSeconds?: number;\n+  now?: () => number;\n+}\n+\n+export function verifySignature(\n+  payload: string | Buffer,\n+  header: string | undefined,\n+  secret: string,\n+  options: VerifyOptions = {},\n+): void {\n+  if (!header) throw new WebhookSignatureError('Missing signature header');\n+\n+  const parts = new Map(header.split(',').map((part) => part.trim().split('=', 2) as [string, string]));\n+  const timestamp = Number(parts.get('t'));\n+  const signature = parts.get('v1');\n+  if (!Number.isInteger(timestamp) || !signature) {\n+    throw new WebhookSignatureError('Malformed signature header');\n+  }\n+\n+  const nowSeconds = Math.floor((options.now?.() ?? Date.now()) / 1000);\n+  if (Math.abs(nowSeconds - timestamp) > (options.toleranceSeconds ?? DEFAULT_TOLERANCE_SECONDS)) {\n+    throw new WebhookSignatureError('Signature timestamp outside tolerance');\n+  }\n+\n+  const body = typeof payload === 'string' ? payload : payload.toString('utf8');\n+  const expected = Buffer.from(digest(body, secret, timestamp), 'hex');\n+  const actual = Buffer.from(signature, 'hex');\n+  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {\n+    throw new WebhookSignatureError('Signature mismatch');\n+  }\n+}",
+      "additions": 56,
+      "deletions": 0
+    },
+    {
+      "id": "H49",
+      "file": "src/server.ts",
+      "header": "@@ -2,24 +2,56 @@ import { createApp } from './app';",
+      "oldStart": 2,
+      "oldLines": 24,
+      "newStart": 2,
+      "newLines": 56,
+      "text": "@@ -2,24 +2,56 @@ import { createApp } from './app';\n import { InMemoryCartStore } from './cart/cart';\n import { createCatalogRepository } from './catalog/catalogRepository';\n import { config } from './config';\n-import { pool } from './db/query';\n+import { pool, withTransaction } from './db/query';\n+import { createLogMailer, createSmtpMailer } from './email/mailer';\n+import { renewSubscriptions } from './jobs/renewSubscriptions';\n import { logger } from './lib/logger';\n import { createOrderRepository } from './orders/orderRepository';\n import { PayBridgeClient } from './payments/provider';\n+import { createInvoiceRepository } from './subscriptions/invoiceRepository';\n+import { createSubscriptionRepository } from './subscriptions/subscriptionRepository';\n+import { createSubscriptionService } from './subscriptions/subscriptionService';\n+\n+const RENEWAL_INTERVAL_MS = 5 * 60 * 1000;\n+\n+const catalog = createCatalogRepository();\n+const orders = createOrderRepository();\n+const subscriptions = createSubscriptionRepository();\n+const invoices = createInvoiceRepository();\n+const payments = new PayBridgeClient(config.paybridge);\n+const { smtpUrl, from } = config.mail;\n+const mailer = smtpUrl ? createSmtpMailer({ smtpUrl, from }) : createLogMailer(logger);\n \n const app = createApp({\n-  catalog: createCatalogRepository(),\n+  catalog,\n   carts: new InMemoryCartStore(),\n-  orders: createOrderRepository(),\n-  payments: new PayBridgeClient(config.paybridge),\n+  orders,\n+  payments,\n+  subscriptions: createSubscriptionService({ subscriptions, invoices, catalog, couponsEnabled: config.features.subscriptionCoupons }),\n+  webhooks: { orders, invoices, subscriptions, transaction: withTransaction, logger, webhookSecret: config.paybridge.webhookSecret },\n+  flags: config.features,\n });\n \n const server = app.listen(config.port, () => {\n-  logger.info('server.started', { port: config.port, env: config.env });\n+  logger.info('server.started', { port: config.port, env: config.env, features: config.features });\n });\n \n+let renewalTimer: NodeJS.Timeout | undefined;\n+if (config.features.subscriptions) {\n+  const renewalDeps = { subscriptions, invoices, catalog, payments, mailer, transaction: withTransaction, logger, publicUrl: config.publicUrl };\n+  let running = false;\n+  renewalTimer = setInterval(() => {\n+    if (running) return;\n+    running = true;\n+    renewSubscriptions(renewalDeps)\n+      .catch((err) => logger.error('renewals.run_failed', { message: err instanceof Error ? err.message : String(err) }))\n+      .finally(() => (running = false));\n+  }, RENEWAL_INTERVAL_MS);\n+}\n+\n function shutdown(signal: NodeJS.Signals): void {\n   logger.info('server.stopping', { signal });\n+  clearInterval(renewalTimer);\n   server.close(() => {\n     void pool.end().finally(() => process.exit(0));\n   });",
+      "additions": 37,
+      "deletions": 5
+    },
+    {
+      "id": "H50",
+      "file": "src/subscriptions/invoiceRepository.ts",
+      "header": "@@ -0,0 +1,111 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 111,
+      "text": "@@ -0,0 +1,111 @@\n+import { camelizeRow, pool, query, queryOne, type Db } from '../db/query';\n+import { newId } from '../lib/ids';\n+import type { SubscriptionInvoice } from './model';\n+\n+const toInvoice = (row: object) => camelizeRow<SubscriptionInvoice>(row);\n+\n+export type InvoiceDraft = Pick<\n+  SubscriptionInvoice,\n+  'subscriptionId' | 'periodStart' | 'periodEnd' | 'subtotalCents' | 'discountCents' | 'shippingCents' | 'prorationCents' | 'totalCents'\n+>;\n+\n+export interface InvoiceRepository {\n+  /**\n+   * Returns the invoice for (subscription, period), creating it if needed. Re-opening an\n+   * existing unpaid invoice bumps `attemptCount` and refreshes the amounts.\n+   */\n+  openForPeriod(draft: InvoiceDraft, db?: Db): Promise<SubscriptionInvoice>;\n+  get(id: string): Promise<SubscriptionInvoice | null>;\n+  listForSubscription(subscriptionId: string, limit?: number): Promise<SubscriptionInvoice[]>;\n+  countPaid(subscriptionId: string): Promise<number>;\n+  attachCharge(id: string, chargeId: string): Promise<void>;\n+  markPaid(id: string, chargeId: string, paidAt: Date, db?: Db): Promise<void>;\n+  markFailed(id: string, db?: Db): Promise<void>;\n+}\n+\n+export function createInvoiceRepository(defaultDb: Db = pool): InvoiceRepository {\n+  return {\n+    async openForPeriod(draft, db = defaultDb) {\n+      const row = await queryOne(\n+        `INSERT INTO subscription_invoices (\n+           id, subscription_id, period_start, period_end, subtotal_cents, discount_cents,\n+           shipping_cents, proration_cents, total_cents, status\n+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'open')\n+         ON CONFLICT (subscription_id, period_start) DO UPDATE\n+           SET subtotal_cents = EXCLUDED.subtotal_cents,\n+               discount_cents = EXCLUDED.discount_cents,\n+               shipping_cents = EXCLUDED.shipping_cents,\n+               proration_cents = EXCLUDED.proration_cents,\n+               total_cents = EXCLUDED.total_cents,\n+               status = 'open',\n+               attempt_count = subscription_invoices.attempt_count + 1,\n+               updated_at = now()\n+           WHERE subscription_invoices.status <> 'paid'\n+         RETURNING *`,\n+        [\n+          newId('inv'),\n+          draft.subscriptionId,\n+          draft.periodStart,\n+          draft.periodEnd,\n+          draft.subtotalCents,\n+          draft.discountCents,\n+          draft.shippingCents,\n+          draft.prorationCents,\n+          draft.totalCents,\n+        ],\n+        db,\n+      );\n+      if (!row) throw new Error(`Invoice for ${draft.subscriptionId} @ ${draft.periodStart.toISOString()} is already paid`);\n+      return toInvoice(row);\n+    },\n+\n+    async get(id) {\n+      const row = await queryOne(`SELECT * FROM subscription_invoices WHERE id = $1`, [id], defaultDb);\n+      return row ? toInvoice(row) : null;\n+    },\n+\n+    async listForSubscription(subscriptionId, limit = 24) {\n+      const rows = await query(\n+        `SELECT * FROM subscription_invoices WHERE subscription_id = $1 ORDER BY period_start DESC LIMIT $2`,\n+        [subscriptionId, limit],\n+        defaultDb,\n+      );\n+      return rows.map(toInvoice);\n+    },\n+\n+    async countPaid(subscriptionId) {\n+      const row = await queryOne<{ count: string }>(\n+        `SELECT count(*) FROM subscription_invoices WHERE subscription_id = $1 AND status = 'paid'`,\n+        [subscriptionId],\n+        defaultDb,\n+      );\n+      return Number(row?.count ?? 0);\n+    },\n+\n+    async attachCharge(id, chargeId) {\n+      await query(\n+        `UPDATE subscription_invoices SET charge_id = $2, updated_at = now() WHERE id = $1`,\n+        [id, chargeId],\n+        defaultDb,\n+      );\n+    },\n+\n+    async markPaid(id, chargeId, paidAt, db = defaultDb) {\n+      await query(\n+        `UPDATE subscription_invoices\n+            SET status = 'paid', charge_id = $2, paid_at = $3, updated_at = now()\n+          WHERE id = $1`,\n+        [id, chargeId, paidAt],\n+        db,\n+      );\n+    },\n+\n+    async markFailed(id, db = defaultDb) {\n+      await query(\n+        `UPDATE subscription_invoices SET status = 'failed', updated_at = now() WHERE id = $1 AND status = 'open'`,\n+        [id],\n+        db,\n+      );\n+    },\n+  };\n+}",
+      "additions": 111,
+      "deletions": 0
+    },
+    {
+      "id": "H51",
+      "file": "src/subscriptions/model.ts",
+      "header": "@@ -0,0 +1,69 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 69,
+      "text": "@@ -0,0 +1,69 @@\n+import type { PlanId } from '../billing/plans';\n+import type { Grind } from '../cart/cart';\n+import { addDays } from '../lib/dates';\n+import type { Currency } from '../lib/money';\n+import type { ShippingAddress } from '../orders/orderRepository';\n+\n+export type SubscriptionStatus = 'active' | 'paused' | 'past_due' | 'cancelled';\n+export type InvoiceStatus = 'open' | 'paid' | 'failed' | 'void';\n+\n+export interface Subscription {\n+  id: string;\n+  email: string;\n+  paymentMethodId: string;\n+  planId: PlanId;\n+  productId: string;\n+  grind: Grind;\n+  bagsPerDelivery: number;\n+  status: SubscriptionStatus;\n+  couponCode: string | null;\n+  shippingAddress: ShippingAddress;\n+  currentPeriodStart: Date;\n+  currentPeriodEnd: Date;\n+  /** When the renewal job should next bill this subscription; null while paused or cancelled. */\n+  nextRenewalAt: Date | null;\n+  /** Net proration from plan changes, applied to the next invoice (negative = credit). */\n+  pendingProrationCents: number;\n+  failedRenewalCount: number;\n+  pausedAt: Date | null;\n+  cancelledAt: Date | null;\n+  createdAt: Date;\n+}\n+\n+export interface SubscriptionInvoice {\n+  id: string;\n+  subscriptionId: string;\n+  periodStart: Date;\n+  periodEnd: Date;\n+  subtotalCents: number;\n+  discountCents: number;\n+  shippingCents: number;\n+  prorationCents: number;\n+  totalCents: number;\n+  currency: Currency;\n+  status: InvoiceStatus;\n+  chargeId: string | null;\n+  attemptCount: number;\n+  paidAt: Date | null;\n+  createdAt: Date;\n+}\n+\n+/** After this many consecutive failed renewals the subscription is cancelled. */\n+export const MAX_FAILED_RENEWALS = 3;\n+\n+/** Days to wait before the next renewal attempt, by number of consecutive failures so far. */\n+const RENEWAL_RETRY_DAYS: Record<number, number> = { 1: 1, 2: 3 };\n+\n+/** When to try again after `failures` consecutive failed renewals; null means give up. */\n+export function renewalRetryAt(failures: number, now: Date): Date | null {\n+  if (failures >= MAX_FAILED_RENEWALS) return null;\n+  return addDays(now, RENEWAL_RETRY_DAYS[failures] ?? 1);\n+}\n+\n+export function isRenewable(subscription: Subscription, now: Date): boolean {\n+  return (\n+    (subscription.status === 'active' || subscription.status === 'past_due') &&\n+    subscription.nextRenewalAt !== null &&\n+    subscription.nextRenewalAt.getTime() <= now.getTime()\n+  );\n+}",
+      "additions": 69,
+      "deletions": 0
+    },
+    {
+      "id": "H52",
+      "file": "src/subscriptions/subscriptionRepository.ts",
+      "header": "@@ -0,0 +1,121 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 121,
+      "text": "@@ -0,0 +1,121 @@\n+import { camelizeRow, pool, query, queryOne, type Db } from '../db/query';\n+import { newId } from '../lib/ids';\n+import type { Subscription } from './model';\n+\n+const toSubscription = (row: object) => camelizeRow<Subscription>(row);\n+\n+export type NewSubscription = Omit<\n+  Subscription,\n+  'id' | 'status' | 'pendingProrationCents' | 'failedRenewalCount' | 'pausedAt' | 'cancelledAt' | 'createdAt'\n+>;\n+\n+export type SubscriptionPatch = Partial<\n+  Pick<Subscription, 'planId' | 'bagsPerDelivery' | 'grind' | 'status' | 'nextRenewalAt' | 'pendingProrationCents' | 'pausedAt' | 'cancelledAt'>\n+>;\n+\n+const PATCH_COLUMNS: Record<keyof SubscriptionPatch, string> = {\n+  planId: 'plan_id',\n+  bagsPerDelivery: 'bags_per_delivery',\n+  grind: 'grind',\n+  status: 'status',\n+  nextRenewalAt: 'next_renewal_at',\n+  pendingProrationCents: 'pending_proration_cents',\n+  pausedAt: 'paused_at',\n+  cancelledAt: 'cancelled_at',\n+};\n+\n+export interface SubscriptionRepository {\n+  create(input: NewSubscription): Promise<Subscription>;\n+  get(id: string): Promise<Subscription | null>;\n+  findDue(now: Date, limit: number): Promise<Subscription[]>;\n+  update(id: string, patch: SubscriptionPatch): Promise<Subscription>;\n+  advancePeriod(id: string, period: { start: Date; end: Date }, db?: Db): Promise<void>;\n+  recordFailedRenewal(id: string, retryAt: Date | null, db?: Db): Promise<void>;\n+}\n+\n+export function createSubscriptionRepository(defaultDb: Db = pool): SubscriptionRepository {\n+  return {\n+    async create(input) {\n+      const row = await queryOne(\n+        `INSERT INTO subscriptions (\n+           id, email, payment_method_id, plan_id, product_id, grind, bags_per_delivery, status,\n+           coupon_code, shipping_address, current_period_start, current_period_end, next_renewal_at\n+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'active', $8, $9, $10, $11, $12)\n+         RETURNING *`,\n+        [\n+          newId('sub'),\n+          input.email,\n+          input.paymentMethodId,\n+          input.planId,\n+          input.productId,\n+          input.grind,\n+          input.bagsPerDelivery,\n+          input.couponCode,\n+          JSON.stringify(input.shippingAddress),\n+          input.currentPeriodStart,\n+          input.currentPeriodEnd,\n+          input.nextRenewalAt,\n+        ],\n+        defaultDb,\n+      );\n+      if (!row) throw new Error('Failed to insert subscription');\n+      return toSubscription(row);\n+    },\n+\n+    async get(id) {\n+      const row = await queryOne(`SELECT * FROM subscriptions WHERE id = $1`, [id], defaultDb);\n+      return row ? toSubscription(row) : null;\n+    },\n+\n+    async findDue(now, limit) {\n+      const rows = await query(\n+        `SELECT * FROM subscriptions\n+          WHERE status IN ('active', 'past_due')\n+            AND next_renewal_at IS NOT NULL\n+            AND next_renewal_at <= $1\n+          ORDER BY next_renewal_at\n+          LIMIT $2`,\n+        [now, limit],\n+        defaultDb,\n+      );\n+      return rows.map(toSubscription);\n+    },\n+\n+    async update(id, patch) {\n+      const entries = Object.entries(patch).filter(([, value]) => value !== undefined);\n+      const sets = entries.map(([key], i) => `${PATCH_COLUMNS[key as keyof SubscriptionPatch]} = $${i + 2}`);\n+      const row = await queryOne(\n+        `UPDATE subscriptions SET ${[...sets, 'updated_at = now()'].join(', ')} WHERE id = $1 RETURNING *`,\n+        [id, ...entries.map(([, value]) => value)],\n+        defaultDb,\n+      );\n+      if (!row) throw new Error(`Subscription ${id} not found`);\n+      return toSubscription(row);\n+    },\n+\n+    async advancePeriod(id, period, db = defaultDb) {\n+      await query(\n+        `UPDATE subscriptions\n+            SET current_period_start = $2, current_period_end = $3, next_renewal_at = $3,\n+                status = 'active', failed_renewal_count = 0, pending_proration_cents = 0, updated_at = now()\n+          WHERE id = $1`,\n+        [id, period.start, period.end],\n+        db,\n+      );\n+    },\n+\n+    async recordFailedRenewal(id, retryAt, db = defaultDb) {\n+      await query(\n+        `UPDATE subscriptions\n+            SET failed_renewal_count = failed_renewal_count + 1,\n+                status = CASE WHEN $2::timestamptz IS NULL THEN 'cancelled' ELSE 'past_due' END,\n+                cancelled_at = CASE WHEN $2::timestamptz IS NULL THEN now() ELSE cancelled_at END,\n+                next_renewal_at = $2,\n+                updated_at = now()\n+          WHERE id = $1`,\n+        [id, retryAt],\n+        db,\n+      );\n+    },\n+  };\n+}",
+      "additions": 121,
+      "deletions": 0
+    },
+    {
+      "id": "H53",
+      "file": "src/subscriptions/subscriptionRoutes.ts",
+      "header": "@@ -0,0 +1,91 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 91,
+      "text": "@@ -0,0 +1,91 @@\n+import { Router } from 'express';\n+import { z } from 'zod';\n+import { PLAN_IDS, PLANS } from '../billing/plans';\n+import { priceSubscription } from '../billing/pricing';\n+import type { CatalogRepository } from '../catalog/catalogRepository';\n+import { asyncHandler, NotFoundError } from '../lib/errors';\n+import { GrindSchema, PaymentMethodIdSchema, ShippingAddressSchema } from '../lib/schemas';\n+import type { SubscriptionService } from './subscriptionService';\n+\n+const PlanIdSchema = z.enum(['weekly', 'biweekly', 'monthly']);\n+const BagsSchema = z.number().int().min(1).max(6);\n+\n+const CreateBody = z.object({\n+  email: z.string().email(),\n+  planId: PlanIdSchema,\n+  productId: z.string().min(1),\n+  grind: GrindSchema.default('whole_bean'),\n+  bagsPerDelivery: BagsSchema.default(1),\n+  paymentMethodId: PaymentMethodIdSchema,\n+  couponCode: z.string().trim().min(1).max(32).optional(),\n+  shippingAddress: ShippingAddressSchema,\n+});\n+\n+const ChangeBody = z\n+  .object({ planId: PlanIdSchema.optional(), bagsPerDelivery: BagsSchema.optional(), grind: GrindSchema.optional() })\n+  .refine((body) => Object.values(body).some((value) => value !== undefined), 'Nothing to change');\n+\n+const PlansQuery = z.object({\n+  productId: z.string().min(1),\n+  bags: z.coerce.number().int().min(1).max(6).default(1),\n+  coupon: z.string().optional(),\n+});\n+\n+export function subscriptionRoutes(service: SubscriptionService, catalog: CatalogRepository): Router {\n+  const router = Router();\n+\n+  router.get(\n+    '/plans',\n+    asyncHandler(async (req, res) => {\n+      const query = PlansQuery.parse(req.query);\n+      const product = await catalog.getProduct(query.productId);\n+      if (!product) throw new NotFoundError('Product');\n+\n+      const plans = PLAN_IDS.map((id) => ({\n+        ...PLANS[id],\n+        price: priceSubscription({ plan: PLANS[id], product, bagsPerDelivery: query.bags, couponCode: query.coupon }),\n+      }));\n+      res.json({ plans });\n+    }),\n+  );\n+\n+  router.post(\n+    '/subscriptions',\n+    asyncHandler(async (req, res) => {\n+      const subscription = await service.create(CreateBody.parse(req.body));\n+      res.status(201).json({ subscription });\n+    }),\n+  );\n+\n+  router.get(\n+    '/subscriptions/:id',\n+    asyncHandler(async (req, res) => {\n+      res.json({ subscription: await service.get(req.params.id!) });\n+    }),\n+  );\n+\n+  router.patch(\n+    '/subscriptions/:id',\n+    asyncHandler(async (req, res) => {\n+      res.json({ subscription: await service.change(req.params.id!, ChangeBody.parse(req.body)) });\n+    }),\n+  );\n+\n+  for (const action of ['pause', 'resume', 'cancel'] as const) {\n+    router.post(\n+      `/subscriptions/:id/${action}`,\n+      asyncHandler(async (req, res) => {\n+        res.json({ subscription: await service[action](req.params.id!) });\n+      }),\n+    );\n+  }\n+\n+  router.get(\n+    '/subscriptions/:id/invoices',\n+    asyncHandler(async (req, res) => {\n+      res.json({ invoices: await service.listInvoices(req.params.id!) });\n+    }),\n+  );\n+\n+  return router;\n+}",
+      "additions": 91,
+      "deletions": 0
+    },
+    {
+      "id": "H54",
+      "file": "src/subscriptions/subscriptionService.ts",
+      "header": "@@ -0,0 +1,115 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 115,
+      "text": "@@ -0,0 +1,115 @@\n+import { findCoupon } from '../billing/coupons';\n+import { getPlan, type PlanId } from '../billing/plans';\n+import { priceSubscription } from '../billing/pricing';\n+import { prorate } from '../billing/proration';\n+import type { CatalogRepository, Product } from '../catalog/catalogRepository';\n+import { HttpError, NotFoundError } from '../lib/errors';\n+import type { InvoiceRepository } from './invoiceRepository';\n+import type { Subscription, SubscriptionInvoice, SubscriptionStatus } from './model';\n+import type { SubscriptionRepository } from './subscriptionRepository';\n+\n+export interface SubscriptionServiceDeps {\n+  subscriptions: SubscriptionRepository;\n+  invoices: InvoiceRepository;\n+  catalog: CatalogRepository;\n+  couponsEnabled: boolean;\n+  now?: () => Date;\n+}\n+\n+export type CreateSubscriptionInput = Pick<\n+  Subscription,\n+  'email' | 'planId' | 'productId' | 'grind' | 'bagsPerDelivery' | 'paymentMethodId' | 'shippingAddress'\n+> & { couponCode?: string };\n+\n+export type SubscriptionChange = Partial<Pick<Subscription, 'planId' | 'bagsPerDelivery' | 'grind'>>;\n+\n+export function createSubscriptionService(deps: SubscriptionServiceDeps) {\n+  const now = deps.now ?? (() => new Date());\n+\n+  async function load(id: string): Promise<Subscription> {\n+    const subscription = await deps.subscriptions.get(id);\n+    if (!subscription) throw new NotFoundError('Subscription');\n+    return subscription;\n+  }\n+\n+  function assertStatus(subscription: Subscription, allowed: SubscriptionStatus[], action: string): void {\n+    if (!allowed.includes(subscription.status)) {\n+      throw new HttpError(409, `Cannot ${action} a ${subscription.status} subscription`, 'invalid_state');\n+    }\n+  }\n+\n+  const deliveryPrice = (product: Product, planId: PlanId, bags: number) =>\n+    priceSubscription({ plan: getPlan(planId), product, bagsPerDelivery: bags }).totalCents;\n+\n+  return {\n+    get: load,\n+\n+    async create(input: CreateSubscriptionInput): Promise<Subscription> {\n+      const product = await deps.catalog.getProduct(input.productId);\n+      if (!product?.inStock) {\n+        throw new HttpError(409, 'That coffee is not available for subscriptions right now', 'out_of_stock');\n+      }\n+\n+      let couponCode: string | null = null;\n+      if (input.couponCode) {\n+        const coupon = deps.couponsEnabled ? findCoupon(input.couponCode) : null;\n+        if (!coupon) throw new HttpError(400, `Coupon ${input.couponCode} is not valid`, 'invalid_coupon');\n+        couponCode = coupon.code;\n+      }\n+\n+      // No period has been paid for yet: the renewal job bills the first delivery on its next run.\n+      const start = now();\n+      return deps.subscriptions.create({ ...input, couponCode, currentPeriodStart: start, currentPeriodEnd: start, nextRenewalAt: start });\n+    },\n+\n+    async pause(id: string): Promise<Subscription> {\n+      assertStatus(await load(id), ['active', 'past_due'], 'pause');\n+      return deps.subscriptions.update(id, { status: 'paused', pausedAt: now(), nextRenewalAt: null });\n+    },\n+\n+    async resume(id: string): Promise<Subscription> {\n+      const subscription = await load(id);\n+      assertStatus(subscription, ['paused'], 'resume');\n+      const at = now();\n+      const nextRenewalAt = subscription.currentPeriodEnd > at ? subscription.currentPeriodEnd : at;\n+      return deps.subscriptions.update(id, { status: 'active', pausedAt: null, nextRenewalAt });\n+    },\n+\n+    async cancel(id: string): Promise<Subscription> {\n+      assertStatus(await load(id), ['active', 'paused', 'past_due'], 'cancel');\n+      return deps.subscriptions.update(id, { status: 'cancelled', cancelledAt: now(), nextRenewalAt: null });\n+    },\n+\n+    /** Plan/quantity changes apply immediately; the prorated difference lands on the next invoice. */\n+    async change(id: string, change: SubscriptionChange): Promise<Subscription> {\n+      const subscription = await load(id);\n+      assertStatus(subscription, ['active', 'paused'], 'change');\n+      const product = await deps.catalog.getProduct(subscription.productId);\n+      if (!product) throw new NotFoundError('Product');\n+\n+      const proration = prorate({\n+        periodStart: subscription.currentPeriodStart,\n+        periodEnd: subscription.currentPeriodEnd,\n+        changeAt: now(),\n+        oldAmountCents: deliveryPrice(product, subscription.planId, subscription.bagsPerDelivery),\n+        newAmountCents: deliveryPrice(\n+          product,\n+          change.planId ?? subscription.planId,\n+          change.bagsPerDelivery ?? subscription.bagsPerDelivery,\n+        ),\n+      });\n+\n+      return deps.subscriptions.update(id, {\n+        ...change,\n+        pendingProrationCents: subscription.pendingProrationCents + proration.netCents,\n+      });\n+    },\n+\n+    async listInvoices(id: string): Promise<SubscriptionInvoice[]> {\n+      await load(id);\n+      return deps.invoices.listForSubscription(id);\n+    },\n+  };\n+}\n+\n+export type SubscriptionService = ReturnType<typeof createSubscriptionService>;",
+      "additions": 115,
+      "deletions": 0
+    },
+    {
+      "id": "H55",
+      "file": "src/webhooks/providerEvents.ts",
+      "header": "@@ -0,0 +1,81 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 81,
+      "text": "@@ -0,0 +1,81 @@\n+import { z } from 'zod';\n+import type { Db } from '../db/query';\n+import type { Logger } from '../lib/logger';\n+import type { OrderRepository } from '../orders/orderRepository';\n+import type { InvoiceRepository } from '../subscriptions/invoiceRepository';\n+import { renewalRetryAt } from '../subscriptions/model';\n+import type { SubscriptionRepository } from '../subscriptions/subscriptionRepository';\n+\n+export const ProviderEventSchema = z.object({\n+  id: z.string(),\n+  type: z.enum(['payment_succeeded', 'payment_failed']),\n+  created: z.number().int(),\n+  data: z.object({\n+    chargeId: z.string(),\n+    amountCents: z.number().int(),\n+    failureCode: z.string().optional(),\n+    metadata: z.record(z.string()).default({}),\n+  }),\n+});\n+\n+export type ProviderEvent = z.infer<typeof ProviderEventSchema>;\n+export type EventOutcome = 'applied' | 'duplicate' | 'ignored';\n+\n+export interface ProviderEventDeps {\n+  orders: OrderRepository;\n+  invoices: InvoiceRepository;\n+  subscriptions: SubscriptionRepository;\n+  transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T>;\n+  logger: Logger;\n+}\n+\n+/**\n+ * Applies a PayBridge payment event. Charges carry `orderId` (one-off checkout) or\n+ * `invoiceId` (subscription renewal) in their metadata; anything else is ignored.\n+ * Handlers are idempotent because PayBridge delivers at least once.\n+ */\n+export async function handleProviderEvent(deps: ProviderEventDeps, event: ProviderEvent): Promise<EventOutcome> {\n+  const { orderId, invoiceId } = event.data.metadata;\n+  const log = deps.logger.child({ eventId: event.id, eventType: event.type, chargeId: event.data.chargeId });\n+\n+  if (orderId) {\n+    if (event.type === 'payment_succeeded') {\n+      await deps.orders.markPaid(orderId, event.data.chargeId);\n+    } else {\n+      await deps.orders.markPaymentFailed(orderId);\n+    }\n+    log.info('webhooks.order_updated', { orderId });\n+    return 'applied';\n+  }\n+\n+  if (!invoiceId) return 'ignored';\n+\n+  const invoice = await deps.invoices.get(invoiceId);\n+  if (!invoice) {\n+    log.warn('webhooks.unknown_invoice', { invoiceId });\n+    return 'ignored';\n+  }\n+  if (invoice.status === 'paid' || (event.type === 'payment_failed' && invoice.status === 'failed')) {\n+    return 'duplicate';\n+  }\n+\n+  const occurredAt = new Date(event.created * 1000);\n+\n+  if (event.type === 'payment_succeeded') {\n+    await deps.transaction(async (tx) => {\n+      await deps.invoices.markPaid(invoice.id, event.data.chargeId, occurredAt, tx);\n+      await deps.subscriptions.advancePeriod(invoice.subscriptionId, { start: invoice.periodStart, end: invoice.periodEnd }, tx);\n+    });\n+    log.info('webhooks.invoice_paid', { invoiceId });\n+    return 'applied';\n+  }\n+\n+  const subscription = await deps.subscriptions.get(invoice.subscriptionId);\n+  const failures = (subscription?.failedRenewalCount ?? 0) + 1;\n+  await deps.transaction(async (tx) => {\n+    await deps.invoices.markFailed(invoice.id, tx);\n+    await deps.subscriptions.recordFailedRenewal(invoice.subscriptionId, renewalRetryAt(failures, occurredAt), tx);\n+  });\n+  log.warn('webhooks.invoice_failed', { invoiceId, failures, failureCode: event.data.failureCode });\n+  return 'applied';\n+}",
+      "additions": 81,
+      "deletions": 0
+    },
+    {
+      "id": "H56",
+      "file": "src/webhooks/webhookRoutes.ts",
+      "header": "@@ -0,0 +1,33 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 33,
+      "text": "@@ -0,0 +1,33 @@\n+import express, { Router } from 'express';\n+import { asyncHandler } from '../lib/errors';\n+import { SIGNATURE_HEADER, verifySignature, WebhookSignatureError } from '../payments/webhookSignature';\n+import { handleProviderEvent, ProviderEventSchema, type ProviderEventDeps } from './providerEvents';\n+\n+/**\n+ * Must be mounted before `express.json()`: signature verification needs the exact raw bytes.\n+ */\n+export function webhookRoutes(deps: ProviderEventDeps & { webhookSecret: string }): Router {\n+  const router = Router();\n+\n+  router.post(\n+    '/webhooks/paybridge',\n+    express.raw({ type: 'application/json', limit: '256kb' }),\n+    asyncHandler(async (req, res) => {\n+      const rawBody = req.body as Buffer;\n+      try {\n+        verifySignature(rawBody, req.header(SIGNATURE_HEADER), deps.webhookSecret);\n+      } catch (err) {\n+        if (!(err instanceof WebhookSignatureError)) throw err;\n+        deps.logger.warn('webhooks.rejected', { reason: err.message });\n+        res.status(400).json({ error: { code: 'invalid_signature', message: err.message } });\n+        return;\n+      }\n+\n+      const event = ProviderEventSchema.parse(JSON.parse(rawBody.toString('utf8')));\n+      const outcome = await handleProviderEvent(deps, event);\n+      res.json({ received: true, outcome });\n+    }),\n+  );\n+\n+  return router;\n+}",
+      "additions": 33,
+      "deletions": 0
+    },
+    {
+      "id": "H57",
+      "file": "tests/billing/pricing.test.ts",
+      "header": "@@ -0,0 +1,49 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 49,
+      "text": "@@ -0,0 +1,49 @@\n+import { describe, expect, it } from 'vitest';\n+import { couponDiscount, findCoupon } from '../../src/billing/coupons';\n+import { PLANS, type PlanId } from '../../src/billing/plans';\n+import { priceSubscription } from '../../src/billing/pricing';\n+import { FLAT_SHIPPING_CENTS } from '../../src/cart/cart';\n+\n+const product = { priceCents: 1800 };\n+const price = (planId: PlanId, bagsPerDelivery: number, couponCode?: string, cycleNumber?: number) =>\n+  priceSubscription({ plan: PLANS[planId], product, bagsPerDelivery, couponCode, cycleNumber });\n+\n+describe('priceSubscription', () => {\n+  it('applies the plan discount and free shipping on weekly plans', () => {\n+    expect(price('weekly', 1)).toEqual({\n+      subtotalCents: 1800,\n+      planDiscountCents: 270,\n+      couponDiscountCents: 0,\n+      shippingCents: 0,\n+      totalCents: 1530,\n+    });\n+  });\n+\n+  it('charges shipping on monthly deliveries below the free-shipping threshold', () => {\n+    expect(price('monthly', 2)).toMatchObject({ planDiscountCents: 360, shippingCents: FLAT_SHIPPING_CENTS, totalCents: 3240 + FLAT_SHIPPING_CENTS });\n+    expect(price('monthly', 3)).toMatchObject({ shippingCents: 0, totalCents: 4860 });\n+  });\n+\n+  it('applies a percent coupon after the plan discount, for its duration only', () => {\n+    expect(price('weekly', 1, 'FIRSTBREW', 1)).toMatchObject({ couponDiscountCents: 765, totalCents: 765 });\n+    expect(price('weekly', 1, 'FIRSTBREW', 2)).toMatchObject({ couponDiscountCents: 0, totalCents: 1530 });\n+  });\n+\n+  it('applies an amount coupon for two cycles', () => {\n+    expect([1, 2, 3].map((cycle) => price('biweekly', 1, 'WELCOME5', cycle).totalCents)).toEqual([1084, 1084, 1584]);\n+  });\n+\n+  it('normalizes coupon codes and ignores unknown ones', () => {\n+    expect(findCoupon('  firstbrew ')?.code).toBe('FIRSTBREW');\n+    expect(findCoupon('NOPE')).toBeNull();\n+    expect(price('weekly', 1, 'NOPE').totalCents).toBe(1530);\n+  });\n+\n+  it('never discounts more than the amount', () => {\n+    expect(couponDiscount(findCoupon('WELCOME5')!, 300)).toBe(300);\n+  });\n+\n+  it('rejects a non-positive number of bags', () => {\n+    expect(() => price('weekly', 0)).toThrow(RangeError);\n+  });\n+});",
+      "additions": 49,
+      "deletions": 0
+    },
+    {
+      "id": "H58",
+      "file": "tests/billing/proration.test.ts",
+      "header": "@@ -0,0 +1,32 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 32,
+      "text": "@@ -0,0 +1,32 @@\n+import { describe, expect, it } from 'vitest';\n+import { prorate } from '../../src/billing/proration';\n+\n+const d = (iso: string) => new Date(`${iso}T00:00:00.000Z`);\n+\n+describe('prorate', () => {\n+  it('splits an upgrade halfway through the period', () => {\n+    const result = prorate({ periodStart: d('2026-12-01'), periodEnd: d('2026-12-15'), changeAt: d('2026-12-08'), oldAmountCents: 1584, newAmountCents: 3168 });\n+    expect(result).toEqual({ unusedFraction: 0.5, creditCents: 792, chargeCents: 1584, netCents: 792 });\n+  });\n+\n+  it('returns a credit for a downgrade', () => {\n+    const result = prorate({ periodStart: d('2026-12-01'), periodEnd: d('2026-12-29'), changeAt: d('2026-12-22'), oldAmountCents: 3240, newAmountCents: 1620 });\n+    expect(result).toMatchObject({ unusedFraction: 0.25, netCents: -405 });\n+  });\n+\n+  it('clamps changes outside the period', () => {\n+    const base = { periodStart: d('2026-12-01'), periodEnd: d('2026-12-08'), oldAmountCents: 1000, newAmountCents: 2000 };\n+    expect(prorate({ ...base, changeAt: d('2026-11-20') }).netCents).toBe(1000);\n+    expect(prorate({ ...base, changeAt: d('2026-12-20') }).netCents).toBe(0);\n+  });\n+\n+  it('rounds each side to whole cents', () => {\n+    const result = prorate({ periodStart: d('2026-12-01'), periodEnd: d('2026-12-04'), changeAt: d('2026-12-02'), oldAmountCents: 1000, newAmountCents: 1500 });\n+    expect(result).toMatchObject({ creditCents: 667, chargeCents: 1000, netCents: 333 });\n+  });\n+\n+  it('treats an empty period as nothing to prorate', () => {\n+    const now = d('2026-12-01');\n+    expect(prorate({ periodStart: now, periodEnd: now, changeAt: now, oldAmountCents: 1000, newAmountCents: 2000 }).netCents).toBe(0);\n+  });\n+});",
+      "additions": 32,
+      "deletions": 0
+    },
+    {
+      "id": "H59",
+      "file": "tests/checkout.test.ts",
+      "header": "@@ -1,7 +1,7 @@",
+      "oldStart": 1,
+      "oldLines": 7,
+      "newStart": 1,
+      "newLines": 7,
+      "text": "@@ -1,7 +1,7 @@\n import { beforeEach, describe, expect, it, vi } from 'vitest';\n import { InMemoryCartStore } from '../src/cart/cart';\n import type { CatalogRepository, Product } from '../src/catalog/catalogRepository';\n-import { checkout, type CheckoutDeps } from '../src/checkout/checkout';\n+import { checkout, type CheckoutDeps } from '../src/checkout/checkoutService';\n import type { Order, OrderRepository } from '../src/orders/orderRepository';\n import { CardDeclinedError, type PaymentProvider } from '../src/payments/provider';\n ",
+      "additions": 1,
+      "deletions": 1
+    },
+    {
+      "id": "H60",
+      "file": "tests/checkout.test.ts",
+      "header": "@@ -90,7 +90,7 @@ describe('checkout', () => {",
+      "oldStart": 90,
+      "oldLines": 7,
+      "newStart": 90,
+      "newLines": 7,
+      "text": "@@ -90,7 +90,7 @@ describe('checkout', () => {\n     expect(payments.charge).toHaveBeenCalledTimes(1);\n     expect(payments.charge).toHaveBeenCalledWith(\n       expect.objectContaining({ amountCents: 4400, currency: 'USD', paymentMethodId: 'pm_card_visa' }),\n-      { idempotencyKey: 'order_ord_1' },\n+      expect.objectContaining({ idempotencyKey: 'order_ord_1' }),\n     );\n     expect(deps.orders.markPaid).toHaveBeenCalledWith('ord_1', 'ch_123');\n     expect((await deps.carts.get('cart_1')).items).toEqual([]);",
+      "additions": 1,
+      "deletions": 1
+    },
+    {
+      "id": "H61",
+      "file": "tests/emails/__snapshots__/receipts.test.ts.snap",
+      "header": "@@ -0,0 +1,223 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 223,
+      "text": "@@ -0,0 +1,223 @@\n+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html\n+\n+exports[`email templates > renders a receipt with a proration credit and shipping 1`] = `\n+{\n+  \"html\": \"<!doctype html>\n+<html lang=\"en\">\n+  <head>\n+    <meta charset=\"utf-8\" />\n+    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n+    <title>Your Brewly receipt</title>\n+  </head>\n+  <body style=\"margin:0;background:#f6f1eb;font-family:Georgia,serif;color:#2b1d14;\">\n+    <span style=\"display:none;max-height:0;overflow:hidden;\">Huila Las Flores, Dec 15, 2026 to Dec 29, 2026</span>\n+    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">\n+      <tr>\n+        <td align=\"center\" style=\"padding:32px 16px;\">\n+          <table role=\"presentation\" width=\"560\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#ffffff;border-radius:8px;\">\n+            <tr>\n+              <td style=\"padding:24px 32px;border-bottom:1px solid #eadfd3;font-size:22px;font-weight:bold;\">Brewly</td>\n+            </tr>\n+            <tr>\n+              <td style=\"padding:24px 32px;font-size:15px;line-height:1.5;\">\n+                <p>Hi Ada,</p>\n+                <p>Thanks for brewing with us. Here is the receipt for your monthly delivery.</p>\n+                <table role=\"presentation\" width=\"100%\" cellpadding=\"4\" cellspacing=\"0\" style=\"margin:16px 0;\">\n+                  <tr><td>Huila Las Flores, 1 bag (whole bean)</td><td align=\"right\">$18.00</td></tr>\n+                  <tr><td>Subscriber savings</td><td align=\"right\">-$1.80</td></tr>\n+                  <tr><td>Plan change adjustment</td><td align=\"right\">-$4.05</td></tr>\n+                  <tr><td>Shipping</td><td align=\"right\">$5.95</td></tr>\n+                  <tr><td>Total paid</td><td align=\"right\">$18.10</td></tr>\n+                </table>\n+                <p style=\"font-size:13px;color:#8a7767;\">Invoice inv_7Qe2xKpL · Dec 15, 2026 to Dec 29, 2026 · Charge ch_3Pq81LxVn2</p>\n+                <p><a href=\"https://brewly.example/#/subscription/sub_Hc81mZ0q\" style=\"color:#9b4a1b;\">Manage your subscription</a></p>\n+              </td>\n+            </tr>\n+            <tr>\n+              <td style=\"padding:16px 32px;font-size:12px;color:#8a7767;\">\n+                Brewly Coffee Co. · 410 SE Alder St, Portland, OR 97214<br />\n+                You are receiving this email because you have a Brewly subscription.\n+              </td>\n+            </tr>\n+          </table>\n+        </td>\n+      </tr>\n+    </table>\n+  </body>\n+</html>\",\n+  \"subject\": \"Your Brewly receipt: $18.10\",\n+  \"text\": \"Hi Ada,\n+\n+Thanks for brewing with us. Here is the receipt for your monthly delivery.\n+\n+Huila Las Flores, 1 bag (whole bean): $18.00\n+Subscriber savings: -$1.80\n+Plan change adjustment: -$4.05\n+Shipping: $5.95\n+Total paid: $18.10\n+\n+Invoice inv_7Qe2xKpL · Dec 15, 2026 to Dec 29, 2026\n+Manage your subscription: https://brewly.example/#/subscription/sub_Hc81mZ0q\",\n+  \"to\": \"ada@example.com\",\n+}\n+`;\n+\n+exports[`email templates > renders a renewal receipt 1`] = `\n+{\n+  \"html\": \"<!doctype html>\n+<html lang=\"en\">\n+  <head>\n+    <meta charset=\"utf-8\" />\n+    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n+    <title>Your Brewly receipt</title>\n+  </head>\n+  <body style=\"margin:0;background:#f6f1eb;font-family:Georgia,serif;color:#2b1d14;\">\n+    <span style=\"display:none;max-height:0;overflow:hidden;\">Huila Las Flores, Dec 15, 2026 to Dec 29, 2026</span>\n+    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">\n+      <tr>\n+        <td align=\"center\" style=\"padding:32px 16px;\">\n+          <table role=\"presentation\" width=\"560\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#ffffff;border-radius:8px;\">\n+            <tr>\n+              <td style=\"padding:24px 32px;border-bottom:1px solid #eadfd3;font-size:22px;font-weight:bold;\">Brewly</td>\n+            </tr>\n+            <tr>\n+              <td style=\"padding:24px 32px;font-size:15px;line-height:1.5;\">\n+                <p>Hi Ada,</p>\n+                <p>Thanks for brewing with us. Here is the receipt for your every two weeks delivery.</p>\n+                <table role=\"presentation\" width=\"100%\" cellpadding=\"4\" cellspacing=\"0\" style=\"margin:16px 0;\">\n+                  <tr><td>Huila Las Flores, 2 bags (french press)</td><td align=\"right\">$36.00</td></tr>\n+                  <tr><td>Subscriber savings</td><td align=\"right\">-$4.32</td></tr>\n+                  <tr><td>Shipping</td><td align=\"right\">Free</td></tr>\n+                  <tr><td>Total paid</td><td align=\"right\">$31.68</td></tr>\n+                </table>\n+                <p style=\"font-size:13px;color:#8a7767;\">Invoice inv_7Qe2xKpL · Dec 15, 2026 to Dec 29, 2026 · Charge ch_3Pq81LxVn2</p>\n+                <p>Your next delivery is scheduled for <strong>Dec 29, 2026</strong>.</p>\n+                <p><a href=\"https://brewly.example/#/subscription/sub_Hc81mZ0q\" style=\"color:#9b4a1b;\">Manage your subscription</a></p>\n+              </td>\n+            </tr>\n+            <tr>\n+              <td style=\"padding:16px 32px;font-size:12px;color:#8a7767;\">\n+                Brewly Coffee Co. · 410 SE Alder St, Portland, OR 97214<br />\n+                You are receiving this email because you have a Brewly subscription.\n+              </td>\n+            </tr>\n+          </table>\n+        </td>\n+      </tr>\n+    </table>\n+  </body>\n+</html>\",\n+  \"subject\": \"Your Brewly receipt: $31.68\",\n+  \"text\": \"Hi Ada,\n+\n+Thanks for brewing with us. Here is the receipt for your every two weeks delivery.\n+\n+Huila Las Flores, 2 bags (french press): $36.00\n+Subscriber savings: -$4.32\n+Shipping: Free\n+Total paid: $31.68\n+\n+Invoice inv_7Qe2xKpL · Dec 15, 2026 to Dec 29, 2026\n+Next delivery: Dec 29, 2026\n+Manage your subscription: https://brewly.example/#/subscription/sub_Hc81mZ0q\",\n+  \"to\": \"ada@example.com\",\n+}\n+`;\n+\n+exports[`email templates > renders the cancellation notice when retries are exhausted 1`] = `\n+{\n+  \"html\": \"<!doctype html>\n+<html lang=\"en\">\n+  <head>\n+    <meta charset=\"utf-8\" />\n+    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n+    <title>Payment problem</title>\n+  </head>\n+  <body style=\"margin:0;background:#f6f1eb;font-family:Georgia,serif;color:#2b1d14;\">\n+    <span style=\"display:none;max-height:0;overflow:hidden;\">We could not charge $31.68</span>\n+    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">\n+      <tr>\n+        <td align=\"center\" style=\"padding:32px 16px;\">\n+          <table role=\"presentation\" width=\"560\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#ffffff;border-radius:8px;\">\n+            <tr>\n+              <td style=\"padding:24px 32px;border-bottom:1px solid #eadfd3;font-size:22px;font-weight:bold;\">Brewly</td>\n+            </tr>\n+            <tr>\n+              <td style=\"padding:24px 32px;font-size:15px;line-height:1.5;\">\n+                <p>Hi Ada,</p>\n+                <p>We could not charge $31.68 for your every two weeks Brewly delivery (invoice inv_7Qe2xKpL).</p>\n+                <p>After several attempts we have cancelled your subscription. You can restart it any time.</p>\n+                <p><a href=\"https://brewly.example/#/subscription/sub_Hc81mZ0q\" style=\"color:#9b4a1b;\">Update your payment details</a></p>\n+              </td>\n+            </tr>\n+            <tr>\n+              <td style=\"padding:16px 32px;font-size:12px;color:#8a7767;\">\n+                Brewly Coffee Co. · 410 SE Alder St, Portland, OR 97214<br />\n+                You are receiving this email because you have a Brewly subscription.\n+              </td>\n+            </tr>\n+          </table>\n+        </td>\n+      </tr>\n+    </table>\n+  </body>\n+</html>\",\n+  \"subject\": \"Your Brewly subscription has been cancelled\",\n+  \"text\": \"Hi Ada,\n+\n+We could not charge $31.68 for your every two weeks Brewly delivery (invoice inv_7Qe2xKpL).\n+After several attempts we have cancelled your subscription. You can restart it any time.\n+\n+Update your payment details: https://brewly.example/#/subscription/sub_Hc81mZ0q\",\n+  \"to\": \"ada@example.com\",\n+}\n+`;\n+\n+exports[`email templates > renders the payment failed email with a retry date 1`] = `\n+{\n+  \"html\": \"<!doctype html>\n+<html lang=\"en\">\n+  <head>\n+    <meta charset=\"utf-8\" />\n+    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n+    <title>Payment problem</title>\n+  </head>\n+  <body style=\"margin:0;background:#f6f1eb;font-family:Georgia,serif;color:#2b1d14;\">\n+    <span style=\"display:none;max-height:0;overflow:hidden;\">We could not charge $31.68</span>\n+    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">\n+      <tr>\n+        <td align=\"center\" style=\"padding:32px 16px;\">\n+          <table role=\"presentation\" width=\"560\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#ffffff;border-radius:8px;\">\n+            <tr>\n+              <td style=\"padding:24px 32px;border-bottom:1px solid #eadfd3;font-size:22px;font-weight:bold;\">Brewly</td>\n+            </tr>\n+            <tr>\n+              <td style=\"padding:24px 32px;font-size:15px;line-height:1.5;\">\n+                <p>Hi Ada,</p>\n+                <p>We could not charge $31.68 for your every two weeks Brewly delivery (invoice inv_7Qe2xKpL).</p>\n+                <p>We will try again on Dec 16, 2026. Updating your card before then keeps your deliveries on schedule.</p>\n+                <p><a href=\"https://brewly.example/#/subscription/sub_Hc81mZ0q\" style=\"color:#9b4a1b;\">Update your payment details</a></p>\n+              </td>\n+            </tr>\n+            <tr>\n+              <td style=\"padding:16px 32px;font-size:12px;color:#8a7767;\">\n+                Brewly Coffee Co. · 410 SE Alder St, Portland, OR 97214<br />\n+                You are receiving this email because you have a Brewly subscription.\n+              </td>\n+            </tr>\n+          </table>\n+        </td>\n+      </tr>\n+    </table>\n+  </body>\n+</html>\",\n+  \"subject\": \"Action needed: your Brewly payment did not go through\",\n+  \"text\": \"Hi Ada,\n+\n+We could not charge $31.68 for your every two weeks Brewly delivery (invoice inv_7Qe2xKpL).\n+We will try again on Dec 16, 2026. Updating your card before then keeps your deliveries on schedule.\n+\n+Update your payment details: https://brewly.example/#/subscription/sub_Hc81mZ0q\",\n+  \"to\": \"ada@example.com\",\n+}\n+`;",
+      "additions": 223,
+      "deletions": 0
+    },
+    {
+      "id": "H62",
+      "file": "tests/emails/receipts.test.ts",
+      "header": "@@ -0,0 +1,62 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 62,
+      "text": "@@ -0,0 +1,62 @@\n+import { describe, expect, it } from 'vitest';\n+import { PLANS } from '../../src/billing/plans';\n+import { renderPaymentFailed } from '../../src/email/templates/paymentFailed';\n+import { renderReceipt } from '../../src/email/templates/receipt';\n+import type { SubscriptionInvoice } from '../../src/subscriptions/model';\n+\n+const subscription = {\n+  email: 'ada@example.com',\n+  shippingAddress: { name: 'Ada Lovelace', line1: '12 Analytical Way', city: 'Portland', region: 'OR', postalCode: '97201', country: 'US' },\n+  bagsPerDelivery: 2,\n+  grind: 'french_press' as const,\n+};\n+\n+const invoice: SubscriptionInvoice = {\n+  id: 'inv_7Qe2xKpL',\n+  subscriptionId: 'sub_Hc81mZ0q',\n+  periodStart: new Date('2026-12-15T08:00:00.000Z'),\n+  periodEnd: new Date('2026-12-29T08:00:00.000Z'),\n+  subtotalCents: 3600,\n+  discountCents: 432,\n+  shippingCents: 0,\n+  prorationCents: 0,\n+  totalCents: 3168,\n+  currency: 'USD',\n+  status: 'paid',\n+  chargeId: 'ch_3Pq81LxVn2',\n+  attemptCount: 1,\n+  paidAt: new Date('2026-12-15T08:00:04.000Z'),\n+  createdAt: new Date('2026-12-15T08:00:00.000Z'),\n+};\n+\n+const product = { name: 'Huila Las Flores' };\n+const manageUrl = 'https://brewly.example/#/subscription/sub_Hc81mZ0q';\n+const receipt = (overrides: Partial<Parameters<typeof renderReceipt>[0]> = {}) =>\n+  renderReceipt({ subscription, invoice, plan: PLANS.biweekly, product, nextDelivery: invoice.periodEnd, manageUrl, ...overrides });\n+\n+describe('email templates', () => {\n+  it('renders a renewal receipt', () => {\n+    expect(receipt()).toMatchSnapshot();\n+  });\n+\n+  it('renders a receipt with a proration credit and shipping', () => {\n+    const adjusted = { ...invoice, subtotalCents: 1800, discountCents: 180, shippingCents: 595, prorationCents: -405, totalCents: 1810 };\n+    const single = { ...subscription, bagsPerDelivery: 1, grind: 'whole_bean' as const };\n+    expect(receipt({ subscription: single, invoice: adjusted, plan: PLANS.monthly, nextDelivery: null })).toMatchSnapshot();\n+  });\n+\n+  it('escapes customer-provided text', () => {\n+    const html = receipt({ subscription: { ...subscription, shippingAddress: { ...subscription.shippingAddress, name: '<script>alert(1)</script>' } } }).html;\n+    expect(html).not.toContain('<script>');\n+    expect(html).toContain('Hi &lt;script&gt;alert(1)&lt;/script&gt;,');\n+  });\n+\n+  it('renders the payment failed email with a retry date', () => {\n+    const retryAt = new Date('2026-12-16T08:00:00.000Z');\n+    expect(renderPaymentFailed({ subscription, invoice, plan: PLANS.biweekly, retryAt, manageUrl })).toMatchSnapshot();\n+  });\n+\n+  it('renders the cancellation notice when retries are exhausted', () => {\n+    expect(renderPaymentFailed({ subscription, invoice, plan: PLANS.biweekly, retryAt: null, manageUrl })).toMatchSnapshot();\n+  });\n+});",
+      "additions": 62,
+      "deletions": 0
+    },
+    {
+      "id": "H63",
+      "file": "tests/jobs/renewSubscriptions.test.ts",
+      "header": "@@ -0,0 +1,96 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 96,
+      "text": "@@ -0,0 +1,96 @@\n+import { describe, expect, it, vi } from 'vitest';\n+import type { Db } from '../../src/db/query';\n+import { renewSubscriptions, type RenewalDeps } from '../../src/jobs/renewSubscriptions';\n+import { createLogger } from '../../src/lib/logger';\n+import type { InvoiceDraft } from '../../src/subscriptions/invoiceRepository';\n+import type { Subscription } from '../../src/subscriptions/model';\n+\n+const now = new Date('2026-12-15T08:00:00.000Z');\n+const periodEnd = new Date('2026-12-29T08:00:00.000Z');\n+const huila = { id: 'prod_huila', name: 'Huila Las Flores', priceCents: 1800, inStock: true };\n+\n+const subscription = (overrides: Partial<Subscription> = {}): Subscription => ({\n+  id: 'sub_1',\n+  email: 'ada@example.com',\n+  paymentMethodId: 'pm_card_visa',\n+  planId: 'biweekly',\n+  productId: huila.id,\n+  grind: 'filter',\n+  bagsPerDelivery: 2,\n+  status: 'active',\n+  couponCode: null,\n+  shippingAddress: { name: 'Ada Lovelace', line1: '12 Analytical Way', city: 'Portland', region: 'OR', postalCode: '97201', country: 'US' },\n+  currentPeriodStart: new Date('2026-12-01T08:00:00.000Z'),\n+  currentPeriodEnd: now,\n+  nextRenewalAt: now,\n+  pendingProrationCents: 0,\n+  failedRenewalCount: 0,\n+  pausedAt: null,\n+  cancelledAt: null,\n+  createdAt: new Date('2026-12-01T08:00:00.000Z'),\n+  ...overrides,\n+});\n+\n+function setup(due: Subscription[]) {\n+  const subscriptions = { findDue: vi.fn().mockResolvedValue(due), advancePeriod: vi.fn(), recordFailedRenewal: vi.fn(), update: vi.fn() };\n+  const invoices = {\n+    countPaid: vi.fn().mockResolvedValue(3),\n+    openForPeriod: vi.fn(async (draft: InvoiceDraft) => ({ id: 'inv_1', ...draft, currency: 'USD', status: 'open', chargeId: null, attemptCount: 1 })),\n+    markPaid: vi.fn(),\n+    markFailed: vi.fn(),\n+    attachCharge: vi.fn(),\n+  };\n+  const payments = {\n+    charge: vi.fn().mockResolvedValue({ id: 'ch_renew_1', status: 'succeeded', amountCents: 3168, currency: 'USD', createdAt: now.toISOString() }),\n+    getCharge: vi.fn(),\n+  };\n+  const mailer = { send: vi.fn() };\n+  const deps = {\n+    subscriptions,\n+    invoices,\n+    catalog: { getProduct: vi.fn().mockResolvedValue(huila) },\n+    payments,\n+    mailer,\n+    transaction: async <T>(fn: (tx: Db) => Promise<T>) => fn({} as Db),\n+    logger: createLogger(),\n+    publicUrl: 'https://brewly.example',\n+  } as unknown as RenewalDeps;\n+  return { deps, subscriptions, invoices, payments, mailer };\n+}\n+\n+describe('renewSubscriptions', () => {\n+  it('bills the next period, marks the invoice paid and emails a receipt', async () => {\n+    const { deps, subscriptions, invoices, payments, mailer } = setup([subscription()]);\n+\n+    expect(await renewSubscriptions(deps, now)).toEqual({ renewed: 1, pending: 0, failed: 0, errored: 0 });\n+\n+    expect(invoices.openForPeriod).toHaveBeenCalledWith(\n+      expect.objectContaining({ periodStart: now, periodEnd, subtotalCents: 3600, discountCents: 432, totalCents: 3168 }),\n+    );\n+    expect(payments.charge).toHaveBeenCalledTimes(1);\n+    expect(payments.charge).toHaveBeenCalledWith(\n+      expect.objectContaining({ amountCents: 3168, paymentMethodId: 'pm_card_visa', metadata: { subscriptionId: 'sub_1', invoiceId: 'inv_1' } }),\n+      expect.objectContaining({ idempotencyKey: 'invoice_inv_1_1' }),\n+    );\n+    expect(invoices.markPaid).toHaveBeenCalledWith('inv_1', 'ch_renew_1', now, expect.anything());\n+    expect(subscriptions.advancePeriod).toHaveBeenCalledWith('sub_1', { start: now, end: periodEnd }, expect.anything());\n+    expect(mailer.send).toHaveBeenCalledWith(expect.objectContaining({ to: 'ada@example.com', subject: 'Your Brewly receipt: $31.68' }));\n+  });\n+\n+  it('applies a pending proration credit to the invoice total', async () => {\n+    const { deps, invoices, payments } = setup([subscription({ pendingProrationCents: -500 })]);\n+\n+    await renewSubscriptions(deps, now);\n+\n+    expect(invoices.openForPeriod).toHaveBeenCalledWith(expect.objectContaining({ prorationCents: -500, totalCents: 2668 }));\n+    expect(payments.charge).toHaveBeenCalledWith(expect.objectContaining({ amountCents: 2668 }), expect.anything());\n+  });\n+\n+  it('does nothing when no subscription is due', async () => {\n+    const { deps, payments, mailer } = setup([]);\n+\n+    expect(await renewSubscriptions(deps, now)).toEqual({ renewed: 0, pending: 0, failed: 0, errored: 0 });\n+    expect(payments.charge).not.toHaveBeenCalled();\n+    expect(mailer.send).not.toHaveBeenCalled();\n+  });\n+});",
+      "additions": 96,
+      "deletions": 0
+    },
+    {
+      "id": "H64",
+      "file": "tests/payments/webhookSignature.test.ts",
+      "header": "@@ -0,0 +1,38 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 38,
+      "text": "@@ -0,0 +1,38 @@\n+import { describe, expect, it } from 'vitest';\n+import { signPayload, verifySignature, WebhookSignatureError } from '../../src/payments/webhookSignature';\n+\n+const secret = 'whsec_test_5f2c8a';\n+const payload = JSON.stringify({ id: 'evt_1', type: 'payment_succeeded', created: 1765800000 });\n+const timestamp = 1765800000;\n+const now = () => timestamp * 1000;\n+\n+describe('webhook signatures', () => {\n+  it('accepts a payload signed with the shared secret', () => {\n+    const header = signPayload(payload, secret, timestamp);\n+    expect(() => verifySignature(payload, header, secret, { now })).not.toThrow();\n+    expect(() => verifySignature(Buffer.from(payload), header, secret, { now })).not.toThrow();\n+  });\n+\n+  it('rejects a tampered body', () => {\n+    const header = signPayload(payload, secret, timestamp);\n+    const tampered = payload.replace('payment_succeeded', 'payment_failed');\n+    expect(() => verifySignature(tampered, header, secret, { now })).toThrow('Signature mismatch');\n+  });\n+\n+  it('rejects a signature made with another secret', () => {\n+    const header = signPayload(payload, 'whsec_other', timestamp);\n+    expect(() => verifySignature(payload, header, secret, { now })).toThrow(WebhookSignatureError);\n+  });\n+\n+  it('rejects stale deliveries outside the tolerance window', () => {\n+    const header = signPayload(payload, secret, timestamp - 301);\n+    expect(() => verifySignature(payload, header, secret, { now })).toThrow('outside tolerance');\n+    expect(() => verifySignature(payload, header, secret, { now, toleranceSeconds: 600 })).not.toThrow();\n+  });\n+\n+  it('rejects missing or malformed headers', () => {\n+    expect(() => verifySignature(payload, undefined, secret, { now })).toThrow('Missing signature header');\n+    expect(() => verifySignature(payload, 'v1=abc', secret, { now })).toThrow('Malformed signature header');\n+    expect(() => verifySignature(payload, `t=${timestamp},v1=zz`, secret, { now })).toThrow('Signature mismatch');\n+  });\n+});",
+      "additions": 38,
+      "deletions": 0
+    },
+    {
+      "id": "H65",
+      "file": "web/src/App.tsx",
+      "header": "@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';",
+      "oldStart": 2,
+      "oldLines": 12,
+      "newStart": 2,
+      "newLines": 14,
+      "text": "@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';\n import { CartPage } from './pages/Cart';\n import { CatalogPage } from './pages/Catalog';\n import { CheckoutPage } from './pages/Checkout';\n+import { SubscriptionSettingsPage } from './pages/SubscriptionSettings';\n \n-type Route = 'catalog' | 'cart' | 'checkout';\n+type Route = { name: 'catalog' | 'cart' | 'checkout' } | { name: 'subscription'; id: string };\n \n function currentRoute(): Route {\n-  const path = window.location.hash.replace(/^#\\/?/, '');\n-  return path === 'cart' || path === 'checkout' ? path : 'catalog';\n+  const [page, id] = window.location.hash.replace(/^#\\/?/, '').split('/');\n+  if (page === 'subscription' && id) return { name: 'subscription', id };\n+  return { name: page === 'cart' || page === 'checkout' ? page : 'catalog' };\n }\n \n export function App() {",
+      "additions": 5,
+      "deletions": 3
+    },
+    {
+      "id": "H66",
+      "file": "web/src/App.tsx",
+      "header": "@@ -31,9 +33,10 @@ export function App() {",
+      "oldStart": 31,
+      "oldLines": 9,
+      "newStart": 33,
+      "newLines": 10,
+      "text": "@@ -31,9 +33,10 @@ export function App() {\n         </nav>\n       </header>\n       <main className=\"app__main\">\n-        {route === 'catalog' && <CatalogPage />}\n-        {route === 'cart' && <CartPage />}\n-        {route === 'checkout' && <CheckoutPage />}\n+        {route.name === 'catalog' && <CatalogPage />}\n+        {route.name === 'cart' && <CartPage />}\n+        {route.name === 'checkout' && <CheckoutPage />}\n+        {route.name === 'subscription' && <SubscriptionSettingsPage subscriptionId={route.id} />}\n       </main>\n     </div>\n   );",
+      "additions": 4,
+      "deletions": 3
+    },
+    {
+      "id": "H67",
+      "file": "web/src/api.ts",
+      "header": "@@ -40,6 +40,37 @@ export interface Order {",
+      "oldStart": 40,
+      "oldLines": 6,
+      "newStart": 40,
+      "newLines": 37,
+      "text": "@@ -40,6 +40,37 @@ export interface Order {\n   email: string;\n }\n \n+export type PlanId = 'weekly' | 'biweekly' | 'monthly';\n+\n+export interface PlanQuote {\n+  id: PlanId;\n+  name: string;\n+  tagline: string;\n+  discountPercent: number;\n+  freeShipping: boolean;\n+  price: { subtotalCents: number; shippingCents: number; totalCents: number };\n+}\n+\n+export interface Subscription {\n+  id: string;\n+  planId: PlanId;\n+  productId: string;\n+  grind: Grind;\n+  bagsPerDelivery: number;\n+  status: 'active' | 'paused' | 'past_due' | 'cancelled';\n+  nextRenewalAt: string | null;\n+}\n+\n+export interface Invoice {\n+  id: string;\n+  periodStart: string;\n+  periodEnd: string;\n+  totalCents: number;\n+  status: 'open' | 'paid' | 'failed' | 'void';\n+}\n+\n+export type SubscriptionChange = Partial<Pick<Subscription, 'planId' | 'bagsPerDelivery' | 'grind'>>;\n+\n export class ApiError extends Error {\n   constructor(\n     readonly status: number,",
+      "additions": 31,
+      "deletions": 0
+    },
+    {
+      "id": "H68",
+      "file": "web/src/api.ts",
+      "header": "@@ -84,6 +115,18 @@ export const api = {",
+      "oldStart": 84,
+      "oldLines": 6,
+      "newStart": 115,
+      "newLines": 18,
+      "text": "@@ -84,6 +115,18 @@ export const api = {\n     request<CartResponse>(`/cart/${getCartId()}/items/${productId}`, json('PATCH', { grind, quantity })),\n   checkout: (input: { email: string; paymentMethodId: string; shippingAddress: ShippingAddress }) =>\n     request<{ order: Order }>('/checkout', json('POST', { ...input, cartId: getCartId() })),\n+\n+  getFeatures: () => request<{ features: { subscriptions: boolean } }>('/features'),\n+  listPlans: (productId: string, bags: number) =>\n+    request<{ plans: PlanQuote[] }>(`/plans?productId=${encodeURIComponent(productId)}&bags=${bags}`),\n+  createSubscription: (input: CartItem & { planId: PlanId; email: string; paymentMethodId: string; shippingAddress: ShippingAddress }) =>\n+    request<{ subscription: Subscription }>('/subscriptions', json('POST', { ...input, bagsPerDelivery: input.quantity })),\n+  getSubscription: (id: string) => request<{ subscription: Subscription }>(`/subscriptions/${id}`),\n+  updateSubscription: (id: string, change: SubscriptionChange) =>\n+    request<{ subscription: Subscription }>(`/subscriptions/${id}`, json('PATCH', change)),\n+  subscriptionAction: (id: string, action: 'pause' | 'resume' | 'cancel') =>\n+    request<{ subscription: Subscription }>(`/subscriptions/${id}/${action}`, { method: 'POST' }),\n+  listInvoices: (id: string) => request<{ invoices: Invoice[] }>(`/subscriptions/${id}/invoices`),\n };\n \n export function formatCents(cents: number): string {",
+      "additions": 12,
+      "deletions": 0
+    },
+    {
+      "id": "H69",
+      "file": "web/src/components/InvoiceList.tsx",
+      "header": "@@ -0,0 +1,33 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 33,
+      "text": "@@ -0,0 +1,33 @@\n+import { formatCents, type Invoice } from '../api';\n+\n+const STATUS_LABELS: Record<Invoice['status'], string> = { open: 'Processing', paid: 'Paid', failed: 'Payment failed', void: 'Void' };\n+\n+const formatDate = (iso: string) =>\n+  new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });\n+\n+export function InvoiceList({ invoices }: { invoices: Invoice[] }) {\n+  if (invoices.length === 0) {\n+    return <p className=\"muted\">No invoices yet. Your first delivery is billed within a few minutes of subscribing.</p>;\n+  }\n+\n+  return (\n+    <table className=\"invoice-list\">\n+      <thead>\n+        <tr>\n+          <th>Period</th>\n+          <th>Status</th>\n+          <th className=\"num\">Amount</th>\n+        </tr>\n+      </thead>\n+      <tbody>\n+        {invoices.map((invoice) => (\n+          <tr key={invoice.id}>\n+            <td>{`${formatDate(invoice.periodStart)} – ${formatDate(invoice.periodEnd)}`}</td>\n+            <td><span className={`badge badge--${invoice.status}`}>{STATUS_LABELS[invoice.status]}</span></td>\n+            <td className=\"num\">{formatCents(invoice.totalCents)}</td>\n+          </tr>\n+        ))}\n+      </tbody>\n+    </table>\n+  );\n+}",
+      "additions": 33,
+      "deletions": 0
+    },
+    {
+      "id": "H70",
+      "file": "web/src/components/PlanPicker.tsx",
+      "header": "@@ -0,0 +1,41 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 41,
+      "text": "@@ -0,0 +1,41 @@\n+import { useEffect, useState } from 'react';\n+import { api, formatCents, type PlanId, type PlanQuote } from '../api';\n+\n+interface PlanPickerProps {\n+  productId: string;\n+  bags: number;\n+  value: PlanId | null;\n+  disabled?: boolean;\n+  onChange: (planId: PlanId) => void;\n+}\n+\n+export function PlanPicker({ productId, bags, value, disabled, onChange }: PlanPickerProps) {\n+  const [plans, setPlans] = useState<PlanQuote[] | null>(null);\n+\n+  useEffect(() => {\n+    let stale = false;\n+    api.listPlans(productId, bags).then(({ plans }) => !stale && setPlans(plans));\n+    return () => {\n+      stale = true;\n+    };\n+  }, [productId, bags]);\n+\n+  if (!plans) return <p className=\"muted\">Loading plans…</p>;\n+\n+  return (\n+    <fieldset className=\"plan-picker\" disabled={disabled}>\n+      <legend>How often should we send it?</legend>\n+      {plans.map((plan) => (\n+        <label key={plan.id} className={plan.id === value ? 'plan-card plan-card--selected' : 'plan-card'}>\n+          <input type=\"radio\" name=\"plan\" checked={plan.id === value} onChange={() => onChange(plan.id)} />\n+          <strong>{plan.name}</strong>\n+          <span className=\"muted\">{plan.tagline}</span>\n+          <span>\n+            {formatCents(plan.price.totalCents)} per delivery · save {plan.discountPercent}%\n+            {plan.freeShipping && ' · free shipping'}\n+          </span>\n+        </label>\n+      ))}\n+    </fieldset>\n+  );\n+}",
+      "additions": 41,
+      "deletions": 0
+    },
+    {
+      "id": "H71",
+      "file": "web/src/hooks/useSubscription.ts",
+      "header": "@@ -0,0 +1,49 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 49,
+      "text": "@@ -0,0 +1,49 @@\n+import { useCallback, useEffect, useState } from 'react';\n+import { api, ApiError, type Invoice, type Subscription, type SubscriptionChange } from '../api';\n+\n+const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);\n+\n+export function useSubscription(id: string) {\n+  const [subscription, setSubscription] = useState<Subscription | null>(null);\n+  const [invoices, setInvoices] = useState<Invoice[]>([]);\n+  const [busy, setBusy] = useState(false);\n+  const [error, setError] = useState<string | null>(null);\n+\n+  const refresh = useCallback(async () => {\n+    try {\n+      const [sub, inv] = await Promise.all([api.getSubscription(id), api.listInvoices(id)]);\n+      setSubscription(sub.subscription);\n+      setInvoices(inv.invoices);\n+      setError(null);\n+    } catch (err) {\n+      setError(message(err, 'We could not load your subscription.'));\n+    }\n+  }, [id]);\n+\n+  useEffect(() => {\n+    void refresh();\n+  }, [refresh]);\n+\n+  async function run(update: () => Promise<{ subscription: Subscription }>) {\n+    setBusy(true);\n+    setError(null);\n+    try {\n+      setSubscription((await update()).subscription);\n+    } catch (err) {\n+      setError(message(err, 'Something went wrong. Please try again.'));\n+    } finally {\n+      setBusy(false);\n+    }\n+  }\n+\n+  return {\n+    subscription,\n+    invoices,\n+    busy,\n+    error,\n+    pause: () => run(() => api.subscriptionAction(id, 'pause')),\n+    resume: () => run(() => api.subscriptionAction(id, 'resume')),\n+    cancel: () => run(() => api.subscriptionAction(id, 'cancel')),\n+    change: (change: SubscriptionChange) => run(() => api.updateSubscription(id, change)),\n+  };\n+}",
+      "additions": 49,
+      "deletions": 0
+    },
+    {
+      "id": "H72",
+      "file": "web/src/pages/Checkout.tsx",
+      "header": "@@ -1,5 +1,6 @@",
+      "oldStart": 1,
+      "oldLines": 5,
+      "newStart": 1,
+      "newLines": 6,
+      "text": "@@ -1,5 +1,6 @@\n-import { useState, type FormEvent } from 'react';\n-import { api, ApiError, formatCents, type Order, type ShippingAddress } from '../api';\n+import { useEffect, useState, type FormEvent } from 'react';\n+import { api, ApiError, formatCents, type CartItem, type Order, type PlanId, type ShippingAddress } from '../api';\n+import { PlanPicker } from '../components/PlanPicker';\n \n const TEST_CARDS = [\n   { id: 'pm_card_visa', label: 'Visa ending 4242' },",
+      "additions": 3,
+      "deletions": 2
+    },
+    {
+      "id": "H73",
+      "file": "web/src/pages/Checkout.tsx",
+      "header": "@@ -16,6 +17,15 @@ export function CheckoutPage() {",
+      "oldStart": 16,
+      "oldLines": 6,
+      "newStart": 17,
+      "newLines": 15,
+      "text": "@@ -16,6 +17,15 @@ export function CheckoutPage() {\n   const [submitting, setSubmitting] = useState(false);\n   const [error, setError] = useState<string | null>(null);\n   const [order, setOrder] = useState<Order | null>(null);\n+  // Single-coffee carts can be turned into a subscription instead of a one-off order.\n+  const [subscribable, setSubscribable] = useState<CartItem | null>(null);\n+  const [planId, setPlanId] = useState<PlanId | null>(null);\n+\n+  useEffect(() => {\n+    Promise.all([api.getFeatures(), api.getCart()]).then(([{ features }, { cart }]) => {\n+      if (features.subscriptions && cart.items.length === 1) setSubscribable(cart.items[0]!);\n+    });\n+  }, []);\n \n   const field = (key: keyof ShippingAddress) => ({\n     value: address[key] ?? '',",
+      "additions": 9,
+      "deletions": 0
+    },
+    {
+      "id": "H74",
+      "file": "web/src/pages/Checkout.tsx",
+      "header": "@@ -27,6 +37,11 @@ export function CheckoutPage() {",
+      "oldStart": 27,
+      "oldLines": 6,
+      "newStart": 37,
+      "newLines": 11,
+      "text": "@@ -27,6 +37,11 @@ export function CheckoutPage() {\n     setSubmitting(true);\n     setError(null);\n     try {\n+      if (subscribable && planId) {\n+        const { subscription } = await api.createSubscription({ ...subscribable, planId, email, paymentMethodId, shippingAddress: address });\n+        window.location.hash = `#/subscription/${subscription.id}`;\n+        return;\n+      }\n       const result = await api.checkout({ email, paymentMethodId, shippingAddress: address });\n       setOrder(result.order);\n     } catch (err) {",
+      "additions": 5,
+      "deletions": 0
+    },
+    {
+      "id": "H75",
+      "file": "web/src/pages/Checkout.tsx",
+      "header": "@@ -73,13 +88,16 @@ export function CheckoutPage() {",
+      "oldStart": 73,
+      "oldLines": 13,
+      "newStart": 88,
+      "newLines": 16,
+      "text": "@@ -73,13 +88,16 @@ export function CheckoutPage() {\n           ))}\n         </select>\n       </label>\n+      {subscribable && (\n+        <PlanPicker productId={subscribable.productId} bags={subscribable.quantity} value={planId} onChange={setPlanId} />\n+      )}\n       {error && (\n         <p className=\"error\" role=\"alert\">\n           {error}\n         </p>\n       )}\n       <button type=\"submit\" disabled={submitting}>\n-        {submitting ? 'Placing order…' : 'Place order'}\n+        {submitting ? 'Placing order…' : planId ? 'Start subscription' : 'Place order'}\n       </button>\n     </form>\n   );",
+      "additions": 4,
+      "deletions": 1
+    },
+    {
+      "id": "H76",
+      "file": "web/src/pages/SubscriptionSettings.tsx",
+      "header": "@@ -0,0 +1,67 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 67,
+      "text": "@@ -0,0 +1,67 @@\n+import { useState } from 'react';\n+import type { Subscription } from '../api';\n+import { InvoiceList } from '../components/InvoiceList';\n+import { PlanPicker } from '../components/PlanPicker';\n+import { useSubscription } from '../hooks/useSubscription';\n+\n+const STATUS_COPY: Record<Subscription['status'], string> = {\n+  active: 'Active',\n+  paused: 'Paused',\n+  past_due: 'Payment issue: we will retry soon',\n+  cancelled: 'Cancelled',\n+};\n+\n+export function SubscriptionSettingsPage({ subscriptionId }: { subscriptionId: string }) {\n+  const { subscription, invoices, busy, error, pause, resume, cancel, change } = useSubscription(subscriptionId);\n+  const [confirmCancel, setConfirmCancel] = useState(false);\n+\n+  if (!subscription) {\n+    return error ? <p className=\"error\">{error}</p> : <p className=\"muted\">Loading your subscription…</p>;\n+  }\n+\n+  const { status } = subscription;\n+  const nextDelivery = subscription.nextRenewalAt && new Date(subscription.nextRenewalAt).toLocaleDateString();\n+\n+  return (\n+    <section className=\"subscription-settings\">\n+      <h1>Your subscription</h1>\n+      <p>\n+        {STATUS_COPY[status]}\n+        {nextDelivery && ` · next delivery ${nextDelivery}`}\n+      </p>\n+      {error && <p className=\"error\" role=\"alert\">{error}</p>}\n+\n+      {(status === 'active' || status === 'paused') && (\n+        <>\n+          <PlanPicker\n+            productId={subscription.productId}\n+            bags={subscription.bagsPerDelivery}\n+            value={subscription.planId}\n+            disabled={busy}\n+            onChange={(planId) => change({ planId })}\n+          />\n+          <label>\n+            Bags per delivery\n+            <select value={subscription.bagsPerDelivery} disabled={busy} onChange={(e) => change({ bagsPerDelivery: Number(e.target.value) })}>\n+              {[1, 2, 3, 4, 5, 6].map((n) => <option key={n}>{n}</option>)}\n+            </select>\n+          </label>\n+        </>\n+      )}\n+\n+      <div className=\"actions\">\n+        {status === 'active' && <button disabled={busy} onClick={pause}>Pause deliveries</button>}\n+        {status === 'paused' && <button disabled={busy} onClick={resume}>Resume deliveries</button>}\n+        {status !== 'cancelled' && !confirmCancel && (\n+          <button className=\"link\" onClick={() => setConfirmCancel(true)}>Cancel subscription</button>\n+        )}\n+        {status !== 'cancelled' && confirmCancel && (\n+          <button className=\"danger\" disabled={busy} onClick={cancel}>Yes, cancel my subscription</button>\n+        )}\n+      </div>\n+\n+      <h2>Invoices</h2>\n+      <InvoiceList invoices={invoices} />\n+    </section>\n+  );\n+}",
+      "additions": 67,
+      "deletions": 0
+    }
+  ],
+  "filler": {
+    "files": [
+      "package-lock.json",
+      "tests/emails/__snapshots__/receipts.test.ts.snap"
+    ],
+    "lines": 419
+  },
+  "modules": [
+    {
+      "id": "m-config",
+      "label": "Config & helpers",
+      "kind": "config"
+    },
+    {
+      "id": "m-subs-data",
+      "label": "Subscription data",
+      "kind": "data"
+    },
+    {
+      "id": "m-billing",
+      "label": "Billing logic",
+      "kind": "logic"
+    },
+    {
+      "id": "m-payments",
+      "label": "Payments client",
+      "kind": "logic"
+    },
+    {
+      "id": "m-checkout",
+      "label": "Checkout",
+      "kind": "logic"
+    },
+    {
+      "id": "m-email",
+      "label": "Email templates",
+      "kind": "logic"
+    },
+    {
+      "id": "m-renewals",
+      "label": "Renewal job",
+      "kind": "logic"
+    },
+    {
+      "id": "m-api",
+      "label": "Subscription API",
+      "kind": "api"
+    },
+    {
+      "id": "m-web",
+      "label": "Storefront UI",
+      "kind": "ui"
+    }
+  ],
+  "edges": [
+    {
+      "from": "m-subs-data",
+      "to": "m-billing"
+    },
+    {
+      "from": "m-subs-data",
+      "to": "m-config"
+    },
+    {
+      "from": "m-billing",
+      "to": "m-config"
+    },
+    {
+      "from": "m-checkout",
+      "to": "m-payments"
+    },
+    {
+      "from": "m-checkout",
+      "to": "m-config"
+    },
+    {
+      "from": "m-email",
+      "to": "m-subs-data"
+    },
+    {
+      "from": "m-email",
+      "to": "m-billing"
+    },
+    {
+      "from": "m-renewals",
+      "to": "m-billing"
+    },
+    {
+      "from": "m-renewals",
+      "to": "m-subs-data"
+    },
+    {
+      "from": "m-renewals",
+      "to": "m-payments"
+    },
+    {
+      "from": "m-renewals",
+      "to": "m-email"
+    },
+    {
+      "from": "m-api",
+      "to": "m-subs-data"
+    },
+    {
+      "from": "m-api",
+      "to": "m-billing"
+    },
+    {
+      "from": "m-api",
+      "to": "m-payments"
+    },
+    {
+      "from": "m-api",
+      "to": "m-config"
+    },
+    {
+      "from": "m-api",
+      "to": "m-renewals"
+    },
+    {
+      "from": "m-api",
+      "to": "m-checkout"
+    },
+    {
+      "from": "m-web",
+      "to": "m-api"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "c1",
+      "order": 1,
+      "title": "Config, feature flags and shared helpers",
+      "funnyTitle": "Laying out the coffee filters",
+      "why": "Everything later needs the subscription flag, webhook and mail settings, plus shared date, money, shipping, schema and transaction helpers.",
+      "narration": {
+        "serious": "We start with plumbing. Config gains a webhook secret, mail settings and feature flags, with subscriptions off by default. Small helpers arrive too: calendar month math, percentage rounding, a reusable shipping calculator, shared request schemas, and a transaction wrapper for the database.",
+        "funny": "Before any beans get roasted, we sweep the kitchen. There's a feature flag, so subscriptions stay hidden until someone flips the switch, and a pile of tiny helpers that know February is short. Even the cart's shipping math gets moved into its own little box so others can borrow it."
+      },
+      "intent": "config",
+      "hunkIds": [
+        "H15",
+        "H16",
+        "H17",
+        "H31",
+        "H32",
+        "H33",
+        "H41",
+        "H42",
+        "H43",
+        "H23",
+        "H24",
+        "H25",
+        "H26",
+        "H27",
+        "H35"
+      ],
+      "modules": [
+        "m-config"
+      ],
+      "risk": {
+        "level": "low"
+      }
+    },
+    {
+      "id": "c2",
+      "order": 2,
+      "title": "Subscription tables, model and repositories",
+      "funnyTitle": "A ledger for every bag",
+      "why": "Renewals, the API and webhooks all need persistent subscriptions and invoices, with one invoice per period enforced by the database.",
+      "narration": {
+        "serious": "A migration creates the subscriptions and invoices tables, with a unique constraint so each period is invoiced once. The model defines statuses and the retry schedule: one day, then three, then cancellation. Repositories handle finding due subscriptions, advancing periods, recording failures, and reopening unpaid invoices with a bumped attempt count.",
+        "funny": "Now we teach the database to remember who wants coffee and when. Each billing period gets exactly one invoice, and the database itself will refuse a second. Miss a payment three times, though, and your subscription quietly packs its bags."
+      },
+      "intent": "data",
+      "hunkIds": [
+        "H34",
+        "H51",
+        "H52",
+        "H50"
+      ],
+      "modules": [
+        "m-subs-data"
+      ],
+      "risk": {
+        "level": "medium"
+      }
+    },
+    {
+      "id": "c3",
+      "order": 3,
+      "title": "Plans, pricing, coupons and proration",
+      "funnyTitle": "The math of the perfect pour",
+      "why": "Every renewal and quote needs a deterministic price, and plan changes need a fair prorated adjustment.",
+      "narration": {
+        "serious": "Three plans define interval, discount and free shipping. Pricing applies the plan discount first, then a coupon that can expire after some cycles, then shipping. Proration credits the unused part of the period at the old price and charges it at the new one, and tests pin the numbers down.",
+        "funny": "Weekly, every two weeks, or monthly, each with its own discount. Coupons stack on top but know when to retire, and switching plans halfway through gets you a fair split, down to the cent. The tests double-check the arithmetic so nobody pays for half a bag twice."
+      },
+      "intent": "logic",
+      "hunkIds": [
+        "H19",
+        "H20",
+        "H21",
+        "H22",
+        "H57",
+        "H58"
+      ],
+      "modules": [
+        "m-billing"
+      ],
+      "risk": {
+        "level": "low"
+      }
+    },
+    {
+      "id": "c4",
+      "order": 4,
+      "title": "Retry transient payment failures",
+      "funnyTitle": "Try, try again (and again)",
+      "why": "Charges should survive timeouts, 5xx and rate limits without retrying declines, and checkout should use the same wrapper.",
+      "narration": {
+        "serious": "The payment client now maps network errors and 502, 503, 504 to an unavailable error and 429 to rate limited. A new wrapper retries those up to four attempts with jittered exponential backoff, and checkout uses it, returning a 503 when retries run out. Watch which request options survive into the retry attempts.",
+        "funny": "When the payment provider sneezes, we wait a random moment and politely ask again, up to four times. A declined card, though, gets no second chances. Checkout adopts the same patient routine and apologizes nicely if the provider stays grumpy."
+      },
+      "intent": "logic",
+      "hunkIds": [
+        "H45",
+        "H46",
+        "H47",
+        "H44",
+        "H28",
+        "H29",
+        "H30",
+        "H59",
+        "H60"
+      ],
+      "modules": [
+        "m-payments",
+        "m-checkout"
+      ],
+      "risk": {
+        "level": "high",
+        "plotTwist": {
+          "text": "Retry attempts call the provider with only a timeout, dropping the idempotency key, so a timed-out charge that actually succeeded can be charged again.",
+          "hunkId": "H44"
+        }
+      }
+    },
+    {
+      "id": "c5",
+      "order": 5,
+      "title": "Renewal job with receipt and failure emails",
+      "funnyTitle": "The robot barista bills on time",
+      "why": "This is the core loop that bills due subscriptions, advances periods and tells customers what happened.",
+      "narration": {
+        "serious": "A mailer sends via SMTP or just logs in development, and templates render escaped receipts and payment failed notices. The renewal job prices each due subscription, folds in pending proration, opens the invoice, charges with retries, then marks it paid and advances the period, or records a failure and schedules a retry. Pending charges are left for the webhook to finish.",
+        "funny": "Every few minutes a tireless robot checks who's due for beans, sends them a bill, and then a cheerful receipt. If the card says no, it sends a gentle nudge and tries again later. And yes, someone named script alert gets properly escaped."
+      },
+      "intent": "logic",
+      "hunkIds": [
+        "H36",
+        "H37",
+        "H38",
+        "H39",
+        "H40",
+        "H62",
+        "H63"
+      ],
+      "modules": [
+        "m-renewals",
+        "m-email"
+      ],
+      "risk": {
+        "level": "high",
+        "plotTwist": {
+          "text": "If the charge succeeds but the mark-paid transaction throws, the invoice stays open and the next run reopens it with a bumped attempt count, creating a new idempotency key and a second charge.",
+          "hunkId": "H40"
+        }
+      }
+    },
+    {
+      "id": "c6",
+      "order": 6,
+      "title": "Subscription API, webhooks and server wiring",
+      "funnyTitle": "Opening the subscription counter",
+      "why": "Customers need endpoints to create and manage subscriptions, PayBridge needs a signed webhook, and the server must run the renewal timer.",
+      "narration": {
+        "serious": "The service handles create, pause, resume, cancel and immediate plan changes with proration, and the routes expose them plus plan quotes and invoices. A webhook verifies an HMAC signature over the raw body and applies payment events idempotently. The app mounts it before the JSON parser, gates the routes behind the flag, and the server starts a non-overlapping five minute renewal timer, with docs describing the rollout.",
+        "funny": "The front counter opens: start, pause, resume, cancel or switch plans whenever you like. PayBridge gets a secret handshake so impostors can't fake a payment, and a timer makes sure the robot barista never runs two shifts at once. There's even a manual explaining how to turn it all on."
+      },
+      "intent": "api",
+      "hunkIds": [
+        "H54",
+        "H53",
+        "H48",
+        "H55",
+        "H56",
+        "H64",
+        "H18",
+        "H49",
+        "H1"
+      ],
+      "modules": [
+        "m-api",
+        "m-config"
+      ],
+      "risk": {
+        "level": "high",
+        "plotTwist": {
+          "text": "The subscription routes perform no authentication or ownership check, so anyone who knows a subscription id can view, change, pause or cancel it.",
+          "hunkId": "H53"
+        }
+      }
+    },
+    {
+      "id": "c7",
+      "order": 7,
+      "title": "Storefront plan picker and settings page",
+      "funnyTitle": "Pick your rhythm, manage your beans",
+      "why": "Customers need a way to subscribe at checkout and manage their subscription in the web app.",
+      "narration": {
+        "serious": "The web client gains subscription types and API calls. Checkout shows a plan picker for single-coffee carts when the flag is on and creates a subscription instead of an order. A new settings page, routed by subscription id, lets customers change plan or bag count, pause, resume, cancel with confirmation, and view invoices.",
+        "funny": "At checkout, a lone coffee in your cart can now become a standing order with one click. Afterward you land on your own subscription page, where you can tweak, pause or break up with your beans, after confirming you really mean it."
+      },
+      "intent": "ui",
+      "hunkIds": [
+        "H67",
+        "H68",
+        "H70",
+        "H69",
+        "H71",
+        "H72",
+        "H73",
+        "H74",
+        "H75",
+        "H76",
+        "H65",
+        "H66"
+      ],
+      "modules": [
+        "m-web"
+      ],
+      "risk": {
+        "level": "low"
+      }
+    }
+  ],
+  "stats": {
+    "totalLines": 2144,
+    "coveredLines": 2144,
+    "estMinutes": 6.1
+  },
+  "generatedAt": "2026-12-16T00:04:55.590Z",
+  "model": "claude-opus-5-5"
+}

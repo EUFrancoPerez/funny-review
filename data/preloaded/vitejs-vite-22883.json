@@ -1,0 +1,1141 @@
+{
+  "version": 1,
+  "id": "vitejs/vite#22883@acaae990a31ce25dc74f42180e572bd62612268e",
+  "pr": {
+    "owner": "vitejs",
+    "repo": "vite",
+    "number": 22883,
+    "title": "feat(bundled-dev): client-side HMR",
+    "url": "https://github.com/vitejs/vite/pull/22883",
+    "author": "h-a-n-a",
+    "headSha": "acaae990a31ce25dc74f42180e572bd62612268e",
+    "baseRef": "renovate/rolldown-related-dependencies",
+    "headRef": "feat/client-side-hmr",
+    "additions": 723,
+    "deletions": 252,
+    "changedFiles": 24
+  },
+  "files": [
+    {
+      "path": "packages/vite/rolldown.config.ts",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 1,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "packages/vite/src/client/bundledDevClient.ts",
+      "status": "added",
+      "additions": 70,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "packages/vite/src/client/bundledDevHmrClient.ts",
+      "status": "added",
+      "additions": 323,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "packages/vite/src/client/client.ts",
+      "status": "modified",
+      "additions": 74,
+      "deletions": 125,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "packages/vite/src/client/clientEntry.ts",
+      "status": "added",
+      "additions": 11,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "packages/vite/src/module-runner/hmrHandler.ts",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "packages/vite/src/node/config.ts",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "packages/vite/src/node/constants.ts",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "packages/vite/src/node/plugins/clientInjections.ts",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 6,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "packages/vite/src/node/server/bundledDev.ts",
+      "status": "modified",
+      "additions": 48,
+      "deletions": 95,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "packages/vite/src/node/server/environment.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "packages/vite/src/node/server/middlewares/indexHtml.ts",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 8,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "packages/vite/src/node/server/middlewares/memoryFiles.ts",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 2,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "packages/vite/src/node/server/middlewares/triggerLazyBundling.ts",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 3,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "packages/vite/types/customEvent.d.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "packages/vite/types/hmrPayload.d.ts",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 6,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "playground/hmr-full-bundle-mode/__tests__/hmr-full-bundle-mode.spec.ts",
+      "status": "modified",
+      "additions": 84,
+      "deletions": 4,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "playground/hmr-full-bundle-mode/cycle-a.js",
+      "status": "added",
+      "additions": 4,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "playground/hmr-full-bundle-mode/cycle-b.js",
+      "status": "added",
+      "additions": 5,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "playground/hmr-full-bundle-mode/dead-accept.js",
+      "status": "added",
+      "additions": 8,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "playground/hmr-full-bundle-mode/index.html",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "playground/hmr-full-bundle-mode/main.js",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "playground/hmr-full-bundle-mode/worker-plain-dep.js",
+      "status": "added",
+      "additions": 1,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    },
+    {
+      "path": "playground/hmr-full-bundle-mode/worker-plain.js",
+      "status": "added",
+      "additions": 7,
+      "deletions": 0,
+      "isFiller": false,
+      "noDiff": false
+    }
+  ],
+  "hunks": [
+    {
+      "id": "H1",
+      "file": "packages/vite/rolldown.config.ts",
+      "header": "@@ -26,7 +26,7 @@ const envConfig = defineConfig({",
+      "oldStart": 26,
+      "oldLines": 7,
+      "newStart": 26,
+      "newLines": 7,
+      "text": "@@ -26,7 +26,7 @@ const envConfig = defineConfig({\n })\n \n const clientConfig = defineConfig({\n-  input: path.resolve(dirname, 'src/client/client.ts'),\n+  input: path.resolve(dirname, 'src/client/clientEntry.ts'),\n   platform: 'browser',\n   transform: {\n     target: 'es2020',",
+      "additions": 1,
+      "deletions": 1
+    },
+    {
+      "id": "H2",
+      "file": "packages/vite/rolldown.config.ts",
+      "header": "@@ -38,6 +38,20 @@ const clientConfig = defineConfig({",
+      "oldStart": 38,
+      "oldLines": 6,
+      "newStart": 38,
+      "newLines": 20,
+      "text": "@@ -38,6 +38,20 @@ const clientConfig = defineConfig({\n   },\n })\n \n+// separate entry so the full-bundle-mode HMR code is never bundled into `client.mjs`\n+const bundledDevClientConfig = defineConfig({\n+  input: path.resolve(dirname, 'src/client/bundledDevClient.ts'),\n+  platform: 'browser',\n+  transform: {\n+    target: 'es2020',\n+  },\n+  external: ['@vite/env'],\n+  output: {\n+    dir: path.resolve(dirname, 'dist'),\n+    entryFileNames: 'client/bundledDevClient.mjs',\n+  },\n+})\n+\n const sharedNodeOptions = defineConfig({\n   platform: 'node',\n   treeshake: {",
+      "additions": 14,
+      "deletions": 0
+    },
+    {
+      "id": "H3",
+      "file": "packages/vite/rolldown.config.ts",
+      "header": "@@ -155,6 +169,7 @@ const moduleRunnerConfig = defineConfig({",
+      "oldStart": 155,
+      "oldLines": 6,
+      "newStart": 169,
+      "newLines": 7,
+      "text": "@@ -155,6 +169,7 @@ const moduleRunnerConfig = defineConfig({\n export default defineConfig([\n   envConfig,\n   clientConfig,\n+  bundledDevClientConfig,\n   nodeConfig,\n   moduleRunnerConfig,\n ])",
+      "additions": 1,
+      "deletions": 0
+    },
+    {
+      "id": "H4",
+      "file": "packages/vite/src/client/bundledDevClient.ts",
+      "header": "@@ -0,0 +1,70 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 70,
+      "text": "@@ -0,0 +1,70 @@\n+import { nanoid } from 'nanoid/non-secure'\n+import type { DevRuntime as DevRuntimeType } from 'rolldown/experimental/runtime-types'\n+import {\n+  BundledDevHMRClient,\n+  BundledDevHMRContext,\n+} from './bundledDevHmrClient'\n+import {\n+  base,\n+  clearOverlayOrReloadOnFirstUpdate,\n+  pageReload,\n+  registerBundledDevClient,\n+  removeStyle,\n+  transport,\n+  updateStyle,\n+} from './client'\n+\n+// keep the same public exports as `client.ts`, which this entry replaces when inlined\n+export {\n+  createHotContext,\n+  injectQuery,\n+  removeStyle,\n+  updateStyle,\n+  ErrorOverlay,\n+} from './client'\n+\n+// injected by rolldown's hmr plugin into the bundle prelude, ahead of this client\n+declare const DevRuntime: typeof DevRuntimeType\n+\n+if (typeof DevRuntime !== 'undefined') {\n+  class ViteDevRuntime extends DevRuntime {\n+    override createModuleHotContext(moduleId: string) {\n+      const ctx = new BundledDevHMRContext(bundledDevHmrClient, moduleId)\n+      // @ts-expect-error TODO: support CSS properly\n+      ctx._internal = { updateStyle, removeStyle }\n+      return ctx\n+    }\n+  }\n+\n+  const clientId = nanoid()\n+\n+  transport.send({\n+    type: 'custom',\n+    event: 'vite:client-connected',\n+    data: { clientId },\n+  })\n+\n+  const runtime = ((globalThis as any).__rolldown_runtime__ ??=\n+    new ViteDevRuntime(clientId))\n+\n+  const bundledDevHmrClient = new BundledDevHMRClient(\n+    {\n+      error: (err) => console.error('[vite]', err),\n+      debug: (...msg) => console.debug('[vite]', ...msg),\n+    },\n+    transport,\n+    runtime,\n+    {\n+      base,\n+      beforeApply: clearOverlayOrReloadOnFirstUpdate,\n+      pageReload,\n+    },\n+  )\n+  registerBundledDevClient(bundledDevHmrClient)\n+\n+  runtime.hooks = {\n+    createModuleHotContext: (id: string) => runtime.createModuleHotContext(id),\n+    onModuleCacheRemoval: (id: string) =>\n+      bundledDevHmrClient.handleModuleCacheRemoval(id),\n+  }\n+}",
+      "additions": 70,
+      "deletions": 0
+    },
+    {
+      "id": "H5",
+      "file": "packages/vite/src/client/bundledDevHmrClient.ts",
+      "header": "@@ -0,0 +1,323 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 323,
+      "text": "@@ -0,0 +1,323 @@\n+import type {\n+  BundledDevUpdatePayload,\n+  Update,\n+  UpdatePayload,\n+} from '#types/hmrPayload'\n+import { HMRClient, HMRContext, type HMRLogger } from '../shared/hmr'\n+import type { NormalizedModuleRunnerTransport } from '../shared/moduleRunnerTransport'\n+\n+/** the subset of `__rolldown_runtime__` the HMR client uses */\n+export interface RolldownRuntimeLike {\n+  getImporters(id: string): string[]\n+  isExecuted(id: string): boolean\n+  hasFactory(id: string): boolean\n+  removeModuleCache(id: string): void\n+  initModule(id: string): unknown\n+  loadExports(id: string): unknown\n+}\n+\n+type HmrUpdate =\n+  | { type: 'noop' }\n+  | { type: 'full-reload'; reason: string }\n+  | {\n+      type: 'boundaries'\n+      /** `[boundary, acceptedVia]` pairs */\n+      boundaries: [string, string][]\n+      updateSet: string[]\n+    }\n+\n+export interface BundledDevHMRClientOptions {\n+  base: string\n+  /** returning `'reload'` aborts the apply — the hook reloads the page itself */\n+  beforeApply: () => 'reload' | 'continue'\n+  pageReload: () => void\n+}\n+\n+export class BundledDevHMRClient extends HMRClient {\n+  private applyQueue = Promise.resolve()\n+  private lastSeq = 0\n+\n+  constructor(\n+    logger: HMRLogger,\n+    transport: NormalizedModuleRunnerTransport,\n+    private runtime: RolldownRuntimeLike,\n+    private options: BundledDevHMRClientOptions,\n+  ) {\n+    super(logger, transport, async () => {\n+      throw new Error(\n+        'unreachable: full-bundle mode applies patches through its own queue',\n+      )\n+    })\n+  }\n+\n+  isSelfAccepted(id: string): boolean {\n+    return (\n+      this.hotModulesMap.get(id)?.callbacks.some((c) => c.deps.includes(id)) ??\n+      false\n+    )\n+  }\n+\n+  acceptsDep(parent: string, id: string): boolean {\n+    return (\n+      this.hotModulesMap\n+        .get(parent)\n+        ?.callbacks.some((c) => c.deps.includes(id)) ?? false\n+    )\n+  }\n+\n+  computeHmrUpdate(\n+    changedIds: string[],\n+    opts?: { firstInvalidatedBy?: string },\n+  ): HmrUpdate {\n+    const boundaries: [string, string][] = []\n+    const updateSet = new Set<string>()\n+    const traversedModules = new Set<string>()\n+    for (const changed of changedIds) {\n+      if (!this.runtime.isExecuted(changed)) {\n+        continue\n+      }\n+      const fullReload = this.bubble(\n+        changed,\n+        [changed],\n+        updateSet,\n+        boundaries,\n+        opts?.firstInvalidatedBy,\n+        traversedModules,\n+      )\n+      if (fullReload) return fullReload\n+    }\n+    return boundaries.length\n+      ? { type: 'boundaries', boundaries, updateSet: [...updateSet] }\n+      : { type: 'noop' }\n+  }\n+\n+  private bubble(\n+    id: string,\n+    stack: string[],\n+    updateSet: Set<string>,\n+    boundaries: [string, string][],\n+    firstInvalidatedBy: string | undefined,\n+    traversedModules: Set<string>,\n+  ): HmrUpdate | undefined {\n+    if (traversedModules.has(id)) return\n+    traversedModules.add(id)\n+    updateSet.add(id)\n+    if (firstInvalidatedBy !== undefined && id === firstInvalidatedBy) {\n+      return {\n+        type: 'full-reload',\n+        reason: `update propagated back to ${firstInvalidatedBy}, which already called \\`import.meta.hot.invalidate()\\``,\n+      }\n+    }\n+    if (this.isSelfAccepted(id)) {\n+      boundaries.push([id, id])\n+      return\n+    }\n+    const parents = this.runtime\n+      .getImporters(id)\n+      .filter((p) => this.runtime.isExecuted(p))\n+    if (!parents.length) {\n+      return {\n+        type: 'full-reload',\n+        reason: `no hmr boundary found for module \\`${id}\\``,\n+      }\n+    }\n+    for (const parent of parents) {\n+      if (this.acceptsDep(parent, id)) {\n+        boundaries.push([parent, id])\n+        continue\n+      }\n+      if (stack.includes(parent)) {\n+        return {\n+          type: 'full-reload',\n+          reason: `circular import chain between \\`${id}\\` and \\`${parent}\\``,\n+        }\n+      }\n+      const fullReload = this.bubble(\n+        parent,\n+        [...stack, parent],\n+        updateSet,\n+        boundaries,\n+        firstInvalidatedBy,\n+        traversedModules,\n+      )\n+      if (fullReload) return fullReload\n+    }\n+  }\n+\n+  handlePush(payload: BundledDevUpdatePayload): void {\n+    this.applyQueue = this.applyQueue\n+      .then(() => this.applyPush(payload))\n+      .catch((err) => {\n+        this.warnFailedUpdate(err, payload.changedIds)\n+      })\n+  }\n+\n+  invalidateLocally(id: string, message?: string): void {\n+    this.logger.debug(`invalidate ${id}${message ? `: ${message}` : ''}`)\n+    this.applyQueue = this.applyQueue\n+      .then(() => this.applyInvalidate(id))\n+      .catch((err) => {\n+        this.warnFailedUpdate(err, id)\n+      })\n+  }\n+\n+  handleModuleCacheRemoval(id: string): void {\n+    const data = {}\n+    const disposer = this.disposeMap.get(id)\n+    if (disposer) {\n+      disposer(data)\n+    }\n+    this.dataMap.set(id, data)\n+  }\n+\n+  private async applyPush({\n+    changedIds,\n+    url,\n+    seq,\n+  }: BundledDevUpdatePayload): Promise<void> {\n+    if (seq !== this.lastSeq + 1) {\n+      this.requestFullReload(\n+        `hmr update sequence gap (expected ${this.lastSeq + 1}, got ${seq})`,\n+      )\n+      return\n+    }\n+    this.lastSeq = seq\n+\n+    const update = this.computeHmrUpdate(changedIds)\n+    if (update.type === 'noop') return\n+    if (update.type === 'full-reload') {\n+      this.requestFullReload(update.reason)\n+      return\n+    }\n+\n+    const listenerPayload = this.toUpdatePayload(update.boundaries, undefined)\n+    await this.notifyListeners('vite:beforeUpdate', listenerPayload)\n+    if (this.options.beforeApply() === 'reload') return\n+\n+    try {\n+      await import(/* @vite-ignore */ this.options.base + url)\n+    } catch {\n+      this.requestFullReload(`failed to import hmr patch ${url}`)\n+      return\n+    }\n+\n+    await this.applyUpdate(update)\n+    await this.notifyListeners('vite:afterUpdate', listenerPayload)\n+  }\n+\n+  private async applyInvalidate(id: string): Promise<void> {\n+    const firstInvalidatedBy = this.currentFirstInvalidatedBy ?? id\n+    const importers = this.runtime\n+      .getImporters(id)\n+      .filter((p) => this.runtime.isExecuted(p))\n+    if (!importers.length) {\n+      this.requestFullReload(\n+        `no importers to handle \\`import.meta.hot.invalidate()\\` called by \\`${id}\\``,\n+      )\n+      return\n+    }\n+\n+    // no rebuild happened, so there is no patch to fetch\n+    const update = this.computeHmrUpdate(importers, { firstInvalidatedBy })\n+    if (update.type === 'noop') return\n+    if (update.type === 'full-reload') {\n+      this.requestFullReload(update.reason)\n+      return\n+    }\n+\n+    const listenerPayload = this.toUpdatePayload(\n+      update.boundaries,\n+      firstInvalidatedBy,\n+    )\n+    await this.notifyListeners('vite:beforeUpdate', listenerPayload)\n+    if (this.options.beforeApply() === 'reload') return\n+    await this.applyUpdate(update, firstInvalidatedBy)\n+    await this.notifyListeners('vite:afterUpdate', listenerPayload)\n+  }\n+\n+  private async applyUpdate(\n+    update: Extract<HmrUpdate, { type: 'boundaries' }>,\n+    firstInvalidatedBy?: string,\n+  ): Promise<void> {\n+    for (const id of update.updateSet) {\n+      if (!this.runtime.hasFactory(id)) {\n+        this.requestFullReload(`no factory for module \\`${id}\\``)\n+        return\n+      }\n+    }\n+\n+    // collect callbacks before the caches are removed\n+    const applies = update.boundaries.map(([boundary, acceptedVia]) => ({\n+      boundary,\n+      acceptedVia,\n+      callbacks:\n+        this.hotModulesMap\n+          .get(boundary)\n+          ?.callbacks.filter((c) => c.deps.includes(acceptedVia)) ?? [],\n+    }))\n+\n+    for (const id of update.updateSet) {\n+      this.runtime.removeModuleCache(id)\n+    }\n+\n+    for (const { boundary, acceptedVia, callbacks } of applies) {\n+      this.runtime.initModule(acceptedVia)\n+      const fresh = this.runtime.loadExports(acceptedVia)\n+      try {\n+        this.currentFirstInvalidatedBy = firstInvalidatedBy\n+        for (const { deps, fn } of callbacks) {\n+          fn(\n+            deps.map((dep) =>\n+              dep === acceptedVia ? (fresh as any) : undefined,\n+            ),\n+          )\n+        }\n+      } finally {\n+        this.currentFirstInvalidatedBy = undefined\n+      }\n+      this.logger.debug(\n+        `hot updated: ${\n+          boundary === acceptedVia ? boundary : `${acceptedVia} via ${boundary}`\n+        }`,\n+      )\n+    }\n+  }\n+\n+  private toUpdatePayload(\n+    boundaries: [string, string][],\n+    firstInvalidatedBy: string | undefined,\n+  ): UpdatePayload {\n+    const updates: Update[] = boundaries.map(([boundary, acceptedVia]) => ({\n+      type: 'js-update',\n+      path: boundary,\n+      acceptedPath: acceptedVia,\n+      timestamp: Date.now(),\n+      firstInvalidatedBy,\n+    }))\n+    return { type: 'update', updates }\n+  }\n+\n+  private requestFullReload(reason: string): void {\n+    this.logger.debug(`full reload: ${reason}`)\n+    this.options.pageReload()\n+  }\n+}\n+\n+export class BundledDevHMRContext extends HMRContext {\n+  constructor(\n+    private bundledDevClient: BundledDevHMRClient,\n+    private owner: string,\n+  ) {\n+    super(bundledDevClient, owner)\n+  }\n+\n+  override invalidate(message: string): void {\n+    this.bundledDevClient.notifyListeners('vite:invalidate', {\n+      path: this.owner,\n+      message,\n+      firstInvalidatedBy:\n+        this.bundledDevClient.currentFirstInvalidatedBy ?? this.owner,\n+    })\n+    this.bundledDevClient.invalidateLocally(this.owner, message)\n+  }\n+}",
+      "additions": 323,
+      "deletions": 0
+    },
+    {
+      "id": "H6",
+      "file": "packages/vite/src/client/client.ts",
+      "header": "@@ -1,8 +1,3 @@",
+      "oldStart": 1,
+      "oldLines": 8,
+      "newStart": 1,
+      "newLines": 3,
+      "text": "@@ -1,8 +1,3 @@\n-import { nanoid } from 'nanoid/non-secure'\n-import type {\n-  DevRuntime as DevRuntimeType,\n-  Messenger,\n-} from 'rolldown/experimental/runtime-types'\n import type { ErrorPayload, HotPayload } from '#types/hmrPayload'\n import type { ViteHotContext } from '#types/hot'\n import { HMRClient, HMRContext } from '../shared/hmr'",
+      "additions": 0,
+      "deletions": 5
+    },
+    {
+      "id": "H7",
+      "file": "packages/vite/src/client/client.ts",
+      "header": "@@ -12,6 +7,7 @@ import {",
+      "oldStart": 12,
+      "oldLines": 6,
+      "newStart": 7,
+      "newLines": 7,
+      "text": "@@ -12,6 +7,7 @@ import {\n } from '../shared/moduleRunnerTransport'\n import { createHMRHandler } from '../shared/hmrHandler'\n import { setupForwardConsoleHandler } from '../shared/forwardConsole'\n+import type { BundledDevHMRClient } from './bundledDevHmrClient'\n import { ErrorOverlay, cspNonce, overlayId } from './overlay'\n // @ts-expect-error internal virtual module\n import '@vite/env'",
+      "additions": 1,
+      "deletions": 0
+    },
+    {
+      "id": "H8",
+      "file": "packages/vite/src/client/client.ts",
+      "header": "@@ -28,7 +24,6 @@ declare const __HMR_TIMEOUT__: number",
+      "oldStart": 28,
+      "oldLines": 7,
+      "newStart": 24,
+      "newLines": 6,
+      "text": "@@ -28,7 +24,6 @@ declare const __HMR_TIMEOUT__: number\n declare const __HMR_ENABLE_OVERLAY__: boolean\n declare const __WS_TOKEN__: string\n declare const __SERVER_FORWARD_CONSOLE__: any\n-declare const __BUNDLED_DEV__: boolean\n \n console.debug('[vite] connecting...')\n ",
+      "additions": 0,
+      "deletions": 1
+    },
+    {
+      "id": "H9",
+      "file": "packages/vite/src/client/client.ts",
+      "header": "@@ -43,13 +38,12 @@ const socketHost = `${__HMR_HOSTNAME__ || importMetaUrl.hostname}:${",
+      "oldStart": 43,
+      "oldLines": 13,
+      "newStart": 38,
+      "newLines": 12,
+      "text": "@@ -43,13 +38,12 @@ const socketHost = `${__HMR_HOSTNAME__ || importMetaUrl.hostname}:${\n   hmrPort || importMetaUrl.port\n }${__HMR_BASE__}`\n const directSocketHost = __HMR_DIRECT_TARGET__\n-const base = __BASE__ || '/'\n+export const base = __BASE__ || '/'\n const hmrTimeout = __HMR_TIMEOUT__\n const wsToken = __WS_TOKEN__\n-const isBundleMode = __BUNDLED_DEV__\n const forwardConsole = __SERVER_FORWARD_CONSOLE__\n \n-const transport = normalizeModuleRunnerTransport(\n+export const transport = normalizeModuleRunnerTransport(\n   (() => {\n     let wsTransport = createWebSocketModuleRunnerTransport({\n       createConnection: () =>",
+      "additions": 2,
+      "deletions": 3
+    },
+    {
+      "id": "H10",
+      "file": "packages/vite/src/client/client.ts",
+      "header": "@@ -143,87 +137,82 @@ const debounceReload = (time: number) => {",
+      "oldStart": 143,
+      "oldLines": 87,
+      "newStart": 137,
+      "newLines": 82,
+      "text": "@@ -143,87 +137,82 @@ const debounceReload = (time: number) => {\n     }, time)\n   }\n }\n-const pageReload = debounceReload(20)\n+export const pageReload = debounceReload(20)\n \n const hmrClient = new HMRClient(\n   {\n     error: (err) => console.error('[vite]', err),\n     debug: (...msg) => console.debug('[vite]', ...msg),\n   },\n   transport,\n-  isBundleMode\n-    ? async function importUpdatedModule({\n-        url,\n-        acceptedPath,\n-        isWithinCircularImport,\n-      }) {\n-        const importPromise = import(base + url!).then(() =>\n-          // @ts-expect-error globalThis.__rolldown_runtime__\n-          globalThis.__rolldown_runtime__.loadExports(acceptedPath),\n-        )\n-        if (isWithinCircularImport) {\n-          importPromise.catch(() => {\n-            console.info(\n-              `[hmr] ${acceptedPath} failed to apply HMR as it's within a circular import. Reloading page to reset the execution order. ` +\n-                `To debug and break the circular import, you can run \\`vite --debug hmr\\` to log the circular dependency path if a file change triggered it.`,\n-            )\n-            pageReload()\n-          })\n-        }\n-        return await importPromise\n-      }\n-    : async function importUpdatedModule({\n-        acceptedPath,\n-        timestamp,\n-        explicitImportRequired,\n-        isWithinCircularImport,\n-      }) {\n-        const [acceptedPathWithoutQuery, query] = acceptedPath.split(`?`)\n-        const importPromise = import(\n-          /* @vite-ignore */\n-          base +\n-            acceptedPathWithoutQuery.slice(1) +\n-            `?${explicitImportRequired ? 'import&' : ''}t=${timestamp}${\n-              query ? `&${query}` : ''\n-            }`\n+  async function importUpdatedModule({\n+    acceptedPath,\n+    timestamp,\n+    explicitImportRequired,\n+    isWithinCircularImport,\n+  }) {\n+    const [acceptedPathWithoutQuery, query] = acceptedPath.split(`?`)\n+    const importPromise = import(\n+      /* @vite-ignore */\n+      base +\n+        acceptedPathWithoutQuery.slice(1) +\n+        `?${explicitImportRequired ? 'import&' : ''}t=${timestamp}${\n+          query ? `&${query}` : ''\n+        }`\n+    )\n+    if (isWithinCircularImport) {\n+      importPromise.catch(() => {\n+        console.info(\n+          `[hmr] ${acceptedPath} failed to apply HMR as it's within a circular import. Reloading page to reset the execution order. ` +\n+            `To debug and break the circular import, you can run \\`vite --debug hmr\\` to log the circular dependency path if a file change triggered it.`,\n         )\n-        if (isWithinCircularImport) {\n-          importPromise.catch(() => {\n-            console.info(\n-              `[hmr] ${acceptedPath} failed to apply HMR as it's within a circular import. Reloading page to reset the execution order. ` +\n-                `To debug and break the circular import, you can run \\`vite --debug hmr\\` to log the circular dependency path if a file change triggered it.`,\n-            )\n-            pageReload()\n-          })\n-        }\n-        return await importPromise\n-      },\n+        pageReload()\n+      })\n+    }\n+    return await importPromise\n+  },\n )\n+// set by the full-bundle-mode entry (`bundledDevClient.ts`); the `import type` above keeps\n+// `BundledDevHMRClient` compile-time only, so `client.mjs` bundles no bundled-dev code\n+let bundledDevClient: BundledDevHMRClient | undefined\n+export function registerBundledDevClient(client: BundledDevHMRClient): void {\n+  bundledDevClient = client\n+}\n transport.connect!(createHMRHandler(handleMessage))\n \n setupForwardConsoleHandler(transport, forwardConsole)\n \n+// if this is the first update and there's already an error overlay, it means the\n+// page opened with existing server compile error and the whole module script failed\n+// to load (since one of the nested imports is 500). in this case a normal update\n+// won't work and a full reload is needed.\n+export function clearOverlayOrReloadOnFirstUpdate(): 'reload' | 'continue' {\n+  if (hasDocument) {\n+    if (isFirstUpdate && hasErrorOverlay()) {\n+      location.reload()\n+      return 'reload'\n+    }\n+    if (enableOverlay) {\n+      clearErrorOverlay()\n+    }\n+    isFirstUpdate = false\n+  }\n+  return 'continue'\n+}\n+\n async function handleMessage(payload: HotPayload) {\n+  const activeHmrClient = bundledDevClient ?? hmrClient\n   switch (payload.type) {\n     case 'connected':\n       console.debug(`[vite] connected.`)\n       break\n+    case 'bundled-dev-update':\n+      bundledDevClient!.handlePush(payload)\n+      break\n     case 'update':\n-      await hmrClient.notifyListeners('vite:beforeUpdate', payload)\n-      if (hasDocument) {\n-        // if this is the first update and there's already an error overlay, it\n-        // means the page opened with existing server compile error and the whole\n-        // module script failed to load (since one of the nested imports is 500).\n-        // in this case a normal update won't work and a full reload is needed.\n-        if (isFirstUpdate && hasErrorOverlay()) {\n-          location.reload()\n-          return\n-        } else {\n-          if (enableOverlay) {\n-            clearErrorOverlay()\n-          }\n-          isFirstUpdate = false\n-        }\n+      await activeHmrClient.notifyListeners('vite:beforeUpdate', payload)\n+      if (clearOverlayOrReloadOnFirstUpdate() === 'reload') {\n+        return\n       }\n       await Promise.all(\n         payload.updates.map(async (update): Promise<void> => {",
+      "additions": 57,
+      "deletions": 62
+    },
+    {
+      "id": "H11",
+      "file": "packages/vite/src/client/client.ts",
+      "header": "@@ -273,10 +262,10 @@ async function handleMessage(payload: HotPayload) {",
+      "oldStart": 273,
+      "oldLines": 10,
+      "newStart": 262,
+      "newLines": 10,
+      "text": "@@ -273,10 +262,10 @@ async function handleMessage(payload: HotPayload) {\n           })\n         }),\n       )\n-      await hmrClient.notifyListeners('vite:afterUpdate', payload)\n+      await activeHmrClient.notifyListeners('vite:afterUpdate', payload)\n       break\n     case 'custom': {\n-      await hmrClient.notifyListeners(payload.event, payload.data)\n+      await activeHmrClient.notifyListeners(payload.event, payload.data)\n       if (payload.event === 'vite:ws:disconnect') {\n         if (hasDocument && !willUnload) {\n           console.log(`[vite] server connection lost. Polling for restart...`)",
+      "additions": 2,
+      "deletions": 2
+    },
+    {
+      "id": "H12",
+      "file": "packages/vite/src/client/client.ts",
+      "header": "@@ -290,7 +279,15 @@ async function handleMessage(payload: HotPayload) {",
+      "oldStart": 290,
+      "oldLines": 7,
+      "newStart": 279,
+      "newLines": 15,
+      "text": "@@ -290,7 +279,15 @@ async function handleMessage(payload: HotPayload) {\n       break\n     }\n     case 'full-reload':\n-      await hmrClient.notifyListeners('vite:beforeFullReload', payload)\n+      // `ifFallback` reloads are addressed only to the bundling-fallback page,\n+      // which marks itself with this global (see `generateFallbackHtml`)\n+      if (\n+        payload.ifFallback &&\n+        !(globalThis as any).__vite_is_fallback_page__\n+      ) {\n+        break\n+      }\n+      await activeHmrClient.notifyListeners('vite:beforeFullReload', payload)\n       if (hasDocument) {\n         if (payload.path && payload.path.endsWith('.html')) {\n           // if html file is edited, only reload the page if the browser is",
+      "additions": 9,
+      "deletions": 1
+    },
+    {
+      "id": "H13",
+      "file": "packages/vite/src/client/client.ts",
+      "header": "@@ -311,11 +308,11 @@ async function handleMessage(payload: HotPayload) {",
+      "oldStart": 311,
+      "oldLines": 11,
+      "newStart": 308,
+      "newLines": 11,
+      "text": "@@ -311,11 +308,11 @@ async function handleMessage(payload: HotPayload) {\n       }\n       break\n     case 'prune':\n-      await hmrClient.notifyListeners('vite:beforePrune', payload)\n-      await hmrClient.prunePaths(payload.paths)\n+      await activeHmrClient.notifyListeners('vite:beforePrune', payload)\n+      await activeHmrClient.prunePaths(payload.paths)\n       break\n     case 'error': {\n-      await hmrClient.notifyListeners('vite:error', payload)\n+      await activeHmrClient.notifyListeners('vite:error', payload)\n       if (hasDocument) {\n         const err = payload.err\n         if (enableOverlay) {",
+      "additions": 3,
+      "deletions": 3
+    },
+    {
+      "id": "H14",
+      "file": "packages/vite/src/client/client.ts",
+      "header": "@@ -623,51 +620,3 @@ export function injectQuery(url: string, queryToInject: string): string {",
+      "oldStart": 623,
+      "oldLines": 51,
+      "newStart": 620,
+      "newLines": 3,
+      "text": "@@ -623,51 +620,3 @@ export function injectQuery(url: string, queryToInject: string): string {\n }\n \n export { ErrorOverlay }\n-\n-declare const DevRuntime: typeof DevRuntimeType\n-\n-if (isBundleMode && typeof DevRuntime !== 'undefined') {\n-  class ViteDevRuntime extends DevRuntime {\n-    override createModuleHotContext(moduleId: string) {\n-      const ctx = createHotContext(moduleId)\n-      // @ts-expect-error TODO: support CSS properly\n-      ctx._internal = { updateStyle, removeStyle }\n-      return ctx\n-    }\n-\n-    override applyUpdates(_boundaries: [string, string][]): void {\n-      // noop, handled in the HMR client\n-    }\n-  }\n-\n-  const clientId = nanoid()\n-\n-  // notify client id\n-  transport.send({\n-    type: 'custom',\n-    event: 'vite:module-loaded',\n-    data: { modules: [], clientId },\n-  })\n-\n-  const wrappedSocket: Messenger = {\n-    send(message) {\n-      switch (message.type) {\n-        case 'hmr:module-registered': {\n-          transport.send({\n-            type: 'custom',\n-            event: 'vite:module-loaded',\n-            // clone array as the runtime reuses the array instance\n-            data: { modules: message.modules.slice(), clientId },\n-          })\n-          break\n-        }\n-        default:\n-          throw new Error(`Unknown message type: ${JSON.stringify(message)}`)\n-      }\n-    },\n-  }\n-  ;(globalThis as any).__rolldown_runtime__ ??= new ViteDevRuntime(\n-    wrappedSocket,\n-    clientId,\n-  )\n-}",
+      "additions": 0,
+      "deletions": 48
+    },
+    {
+      "id": "H15",
+      "file": "packages/vite/src/client/clientEntry.ts",
+      "header": "@@ -0,0 +1,11 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 11,
+      "text": "@@ -0,0 +1,11 @@\n+// entry for `client.mjs` (middleware mode). `client.ts` exports extra internal\n+// bindings (`transport`, `registerBundledDevClient`, ...) so the full-bundle-mode\n+// entry can reuse them; this wrapper keeps them out of `/@vite/client`'s\n+// public API.\n+export {\n+  createHotContext,\n+  injectQuery,\n+  removeStyle,\n+  updateStyle,\n+  ErrorOverlay,\n+} from './client'",
+      "additions": 11,
+      "deletions": 0
+    },
+    {
+      "id": "H16",
+      "file": "packages/vite/src/module-runner/hmrHandler.ts",
+      "header": "@@ -78,6 +78,8 @@ export function createHMRHandlerForRunner(",
+      "oldStart": 78,
+      "oldLines": 6,
+      "newStart": 78,
+      "newLines": 8,
+      "text": "@@ -78,6 +78,8 @@ export function createHMRHandlerForRunner(\n       }\n       case 'ping': // noop\n         break\n+      case 'bundled-dev-update': // todo\n+        break\n       default: {\n         const check: never = payload\n         return check",
+      "additions": 2,
+      "deletions": 0
+    },
+    {
+      "id": "H17",
+      "file": "packages/vite/src/node/config.ts",
+      "header": "@@ -619,6 +619,14 @@ export interface ExperimentalOptions {",
+      "oldStart": 619,
+      "oldLines": 6,
+      "newStart": 619,
+      "newLines": 14,
+      "text": "@@ -619,6 +619,14 @@ export interface ExperimentalOptions {\n    *\n    * This is highly experimental.\n    *\n+   * HMR semantics under full bundle mode differ from the middleware-based dev server\n+   * in two ways (boundaries are computed in the browser from runtime state, not\n+   * statically on the server):\n+   *\n+   * - Acceptance counts only when it executed: an `import.meta.hot.accept()` that\n+   *   is in a dead branch does not suppress the update and falls back to a full reload.\n+   * - `hot.invalidate()` is handled fully client-side.\n+   *\n    * @experimental\n    * @default false\n    */",
+      "additions": 8,
+      "deletions": 0
+    },
+    {
+      "id": "H18",
+      "file": "packages/vite/src/node/constants.ts",
+      "header": "@@ -129,6 +129,10 @@ export const CLIENT_ENTRY: string = resolve(",
+      "oldStart": 129,
+      "oldLines": 6,
+      "newStart": 129,
+      "newLines": 10,
+      "text": "@@ -129,6 +129,10 @@ export const CLIENT_ENTRY: string = resolve(\n   VITE_PACKAGE_DIR,\n   'dist/client/client.mjs',\n )\n+export const BUNDLED_DEV_CLIENT_ENTRY: string = resolve(\n+  VITE_PACKAGE_DIR,\n+  'dist/client/bundledDevClient.mjs',\n+)\n export const ENV_ENTRY: string = resolve(\n   VITE_PACKAGE_DIR,\n   'dist/client/env.mjs',",
+      "additions": 4,
+      "deletions": 0
+    },
+    {
+      "id": "H19",
+      "file": "packages/vite/src/node/plugins/clientInjections.ts",
+      "header": "@@ -2,14 +2,15 @@ import path from 'node:path'",
+      "oldStart": 2,
+      "oldLines": 14,
+      "newStart": 2,
+      "newLines": 15,
+      "text": "@@ -2,14 +2,15 @@ import path from 'node:path'\n import fs from 'node:fs'\n import type { Plugin } from '../plugin'\n import type { ResolvedConfig } from '../config'\n-import { CLIENT_ENTRY, ENV_ENTRY } from '../constants'\n+import { CLIENT_ENTRY, ENV_ENTRY, BUNDLED_DEV_CLIENT_ENTRY } from '../constants'\n import { isObject, normalizePath, resolveHostname } from '../utils'\n import { cleanUrl } from '../../shared/utils'\n import { perEnvironmentState } from '../environment'\n import { replaceDefine, serializeDefine } from './define'\n \n // ids in transform are normalized to unix style\n const normalizedClientEntry = normalizePath(CLIENT_ENTRY)\n+const normalizedBundledDevClientEntry = normalizePath(BUNDLED_DEV_CLIENT_ENTRY)\n const normalizedEnvEntry = normalizePath(ENV_ENTRY)\n \n /**",
+      "additions": 2,
+      "deletions": 1
+    },
+    {
+      "id": "H20",
+      "file": "packages/vite/src/node/plugins/clientInjections.ts",
+      "header": "@@ -119,9 +120,6 @@ async function createClientConfigValueReplacer(",
+      "oldStart": 119,
+      "oldLines": 9,
+      "newStart": 120,
+      "newLines": 6,
+      "text": "@@ -119,9 +120,6 @@ async function createClientConfigValueReplacer(\n   const serverForwardConsoleReplacement = escapeReplacement(\n     config.server.forwardConsole as any,\n   )\n-  const bundleDevReplacement = escapeReplacement(\n-    config.experimental.bundledDev || false,\n-  )\n \n   return (code) =>\n     code",
+      "additions": 0,
+      "deletions": 3
+    },
+    {
+      "id": "H21",
+      "file": "packages/vite/src/node/plugins/clientInjections.ts",
+      "header": "@@ -138,13 +136,12 @@ async function createClientConfigValueReplacer(",
+      "oldStart": 138,
+      "oldLines": 13,
+      "newStart": 136,
+      "newLines": 12,
+      "text": "@@ -138,13 +136,12 @@ async function createClientConfigValueReplacer(\n       .replace(`__HMR_CONFIG_NAME__`, hmrConfigNameReplacement)\n       .replace(`__WS_TOKEN__`, wsTokenReplacement)\n       .replace(`__SERVER_FORWARD_CONSOLE__`, serverForwardConsoleReplacement)\n-      .replaceAll(`__BUNDLED_DEV__`, bundleDevReplacement)\n }\n \n export async function getHmrImplementation(\n   config: ResolvedConfig,\n ): Promise<string> {\n-  const content = fs.readFileSync(normalizedClientEntry, 'utf-8')\n+  const content = fs.readFileSync(normalizedBundledDevClientEntry, 'utf-8')\n   const replacer = await createClientConfigValueReplacer(config)\n   return (\n     replacer(content)",
+      "additions": 1,
+      "deletions": 2
+    },
+    {
+      "id": "H22",
+      "file": "packages/vite/src/node/server/bundledDev.ts",
+      "header": "@@ -7,7 +7,6 @@ import {",
+      "oldStart": 7,
+      "oldLines": 7,
+      "newStart": 7,
+      "newLines": 6,
+      "text": "@@ -7,7 +7,6 @@ import {\n import type { RolldownOutput } from 'rolldown'\n import colors from 'picocolors'\n import getEtag from 'etag'\n-import type { Update } from '#types/hmrPayload'\n import { ChunkMetadataMap, resolveRolldownOptions } from '../build'\n import { getHmrImplementation } from '../plugins/clientInjections'\n import {",
+      "additions": 0,
+      "deletions": 1
+    },
+    {
+      "id": "H23",
+      "file": "packages/vite/src/node/server/bundledDev.ts",
+      "header": "@@ -66,10 +65,6 @@ export class BundledDev {",
+      "oldStart": 66,
+      "oldLines": 10,
+      "newStart": 65,
+      "newLines": 6,
+      "text": "@@ -66,10 +65,6 @@ export class BundledDev {\n   private initialBuildCompleted = false\n   private _closed = false\n   private clients = new Clients()\n-  private invalidateCalledModules = new Map<\n-    NormalizedHotChannelClient,\n-    Set<string>\n-  >()\n   private debouncedFullReload = debounce(20, () => {\n     this.environment.hot.send({ type: 'full-reload', path: '*' })\n     this.environment.logger.info(colors.green(`page reload`), {",
+      "additions": 0,
+      "deletions": 4
+    },
+    {
+      "id": "H24",
+      "file": "packages/vite/src/node/server/bundledDev.ts",
+      "header": "@@ -98,6 +93,8 @@ export class BundledDev {",
+      "oldStart": 98,
+      "oldLines": 6,
+      "newStart": 93,
+      "newLines": 8,
+      "text": "@@ -98,6 +93,8 @@ export class BundledDev {\n     return this._devEngine\n   }\n \n+  private pendingPayloadFilenames = new Set<string>()\n+\n   async listen(): Promise<void> {\n     this._closed = false\n     debug?.('INITIAL: setup bundle options')",
+      "additions": 2,
+      "deletions": 0
+    },
+    {
+      "id": "H25",
+      "file": "packages/vite/src/node/server/bundledDev.ts",
+      "header": "@@ -115,10 +112,13 @@ export class BundledDev {",
+      "oldStart": 115,
+      "oldLines": 10,
+      "newStart": 112,
+      "newLines": 13,
+      "text": "@@ -115,10 +112,13 @@ export class BundledDev {\n         : rolldownOptions.output\n     )!\n \n-    this.environment.hot.on('vite:module-loaded', (payload, client) => {\n-      this.clients.setupIfNeeded(client, payload.clientId)\n-      this.devEngine.registerModules(payload.clientId, payload.modules)\n-    })\n+    this.environment.hot.on(\n+      'vite:client-connected',\n+      async (payload, client) => {\n+        this.clients.setupIfNeeded(client, payload.clientId)\n+        this.devEngine.registerClient(payload.clientId)\n+      },\n+    )\n     this.environment.hot.on('vite:client:connect', (_payload, client) => {\n       // Replay the cached build error to freshly connected clients.\n       if (this.lastBuildError) {",
+      "additions": 7,
+      "deletions": 4
+    },
+    {
+      "id": "H26",
+      "file": "packages/vite/src/node/server/bundledDev.ts",
+      "header": "@@ -160,7 +160,6 @@ export class BundledDev {",
+      "oldStart": 160,
+      "oldLines": 7,
+      "newStart": 160,
+      "newLines": 6,
+      "text": "@@ -160,7 +160,6 @@ export class BundledDev {\n         for (const { clientId, update } of updates) {\n           const client = this.clients.get(clientId)\n           if (client) {\n-            this.invalidateCalledModules.get(client)?.clear()\n             this.handleHmrOutput(client, changedFiles, update)\n           }\n         }",
+      "additions": 0,
+      "deletions": 1
+    },
+    {
+      "id": "H27",
+      "file": "packages/vite/src/node/server/bundledDev.ts",
+      "header": "@@ -210,8 +209,14 @@ export class BundledDev {",
+      "oldStart": 210,
+      "oldLines": 8,
+      "newStart": 209,
+      "newLines": 14,
+      "text": "@@ -210,8 +209,14 @@ export class BundledDev {\n     this.waitForInitialBuildFinish().then(() => {\n       if (this._closed) return\n       debug?.('INITIAL: build done')\n-      this.environment.hot.send({ type: 'full-reload', path: '*' })\n       this.initialBuildCompleted = true\n+      if (!this.lastBuildError) {\n+        this.environment.hot.send({\n+          type: 'full-reload',\n+          path: '*',\n+          ifFallback: true,\n+        })\n+      }\n     })\n   }\n ",
+      "additions": 7,
+      "deletions": 1
+    },
+    {
+      "id": "H28",
+      "file": "packages/vite/src/node/server/bundledDev.ts",
+      "header": "@@ -230,60 +235,6 @@ export class BundledDev {",
+      "oldStart": 230,
+      "oldLines": 60,
+      "newStart": 235,
+      "newLines": 6,
+      "text": "@@ -230,60 +235,6 @@ export class BundledDev {\n     }\n   }\n \n-  async invalidateModule(\n-    m: {\n-      path: string\n-      message?: string\n-      firstInvalidatedBy: string\n-    },\n-    client: NormalizedHotChannelClient,\n-  ): Promise<void> {\n-    const invalidateCalledModules = this.invalidateCalledModules.get(client)\n-    if (invalidateCalledModules?.has(m.path)) {\n-      debug?.(\n-        `INVALIDATE: invalidate received from ${m.path}, but ignored because it was already invalidated`,\n-      )\n-      return\n-    }\n-\n-    debug?.(`INVALIDATE: invalidate received from ${m.path}, re-triggering HMR`)\n-    if (!invalidateCalledModules) {\n-      this.invalidateCalledModules.set(client, new Set([]))\n-    }\n-    this.invalidateCalledModules.get(client)!.add(m.path)\n-\n-    let update: BindingClientHmrUpdate['update'] | undefined\n-    try {\n-      const _update = await this.devEngine.invalidate(\n-        m.path,\n-        m.firstInvalidatedBy,\n-      )\n-      update = _update.find(\n-        (u) => this.clients.get(u.clientId) === client,\n-      )?.update\n-    } catch (e) {\n-      client.send({\n-        type: 'error',\n-        err: prepareError(e as Error),\n-      })\n-      return\n-    }\n-    if (!update) return\n-\n-    if (update.type === 'Patch') {\n-      this.environment.logger.info(\n-        colors.yellow(`hmr invalidate `) +\n-          colors.dim(m.path) +\n-          (m.message ? ` ${m.message}` : ''),\n-        { timestamp: true },\n-      )\n-    }\n-\n-    this.handleHmrOutput(client, [m.path], update, {\n-      firstInvalidatedBy: m.firstInvalidatedBy,\n-    })\n-  }\n-\n   async triggerBundleRegenerationIfStale(): Promise<boolean> {\n     const bundleState = await this.devEngine.getBundleState()\n ",
+      "additions": 0,
+      "deletions": 54
+    },
+    {
+      "id": "H29",
+      "file": "packages/vite/src/node/server/bundledDev.ts",
+      "header": "@@ -319,14 +270,29 @@ export class BundledDev {",
+      "oldStart": 319,
+      "oldLines": 14,
+      "newStart": 270,
+      "newLines": 29,
+      "text": "@@ -319,14 +270,29 @@ export class BundledDev {\n   async triggerLazyBundling(\n     moduleId: string | null,\n     clientId: string | null,\n-  ): Promise<string | undefined> {\n+  ): Promise<{ code: string; filename: string } | undefined> {\n     if (!moduleId || !clientId) {\n       return\n     }\n     debug?.(\n       `TRIGGER-LAZY: trigger lazy bundling for module ${moduleId} for client ${clientId}`,\n     )\n-    return await this.devEngine.compileEntry(moduleId, clientId)\n+    const result = await this.devEngine.compileEntry(moduleId, clientId)\n+    this.pendingPayloadFilenames.add(result.filename)\n+    return result\n+  }\n+\n+  /**\n+   * Called by the serving middlewares when the response for a payload completed.\n+   * Only delivered payloads are recorded on the server's per-client ship map, so\n+   * later chunks may omit a module only if the payload carrying it was delivered.\n+   *\n+   * Note: the payload filename is unique across all clients.\n+   */\n+  markPayloadDelivered(filename: string): void {\n+    if (this.pendingPayloadFilenames.delete(filename)) {\n+      this.devEngine.notifyPayloadDelivered(filename)\n+    }\n   }\n \n   async close(): Promise<void> {",
+      "additions": 17,
+      "deletions": 2
+    },
+    {
+      "id": "H30",
+      "file": "packages/vite/src/node/server/bundledDev.ts",
+      "header": "@@ -420,7 +386,6 @@ export class BundledDev {",
+      "oldStart": 420,
+      "oldLines": 7,
+      "newStart": 386,
+      "newLines": 6,
+      "text": "@@ -420,7 +386,6 @@ export class BundledDev {\n     client: NormalizedHotChannelClient,\n     files: string[],\n     hmrOutput: HmrOutput,\n-    invalidateInformation?: { firstInvalidatedBy: string },\n   ) {\n     if (hmrOutput.type === 'Noop') return\n ",
+      "additions": 0,
+      "deletions": 1
+    },
+    {
+      "id": "H31",
+      "file": "packages/vite/src/node/server/bundledDev.ts",
+      "header": "@@ -433,18 +398,12 @@ export class BundledDev {",
+      "oldStart": 433,
+      "oldLines": 18,
+      "newStart": 398,
+      "newLines": 12,
+      "text": "@@ -433,18 +398,12 @@ export class BundledDev {\n         : ''\n       this.environment.logger.info(\n         colors.green(`trigger page reload `) + colors.dim(shortFile) + reason,\n-        { clear: !invalidateInformation, timestamp: true },\n+        { clear: true, timestamp: true },\n       )\n-      if (invalidateInformation) {\n-        // Invalidate does not get upgraded to `rebuild`,\n-        // so `onOutput` will not be triggered and thus the reload needs to be triggered here.\n-        this.devEngine.ensureLatestBuildOutput().then(async () => {\n-          this.debouncedFullReload()\n-        })\n-      } else {\n-        // Use a flag to defer the reload until the `onOutput` callback to avoid error lay flashes.\n-        this.fullReloadPending = true\n-      }\n+      // `import.meta.hot.invalidate()` is fully client-side now, so every server-sent\n+      // reload comes from a file change: defer it until the `onOutput` callback to\n+      // avoid error overlay flashes.\n+      this.fullReloadPending = true\n       return\n     }\n ",
+      "additions": 5,
+      "deletions": 11
+    },
+    {
+      "id": "H32",
+      "file": "packages/vite/src/node/server/bundledDev.ts",
+      "header": "@@ -453,6 +412,7 @@ export class BundledDev {",
+      "oldStart": 453,
+      "oldLines": 6,
+      "newStart": 412,
+      "newLines": 7,
+      "text": "@@ -453,6 +412,7 @@ export class BundledDev {\n       code: typeof hmrOutput.code === 'string' ? '[code]' : hmrOutput.code,\n     })\n \n+    this.pendingPayloadFilenames.add(hmrOutput.filename)\n     this.memoryFiles.set(hmrOutput.filename, {\n       // ensure that the generated hmr patch contains ESM syntax\n       // this is to avoid attacks like GHSA-4v9v-hfq4-rm2v",
+      "additions": 1,
+      "deletions": 0
+    },
+    {
+      "id": "H33",
+      "file": "packages/vite/src/node/server/bundledDev.ts",
+      "header": "@@ -468,27 +428,20 @@ export class BundledDev {",
+      "oldStart": 468,
+      "oldLines": 27,
+      "newStart": 428,
+      "newLines": 20,
+      "text": "@@ -468,27 +428,20 @@ export class BundledDev {\n         source: hmrOutput.sourcemap,\n       })\n     }\n-    const updates: Update[] = hmrOutput.hmrBoundaries.map((boundary: any) => {\n-      return {\n-        type: 'js-update',\n-        url: hmrOutput.filename,\n-        path: boundary.boundary,\n-        acceptedPath: boundary.acceptedVia,\n-        firstInvalidatedBy: invalidateInformation?.firstInvalidatedBy,\n-        timestamp: Date.now(),\n-      }\n-    })\n     client.send({\n-      type: 'update',\n-      updates,\n+      type: 'bundled-dev-update',\n+      changedIds: hmrOutput.changedIds,\n+      url: hmrOutput.filename,\n+      seq: hmrOutput.seq,\n     })\n-    const filePaths = [...new Set(updates.map((u) => u.path))]\n-    const { formatted, truncated } = formatAndTruncateFileList(filePaths)\n-    if (truncated) debugHmr?.(`hmr update ${filePaths.join(', ')}`)\n+    const { formatted, truncated } = formatAndTruncateFileList(\n+      hmrOutput.changedIds,\n+    )\n+    if (truncated) debugHmr?.(`hmr update ${hmrOutput.changedIds.join(', ')}`)\n     this.environment.logger.info(\n       colors.green(`hmr update `) + colors.dim(formatted),\n       {\n-        clear: !invalidateInformation,\n+        clear: true,\n         timestamp: true,\n       },\n     )",
+      "additions": 9,
+      "deletions": 16
+    },
+    {
+      "id": "H34",
+      "file": "packages/vite/src/node/server/environment.ts",
+      "header": "@@ -295,7 +295,7 @@ export class DevEnvironment extends BaseEnvironment {",
+      "oldStart": 295,
+      "oldLines": 7,
+      "newStart": 295,
+      "newLines": 7,
+      "text": "@@ -295,7 +295,7 @@ export class DevEnvironment extends BaseEnvironment {\n     _client: NormalizedHotChannelClient,\n   ): void {\n     if (this.bundledDev) {\n-      this.bundledDev.invalidateModule(m, _client)\n+      // full-bundle mode handles `import.meta.hot.invalidate()` fully client-side\n       return\n     }\n ",
+      "additions": 1,
+      "deletions": 1
+    },
+    {
+      "id": "H35",
+      "file": "packages/vite/src/node/server/middlewares/indexHtml.ts",
+      "header": "@@ -479,15 +479,16 @@ export function indexHtmlMiddleware(",
+      "oldStart": 479,
+      "oldLines": 15,
+      "newStart": 479,
+      "newLines": 16,
+      "text": "@@ -479,15 +479,16 @@ export function indexHtmlMiddleware(\n           return next()\n         }\n         const secFetchDest = req.headers['sec-fetch-dest']\n+        const isDocumentRequest = [\n+          'document',\n+          'iframe',\n+          'frame',\n+          'fencedframe',\n+          '',\n+          undefined,\n+        ].includes(secFetchDest)\n         if (\n-          [\n-            'document',\n-            'iframe',\n-            'frame',\n-            'fencedframe',\n-            '',\n-            undefined,\n-          ].includes(secFetchDest) &&\n+          isDocumentRequest &&\n           ((await fullBundle.triggerBundleRegenerationIfStale()) ||\n             file === undefined)\n         ) {",
+      "additions": 9,
+      "deletions": 8
+    },
+    {
+      "id": "H36",
+      "file": "packages/vite/src/node/server/middlewares/indexHtml.ts",
+      "header": "@@ -571,6 +572,7 @@ async function generateFallbackHtml(server: ViteDevServer) {",
+      "oldStart": 571,
+      "oldLines": 6,
+      "newStart": 572,
+      "newLines": 7,
+      "text": "@@ -571,6 +572,7 @@ async function generateFallbackHtml(server: ViteDevServer) {\n <!DOCTYPE html>\n <html lang=\"en\">\n <head>\n+  <script>globalThis.__vite_is_fallback_page__ = true</script>\n   <script type=\"module\">\n     ${hmrRuntime.replaceAll('</script>', '<\\\\/script>')}\n   </script>",
+      "additions": 1,
+      "deletions": 0
+    },
+    {
+      "id": "H37",
+      "file": "packages/vite/src/node/server/middlewares/memoryFiles.ts",
+      "header": "@@ -6,8 +6,9 @@ import type { ViteDevServer } from '..'",
+      "oldStart": 6,
+      "oldLines": 8,
+      "newStart": 6,
+      "newLines": 9,
+      "text": "@@ -6,8 +6,9 @@ import type { ViteDevServer } from '..'\n export function memoryFilesMiddleware(\n   server: ViteDevServer,\n ): Connect.NextHandleFunction {\n-  const memoryFiles = server.environments.client.bundledDev?.memoryFiles\n-  if (!memoryFiles) {\n+  const bundledDev = server.environments.client.bundledDev\n+  const memoryFiles = bundledDev?.memoryFiles\n+  if (!bundledDev || !memoryFiles) {\n     throw new Error('memoryFilesMiddleware can only be used for fullBundleMode')\n   }\n   const headers = server.config.server.headers",
+      "additions": 3,
+      "deletions": 2
+    },
+    {
+      "id": "H38",
+      "file": "packages/vite/src/node/server/middlewares/memoryFiles.ts",
+      "header": "@@ -47,6 +48,7 @@ export function memoryFilesMiddleware(",
+      "oldStart": 47,
+      "oldLines": 6,
+      "newStart": 48,
+      "newLines": 7,
+      "text": "@@ -47,6 +48,7 @@ export function memoryFilesMiddleware(\n         res.setHeader(name, headers[name]!)\n       }\n \n+      res.on('finish', () => bundledDev.markPayloadDelivered(filePath))\n       return res.end(file.source)\n     }\n     next()",
+      "additions": 1,
+      "deletions": 0
+    },
+    {
+      "id": "H39",
+      "file": "packages/vite/src/node/server/middlewares/triggerLazyBundling.ts",
+      "header": "@@ -26,12 +26,13 @@ export function triggerLazyBundlingMiddleware(",
+      "oldStart": 26,
+      "oldLines": 12,
+      "newStart": 26,
+      "newLines": 13,
+      "text": "@@ -26,12 +26,13 @@ export function triggerLazyBundlingMiddleware(\n \n     const moduleId = params.get('id')\n     const clientId = params.get('clientId')\n-    const code = await bundledDev.triggerLazyBundling(moduleId, clientId)\n-    if (code == null) {\n+    const result = await bundledDev.triggerLazyBundling(moduleId, clientId)\n+    if (result == null) {\n       return next()\n     }\n \n     res!.setHeader('Content-Type', 'application/javascript')\n-    return res!.end(code)\n+    res!.on('finish', () => bundledDev.markPayloadDelivered(result.filename))\n+    return res!.end(result.code)\n   }\n }",
+      "additions": 4,
+      "deletions": 3
+    },
+    {
+      "id": "H40",
+      "file": "packages/vite/types/customEvent.d.ts",
+      "header": "@@ -18,7 +18,7 @@ export interface CustomEventMap {",
+      "oldStart": 18,
+      "oldLines": 7,
+      "newStart": 18,
+      "newLines": 7,
+      "text": "@@ -18,7 +18,7 @@ export interface CustomEventMap {\n   /** @internal */\n   'vite:forward-console': ForwardConsolePayload\n   /** @internal */\n-  'vite:module-loaded': { modules: string[]; clientId: string }\n+  'vite:client-connected': { clientId: string }\n \n   // server events\n   'vite:client:connect': undefined",
+      "additions": 1,
+      "deletions": 1
+    },
+    {
+      "id": "H41",
+      "file": "packages/vite/types/hmrPayload.d.ts",
+      "header": "@@ -4,6 +4,7 @@ export type HotPayload =",
+      "oldStart": 4,
+      "oldLines": 6,
+      "newStart": 4,
+      "newLines": 7,
+      "text": "@@ -4,6 +4,7 @@ export type HotPayload =\n   | ConnectedPayload\n   | PingPayload\n   | UpdatePayload\n+  | BundledDevUpdatePayload\n   | FullReloadPayload\n   | CustomPayload\n   | ErrorPayload",
+      "additions": 1,
+      "deletions": 0
+    },
+    {
+      "id": "H42",
+      "file": "packages/vite/types/hmrPayload.d.ts",
+      "header": "@@ -22,14 +23,21 @@ export interface UpdatePayload {",
+      "oldStart": 22,
+      "oldLines": 14,
+      "newStart": 23,
+      "newLines": 21,
+      "text": "@@ -22,14 +23,21 @@ export interface UpdatePayload {\n   updates: Update[]\n }\n \n+/**\n+ * Full-bundle-mode update notification. The client computes the HMR boundaries\n+ * itself from `changedIds`.\n+ */\n+export interface BundledDevUpdatePayload {\n+  type: 'bundled-dev-update'\n+  changedIds: string[]\n+  /** URL of the per-client HMR patch chunk */\n+  url: string\n+  /** Per-client sequence number */\n+  seq: number\n+}\n+\n export interface Update {\n   type: 'js-update' | 'css-update'\n-  /**\n-   * URL of HMR patch chunk\n-   *\n-   * This only exists when full-bundle mode is enabled.\n-   */\n-  url?: string\n   path: string\n   acceptedPath: string\n   timestamp: number",
+      "additions": 13,
+      "deletions": 6
+    },
+    {
+      "id": "H43",
+      "file": "packages/vite/types/hmrPayload.d.ts",
+      "header": "@@ -53,6 +61,12 @@ export interface FullReloadPayload {",
+      "oldStart": 53,
+      "oldLines": 6,
+      "newStart": 61,
+      "newLines": 12,
+      "text": "@@ -53,6 +61,12 @@ export interface FullReloadPayload {\n   path?: string\n   /** @internal */\n   triggeredBy?: string\n+  /**\n+   * When set, only the bundling-fallback page acts on the reload;\n+   * other pages ignore the message.\n+   * @internal\n+   */\n+  ifFallback?: boolean\n }\n \n export interface CustomPayload {",
+      "additions": 6,
+      "deletions": 0
+    },
+    {
+      "id": "H44",
+      "file": "playground/hmr-full-bundle-mode/__tests__/hmr-full-bundle-mode.spec.ts",
+      "header": "@@ -1,6 +1,6 @@",
+      "oldStart": 1,
+      "oldLines": 6,
+      "newStart": 1,
+      "newLines": 6,
+      "text": "@@ -1,6 +1,6 @@\n import { setTimeout } from 'node:timers/promises'\n import { expect, test, onTestFinished } from 'vitest'\n-import { addFile, editFile, isBuild, page, readFile } from '~utils'\n+import { addFile, browserLogs, editFile, isBuild, page, readFile } from '~utils'\n \n const assetUrl = /asset-[\\w-]+\\.png/\n ",
+      "additions": 1,
+      "deletions": 1
+    },
+    {
+      "id": "H45",
+      "file": "playground/hmr-full-bundle-mode/__tests__/hmr-full-bundle-mode.spec.ts",
+      "header": "@@ -231,14 +231,94 @@ if (isBuild) {",
+      "oldStart": 231,
+      "oldLines": 14,
+      "newStart": 231,
+      "newLines": 94,
+      "text": "@@ -231,14 +231,94 @@ if (isBuild) {\n     await expect\n       .poll(() => page.textContent('.invalidation-parent'))\n       .toBe('child')\n+    const logIndex = browserLogs.length\n     editFile('invalidation-child.js', (code) =>\n       code.replace(\"'child'\", \"'child updated'\"),\n     )\n-    // With client-side HMR, `import.meta.hot.invalidate()` is handled inside\n-    // the client and never reaches the server, so there is no \"hmr invalidate\"\n-    // server log. Assert the user-visible result instead.\n+    // `hot.invalidate()` is handled fully client-side; the update propagates\n+    // to the parent (re-run in place, or a full reload when the parent's\n+    // factory was never shipped)\n     await expect\n       .poll(() => page.textContent('.invalidation-parent'))\n       .toBe('child updated')\n+    expect(\n+      browserLogs\n+        .slice(logIndex)\n+        .some(\n+          (l) => l.includes('invalidate') && l.includes('invalidation-child'),\n+        ),\n+    ).toBe(true)\n+  })\n+\n+  test('never-executed accept falls back to a full reload', async () => {\n+    await expect\n+      .poll(() => page.textContent('.invalidation-parent'))\n+      .toBe('child')\n+\n+    const original = readFile('dead-accept.js')\n+    onTestFinished(async () => {\n+      addFile('dead-accept.js', original)\n+      await expect\n+        .poll(() => page.textContent('.dead-accept'))\n+        .toBe('dead-accept')\n+    })\n+\n+    await expect\n+      .poll(() => page.textContent('.dead-accept'))\n+      .toBe('dead-accept')\n+    editFile('dead-accept.js', (code) =>\n+      code.replace(\"'dead-accept'\", \"'dead-accept-updated'\"),\n+    )\n+    await expect\n+      .poll(() => page.textContent('.dead-accept'))\n+      .toBe('dead-accept-updated')\n+  })\n+\n+  test('editing a worker-only module without accept reloads the page', async () => {\n+    const original = readFile('worker-plain-dep.js')\n+    onTestFinished(async () => {\n+      // the restore edit itself makes the page client reload; a manual\n+      // `page.reload()` here would race the rebuild and lose the update\n+      addFile('worker-plain-dep.js', original)\n+      await expect\n+        .poll(() => page.textContent('.worker-plain'))\n+        .toBe('worker-plain')\n+    })\n+\n+    await expect\n+      .poll(() => page.textContent('.worker-plain'))\n+      .toBe('worker-plain')\n+    editFile('worker-plain-dep.js', (code) =>\n+      code.replace(\"'worker-plain'\", \"'worker-plain-updated'\"),\n+    )\n+    await expect\n+      .poll(() => page.textContent('.worker-plain'))\n+      .toBe('worker-plain-updated')\n+  })\n+\n+  // Blocked by https://github.com/rolldown/rolldown/issues/10340\n+  test.skip('chained invalidate in an import cycle settles', async () => {\n+    const original = readFile('cycle-a.js')\n+    onTestFinished(async () => {\n+      addFile('cycle-a.js', original)\n+      await page.reload()\n+      await expect.poll(() => page.textContent('.cycle')).toBe('cycle')\n+    })\n+\n+    const invalidateCount = () =>\n+      browserLogs.filter(\n+        (l) => l.includes('invalidate') && l.includes('cycle-b'),\n+      ).length\n+\n+    await expect.poll(() => page.textContent('.cycle')).toBe('cycle')\n+    editFile('cycle-a.js', (code) => code.replace(\"'cycle'\", \"'cycle-updated'\"))\n+    await expect.poll(() => page.textContent('.cycle')).toBe('cycle-updated')\n+\n+    // the invalidate count must stop growing once the update settles\n+    await setTimeout(1000)\n+    const settled = invalidateCount()\n+    await setTimeout(1000)\n+    expect(invalidateCount()).toBe(settled)\n+    expect(settled).toBeLessThanOrEqual(2)\n   })\n }",
+      "additions": 83,
+      "deletions": 3
+    },
+    {
+      "id": "H46",
+      "file": "playground/hmr-full-bundle-mode/cycle-a.js",
+      "header": "@@ -0,0 +1,4 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 4,
+      "text": "@@ -0,0 +1,4 @@\n+import './cycle-b.js'\n+\n+export const value = 'cycle'\n+document.querySelector('.cycle').textContent = value",
+      "additions": 4,
+      "deletions": 0
+    },
+    {
+      "id": "H47",
+      "file": "playground/hmr-full-bundle-mode/cycle-b.js",
+      "header": "@@ -0,0 +1,5 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 5,
+      "text": "@@ -0,0 +1,5 @@\n+import './cycle-a.js'\n+\n+import.meta.hot?.accept('./cycle-a.js', () => {\n+  import.meta.hot.invalidate()\n+})",
+      "additions": 5,
+      "deletions": 0
+    },
+    {
+      "id": "H48",
+      "file": "playground/hmr-full-bundle-mode/dead-accept.js",
+      "header": "@@ -0,0 +1,8 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 8,
+      "text": "@@ -0,0 +1,8 @@\n+export const value = 'dead-accept'\n+document.querySelector('.dead-accept').textContent = value\n+\n+// visible to static analysis so the server ships a patch instead of\n+// broadcasting a full reload itself, but never executed at runtime\n+if (globalThis.__NEVER_TRUE__) {\n+  import.meta.hot?.accept(() => {})\n+}",
+      "additions": 8,
+      "deletions": 0
+    },
+    {
+      "id": "H49",
+      "file": "playground/hmr-full-bundle-mode/index.html",
+      "header": "@@ -7,6 +7,9 @@ <h1>HMR Full Bundle Mode</h1>",
+      "oldStart": 7,
+      "oldLines": 6,
+      "newStart": 7,
+      "newLines": 9,
+      "text": "@@ -7,6 +7,9 @@ <h1>HMR Full Bundle Mode</h1>\n <div class=\"worker-query\"></div>\n <div class=\"worker-url\"></div>\n <div class=\"invalidation-parent\"></div>\n+<div class=\"worker-plain\"></div>\n+<div class=\"dead-accept\"></div>\n+<div class=\"cycle\"></div>\n <div>\n   <button id=\"load-dynamic\">Load dynamic</button>\n   <div class=\"dynamic\"></div>",
+      "additions": 3,
+      "deletions": 0
+    },
+    {
+      "id": "H50",
+      "file": "playground/hmr-full-bundle-mode/main.js",
+      "header": "@@ -1,6 +1,8 @@",
+      "oldStart": 1,
+      "oldLines": 6,
+      "newStart": 1,
+      "newLines": 8,
+      "text": "@@ -1,6 +1,8 @@\n import './hmr.js'\n import './hmr-asset.js'\n import './invalidation-parent.js'\n+import './dead-accept.js'\n+import './cycle-a.js'\n import assetUrl from './asset.png'\n import WorkerQuery from './worker-query.js?worker'\n ",
+      "additions": 2,
+      "deletions": 0
+    },
+    {
+      "id": "H51",
+      "file": "playground/hmr-full-bundle-mode/main.js",
+      "header": "@@ -21,10 +23,20 @@ workerUrl.addEventListener('message', (e) => {",
+      "oldStart": 21,
+      "oldLines": 10,
+      "newStart": 23,
+      "newLines": 20,
+      "text": "@@ -21,10 +23,20 @@ workerUrl.addEventListener('message', (e) => {\n   text('.worker-url', e.data)\n })\n \n+const workerPlain = new Worker(new URL('./worker-plain.js', import.meta.url), {\n+  type: 'module',\n+})\n+workerPlain.postMessage('ping')\n+workerPlain.addEventListener('message', (e) => {\n+  text('.worker-plain', e.data)\n+})\n+\n document.querySelector('#load-dynamic').addEventListener('click', () => {\n   import('./dynamic.js')\n })\n \n+import.meta.hot?.accept('./cycle-a.js', () => {})\n+\n function text(el, text) {\n   document.querySelector(el).textContent = text\n }",
+      "additions": 10,
+      "deletions": 0
+    },
+    {
+      "id": "H52",
+      "file": "playground/hmr-full-bundle-mode/worker-plain-dep.js",
+      "header": "@@ -0,0 +1 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 1,
+      "text": "@@ -0,0 +1 @@\n+export const msg = 'worker-plain'",
+      "additions": 1,
+      "deletions": 0
+    },
+    {
+      "id": "H53",
+      "file": "playground/hmr-full-bundle-mode/worker-plain.js",
+      "header": "@@ -0,0 +1,7 @@",
+      "oldStart": 0,
+      "oldLines": 0,
+      "newStart": 1,
+      "newLines": 7,
+      "text": "@@ -0,0 +1,7 @@\n+import { msg } from './worker-plain-dep.js'\n+\n+self.onmessage = (e) => {\n+  if (e.data === 'ping') {\n+    self.postMessage(msg)\n+  }\n+}",
+      "additions": 7,
+      "deletions": 0
+    }
+  ],
+  "filler": {
+    "files": [],
+    "lines": 0
+  },
+  "modules": [
+    {
+      "id": "m-types",
+      "label": "HMR payload types",
+      "kind": "data"
+    },
+    {
+      "id": "m-config",
+      "label": "Config docs",
+      "kind": "docs"
+    },
+    {
+      "id": "m-hmr-client",
+      "label": "Bundled HMR client",
+      "kind": "logic"
+    },
+    {
+      "id": "m-client",
+      "label": "Vite client",
+      "kind": "logic"
+    },
+    {
+      "id": "m-bundled-entry",
+      "label": "Bundled-dev entry",
+      "kind": "config"
+    },
+    {
+      "id": "m-build",
+      "label": "Build config",
+      "kind": "config"
+    },
+    {
+      "id": "m-server",
+      "label": "Bundled dev server",
+      "kind": "api"
+    },
+    {
+      "id": "m-middlewares",
+      "label": "Dev middlewares",
+      "kind": "api"
+    },
+    {
+      "id": "m-playground",
+      "label": "Playground tests",
+      "kind": "tests"
+    }
+  ],
+  "edges": [
+    {
+      "from": "m-hmr-client",
+      "to": "m-types"
+    },
+    {
+      "from": "m-client",
+      "to": "m-types"
+    },
+    {
+      "from": "m-client",
+      "to": "m-hmr-client"
+    },
+    {
+      "from": "m-bundled-entry",
+      "to": "m-client"
+    },
+    {
+      "from": "m-bundled-entry",
+      "to": "m-hmr-client"
+    },
+    {
+      "from": "m-build",
+      "to": "m-bundled-entry"
+    },
+    {
+      "from": "m-server",
+      "to": "m-types"
+    },
+    {
+      "from": "m-server",
+      "to": "m-bundled-entry"
+    },
+    {
+      "from": "m-middlewares",
+      "to": "m-server"
+    },
+    {
+      "from": "m-playground",
+      "to": "m-server"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "c1",
+      "order": 1,
+      "title": "Define the bundled-dev update protocol",
+      "funnyTitle": "New envelope, who dis",
+      "why": "Client and server need a shared payload shape before either side can switch to client-computed HMR boundaries.",
+      "narration": {
+        "serious": "A new bundled-dev-update payload carries changed module ids, a patch URL and a per-client sequence number. The old module-loaded event becomes a simpler client-connected event, and full reloads gain a flag to target only the fallback page. The module runner ignores the new payload for now, and the config docs explain the new HMR semantics.",
+        "funny": "Before anyone talks, we agree on the language. The server will now just say which files changed and where the patch is, and the browser figures out the rest. The module runner gets a polite to-do note saying it will deal with this later."
+      },
+      "intent": "data",
+      "hunkIds": [
+        "H40",
+        "H41",
+        "H42",
+        "H43",
+        "H16",
+        "H17"
+      ],
+      "modules": [
+        "m-types",
+        "m-config"
+      ],
+      "risk": {
+        "level": "low"
+      }
+    },
+    {
+      "id": "c2",
+      "order": 2,
+      "title": "Compute HMR boundaries in the browser",
+      "funnyTitle": "The browser does its own homework",
+      "why": "Full bundle mode now decides HMR boundaries from runtime state, so the client needs its own propagation, queueing and invalidate logic.",
+      "narration": {
+        "serious": "A new HMR client walks importers of changed modules, skipping anything not executed, to find accepting boundaries or decide on a full reload. Pushes and invalidations are serialized through a promise queue, a sequence gap forces a reload, and the patch is imported before modules are re-initialized and accept callbacks fire. A custom hot context routes invalidate calls into this local queue.",
+        "funny": "The browser stops waiting for the server to tell it what to do and climbs the import tree itself. If it finds a gap in the sequence numbers or a circular mess, it just reloads the page and pretends nothing happened. Invalidate never leaves the building anymore."
+      },
+      "intent": "logic",
+      "hunkIds": [
+        "H5"
+      ],
+      "modules": [
+        "m-hmr-client",
+        "m-types"
+      ],
+      "risk": {
+        "level": "medium"
+      }
+    },
+    {
+      "id": "c3",
+      "order": 3,
+      "title": "Split the shared dev client into exports",
+      "funnyTitle": "client.ts goes on a diet",
+      "why": "The bundled-dev logic is pulled out of the shared client, which now exports its transport, reload and overlay helpers for reuse.",
+      "narration": {
+        "serious": "The old bundle-mode branch and the runtime setup are removed from the main client. It now exports base, transport and page reload, extracts the first-update overlay check, and routes the new payload to a registered bundled-dev client. Fallback-only full reloads are ignored on normal pages.",
+        "funny": "The main client loses a hundred lines of if-bundle-mode spaghetti. It now hands out its tools to whoever registers as the bundled-dev client, and politely ignores reloads that were meant for the fallback page."
+      },
+      "intent": "refactor",
+      "hunkIds": [
+        "H6",
+        "H7",
+        "H8",
+        "H9",
+        "H10",
+        "H11",
+        "H12",
+        "H13",
+        "H14"
+      ],
+      "modules": [
+        "m-client",
+        "m-hmr-client"
+      ],
+      "risk": {
+        "level": "medium",
+        "plotTwist": {
+          "text": "The bundled-dev-update case calls the registered client with a non-null assertion, so a stray payload reaching a non-bundled page would throw inside the message handler.",
+          "hunkId": "H10"
+        }
+      }
+    },
+    {
+      "id": "c4",
+      "order": 4,
+      "title": "Add a separate bundled-dev client entry",
+      "funnyTitle": "Two entries, zero leaks",
+      "why": "Full bundle mode needs its own client bundle that wires the rolldown runtime to the new HMR client, without bloating the regular client.",
+      "narration": {
+        "serious": "A new bundled-dev entry extends the rolldown dev runtime, announces the client id, builds the HMR client and registers runtime hooks for hot contexts and cache removal. The build config produces it as a separate output and a thin entry keeps the public client API unchanged. The server's HMR implementation now reads this new file and drops the old bundled-dev define.",
+        "funny": "The bundled-dev code moves into its own apartment so regular dev mode never has to smell it. The build gets a third roommate, and a tiny wrapper file makes sure the public exports keep their good manners."
+      },
+      "intent": "config",
+      "hunkIds": [
+        "H1",
+        "H2",
+        "H3",
+        "H4",
+        "H15",
+        "H18",
+        "H19",
+        "H20",
+        "H21"
+      ],
+      "modules": [
+        "m-bundled-entry",
+        "m-build",
+        "m-client",
+        "m-hmr-client"
+      ],
+      "risk": {
+        "level": "low"
+      }
+    },
+    {
+      "id": "c5",
+      "order": 5,
+      "title": "Slim the server and track payload delivery",
+      "funnyTitle": "Server learns to let go",
+      "why": "With invalidation and boundary logic in the browser, the server just pushes changed ids and records which payloads were actually delivered.",
+      "narration": {
+        "serious": "The server drops its invalidate handling and per-client invalidation tracking, and sends the new update payload with changed ids and a sequence number. Patch and lazy chunk filenames are recorded as pending and only reported to the dev engine as delivered when the HTTP response finishes. The initial build reload is now targeted at the fallback page and skipped on build errors.",
+        "funny": "The server deletes a whole invalidate routine and stops micromanaging boundaries. It now only counts a package as delivered once the response actually finishes. Bonus: the initial reload only knocks on the fallback page's door."
+      },
+      "intent": "api",
+      "hunkIds": [
+        "H22",
+        "H23",
+        "H24",
+        "H25",
+        "H26",
+        "H27",
+        "H28",
+        "H29",
+        "H30",
+        "H31",
+        "H32",
+        "H33",
+        "H34",
+        "H35",
+        "H36",
+        "H37",
+        "H38",
+        "H39"
+      ],
+      "modules": [
+        "m-server",
+        "m-middlewares",
+        "m-types"
+      ],
+      "risk": {
+        "level": "medium",
+        "plotTwist": {
+          "text": "Patch filenames are added to the pending set on every push, but if the client computes a noop or full reload it never fetches the patch, so those entries are never removed and the set grows unbounded.",
+          "hunkId": "H32"
+        }
+      }
+    },
+    {
+      "id": "c6",
+      "order": 6,
+      "title": "Cover new HMR edge cases in playground",
+      "funnyTitle": "Dead branches and cursed cycles",
+      "why": "Tests confirm client-side invalidate, dead-branch accepts falling back to reloads, and worker-only edits reloading the page.",
+      "narration": {
+        "serious": "The playground adds a dead-accept module, a plain worker with a dependency, and an import cycle with chained invalidates. Tests check that invalidate logs appear in the browser, that never-executed accepts trigger a reload, and that worker-only edits reload. The cycle test is skipped pending an upstream rolldown fix.",
+        "funny": "We build a module that accepts updates only in a universe where never-true is true, and confirm the page just reloads. There is also a cursed import cycle test, currently skipped until rolldown stops looping."
+      },
+      "intent": "tests",
+      "hunkIds": [
+        "H44",
+        "H45",
+        "H46",
+        "H47",
+        "H48",
+        "H49",
+        "H50",
+        "H51",
+        "H52",
+        "H53"
+      ],
+      "modules": [
+        "m-playground"
+      ],
+      "risk": {
+        "level": "low"
+      }
+    }
+  ],
+  "stats": {
+    "totalLines": 975,
+    "coveredLines": 975,
+    "estMinutes": 5.2
+  },
+  "generatedAt": "2026-12-16T00:17:05.832Z",
+  "model": "claude-opus-5-5"
+}

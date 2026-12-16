@@ -9,24 +9,34 @@ export const REASON_MAX_LENGTH = 200;
  * Approve / Reject for one chapter. Rejecting opens a one-line reason field; the confirm button
  * stays disabled until the trimmed reason is non-empty. Mount it with `key={chapter.id}` so a
  * half-typed reason doesn't follow the reader to the next chapter. Closing the field puts focus
- * back on the Reject button, so keyboard users don't land on <body>.
+ * back on the Reject button, so keyboard users don't land on <body>. `onEditingChange` reports
+ * when the field opens and closes (or unmounts while open), so Play can pause meanwhile; pass a
+ * stable function.
  */
 export function VerdictBar({
   verdict,
   onApprove,
   onReject,
   onClear,
+  onEditingChange,
 }: {
   verdict: Verdict | undefined;
   onApprove: () => void;
   onReject: (reason: string) => void;
   onClear: () => void;
+  onEditingChange?: (editing: boolean) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const canConfirm = draft.trim().length > 0;
   const rejectRef = useRef<HTMLButtonElement>(null);
   const refocusReject = useRef(false);
+
+  useEffect(() => {
+    if (!editing || !onEditingChange) return;
+    onEditingChange(true);
+    return () => onEditingChange(false);
+  }, [editing, onEditingChange]);
 
   useEffect(() => {
     if (editing || !refocusReject.current) return;

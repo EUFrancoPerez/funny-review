@@ -92,3 +92,38 @@ A non-obvious pitfall or trap, learned the hard way.
 **Why:** A status span inside the button joins its name ("Copied ✓Copied to the clipboard") and breaks `getByRole` queries. `navigator.clipboard` is missing on insecure origins and older browsers, and `execCommand` copies the focused selection only.
 **Where:** `components/credits/CopyButton.tsx`, `components/credits/copyText.ts`, `components/credits/Credits.test.tsx`.
 **Learned:** jsdom has no `navigator.clipboard` and no `document.execCommand`; tests define both with `Object.defineProperty(..., { configurable: true })` and delete them afterwards. On Windows `navigator.clipboard.readText()` returns the copied LF text with CRLF line endings.
+
+## xyflow needs ResizeObserver, and edges need node sizes before measuring
+
+**What:** xyflow's pane calls `new ResizeObserver` unguarded, so `CodeMap` renders the flow only after mount and only when `ResizeObserver` exists. Map tests stub a `ResizeObserver` that never fires. Because every node carries `width`, `height` and `handles` (`NODE_HANDLES`), xyflow draws the edges without measuring the DOM, so jsdom needs no `DOMMatrixReadOnly` or `offsetWidth` mocks.
+**Why:** Without the guard, every jsdom test that renders `ReplayView` crashed. A mock that fires sends xyflow into `updateNodeInternals`, which needs `DOMMatrixReadOnly`.
+**Where:** `components/map/CodeMap.tsx`, `components/map/CodeMapFlow.tsx`, `components/map/ModuleNode.tsx`, `components/map/CodeMap.test.tsx` (`QuietResizeObserver`).
+**Learned:** Client-only rendering also keeps SSR and hydration identical (the server renders the empty panel). The real handles are 1 px and invisible, so the DOM-measured anchors match the declared ones. Importing `@xyflow/react/dist/style.css` and then `./code-map.css` from a client component outside `app/` works in Next 15 (now from the lazily loaded `CodeMapFlow`, so the CSS ships with that chunk), and the import order keeps the overrides last. Because `CodeMapFlow` is `React.lazy`, map tests wait for the drawing with `await screen.findAllByTestId("map-node")` before asserting.
+
+## Headless Chrome on the dev box speaks with Spanish voices only
+
+**What:** Headless Chrome here has `speechSynthesis` with three local Microsoft voices, all `es-ES`. Play speaks sentence by sentence and `end` fires, so screenshots of Play show real progress. `pickVoice` returns null (no English voice) and the utterance falls back to `lang = "en-US"`. Desktop Chrome adds the Google English voices (`localService: false`), which `pickVoice` takes next.
+**Why:** On a Spanish Windows install the only local voices may not be English, so the narrator can read English with a Spanish voice unless an English voice is installed or Chrome's online voices load.
+**Where:** `lib/player/narrator.ts` (`pickVoice`).
+**Learned:** Before recording the demo, install an English Windows voice (Settings → Time & language → Speech) or check that `speechSynthesis.getVoices()` lists an `en-*` voice.
+
+## xyflow binds Space, Shift, Ctrl/Meta and Backspace on window by default
+
+**What:** `<ReactFlow>` defaults `panActivationKeyCode="Space"`, `selectionKeyCode="Shift"`, `multiSelectionKeyCode` and `zoomActivationKeyCode` (Ctrl/Meta) and `deleteKeyCode="Backspace"`, each a `window`/`document` keydown listener even when panning, selection and deleting are off. The Space one calls `preventDefault()` on any target that isn't a `<button>` or `<a>`, and while Space is held it forces pan-on-drag and pan-on-scroll on. `CodeMapFlow` passes `null` for all five.
+**Why:** It fought Play's Space toggle: Space on a `summary` or `[role=button]` control stopped working, each press re-rendered the pane, and a wheel over the map while Space was held moved it off-centre.
+**Where:** `components/map/CodeMapFlow.tsx`, test "adds no global key bindings" in `components/map/CodeMap.test.tsx`.
+**Learned:** xyflow's `Attribution` is a real link even inside an `aria-hidden` wrapper, so a non-interactive map needs `inert` on the wrapper as well (axe `aria-hidden-focus`).
+
+## Regex lookbehind breaks the whole client bundle in Safari before 16.4
+
+**What:** `(?<=…)` / `(?<!…)` is a parse-time `SyntaxError` in Safari < 16.4, SWC can't transpile it, and Next's default browserslist still includes Safari 12, so one lookbehind in a client module stops the page from hydrating. `lib/player/narrator.ts` splits with a capture group and rejoins the punctuation (`splitAfter`).
+**Why:** The narrator's sentence splitter used lookbehinds and ships in the replay page's client chunk.
+**Where:** `lib/player/narrator.ts` (`splitAfter`, `splitSentences`), test "uses no lookbehind" in `lib/player/narrator.test.ts`.
+**Learned:** Lookahead is fine everywhere; only lookbehind needs this workaround.
+
+## Play keeps running behind the Credits unless the player suspends it
+
+**What:** The Credits screen replaces the player's markup, but `PlayerShell` (and so `usePlayback`) stays mounted. `PlayerShell` passes `suspended: rollingCredits` to `usePlayback`, which stops Play and makes its window Space listener ignore keys while the credits are up.
+**Why:** Without it, Finish (or the tally's Finish link) mid-Play left the narrator talking and auto-advancing chapters behind the credits, and Space on the credits screen started the hidden player.
+**Where:** `lib/player/playback.ts` (`suspended`), `components/player/ReplayView.tsx`, test "Play mode: credits" in `components/player/PlayMode.test.tsx`.
+**Learned:** Any screen that covers the player while it stays mounted must suspend Play, just as Credits already swallows ←/→ in the capture phase. Back keeps the sentence, so Play picks up where it stopped.
